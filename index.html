@@ -3,264 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bang Motion Studio: Meja Produksi Motion Graphic Web v1.19.0</title>
+<title>Bang Motion Studio: Live Template Explorer</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
-<style>
-/*
-  Design Read: Mobile-first motion-graphics studio workbench for Android creators,
-  in an editorial studio / industrial minimalism visual language, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
-  Design reasons (R-31):
-  - Colors: Industrial Warm Paper (#F3F1EB) / Darkroom (#101216) keep video frames neutral; one vermilion accent (#C4321E, derived from icon.svg) marks active controls.
-  - Typography: Plus Jakarta Sans gives dense mobile legibility; IBM Plex Mono isolates timestamps, resolutions, VO arrays, and pasted HTML.
-  - Layout: Fixed bottom tab bar fits thumb reach on 360px-430px phones and reflows across tablet (>=640px) and desktop (>=960px) workbenches.
-  - Radii & elevation: Sharp monitor frame (0px) with crisp 1.5px border (no heavy shadow) and layout/paint containment keeps mobile scrolling light; inputs (6px) and buttons (10px) separate roles without glass or glow.
-*/
-:root,[data-theme="light"]{
-  --bg:#F3F1EB;
-  --surface:#FFFFFF;
-  --surface-2:#E6E2D8;
-  --ink:#141518;
-  --muted:#464952;
-  --border:#6E6A60;
-  --rule:#C8C3B6;
-  --accent:#C4321E;
-  --accent-hover:#A32716;
-  --accent-ink:#9E2414;
-  --focus:#141518;
-  --ok-bg:#1B5E3A;
-  --err-bg:#8C1D18;
-  --wave-bar:#2A4B7C;
-  --wave-sil:rgba(196,50,30,.22);
-  --wave-par:#9E2414;
-}
-[data-theme="dark"]{
-  --bg:#101216;
-  --surface:#181B21;
-  --surface-2:#232832;
-  --ink:#F2F4F8;
-  --muted:#B6BECB;
-  --border:#848D9C;
-  --rule:#2E3440;
-  --accent:#C4321E;
-  --accent-hover:#D93B26;
-  --accent-ink:#FF8566;
-  --focus:#FF8566;
-  --ok-bg:#1F6E43;
-  --err-bg:#9E2620;
-  --wave-bar:#6C9CE8;
-  --wave-sil:rgba(255,133,102,.28);
-  --wave-par:#FF8566;
-}
-*,*::before,*::after{box-sizing:border-box}
-html{background:var(--bg);color:var(--ink)}
-body{
-  margin:0;
-  min-height:100dvh;
-  background:var(--bg);
-  color:var(--ink);
-  font:500 15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
-  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));
-  scroll-padding-bottom:110px;
-}
-a[href],button:not(:disabled),select:not(:disabled),input:not(:disabled),label[for],summary{cursor:pointer}
-button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"]{cursor:not-allowed;opacity:.52}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-img{max-width:100%;height:auto}
-code,pre,textarea.code-in,.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace}
-
-.skip-link{
-  position:absolute;left:-9999px;top:8px;z-index:200;
-  background:var(--accent);color:#fff;padding:12px 16px;border-radius:8px;font-weight:700;text-decoration:none;
-}
-.skip-link:focus{left:12px}
-
-.topbar{
-  position:sticky;top:0;z-index:40;height:56px;
-  background:var(--surface);border-bottom:1.5px solid var(--rule);
-  padding:0 14px;display:flex;align-items:center;
-}
-.topbar-in{
-  width:100%;max-width:1360px;margin:0 auto;
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;
-}
-.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
-.brand img{display:block;flex:none;border-radius:7px}
-.brand h1{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:48px;padding:0 16px;
-  border:1.5px solid var(--border);border-radius:10px;
-  background:var(--surface);color:var(--ink);
-  font:700 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;
-  text-decoration:none;text-align:center;
-  transition:background-color .14s,border-color .14s,transform .08s;
-}
-.btn-compact{min-height:44px;padding:0 12px;font-size:13px;flex:none;white-space:nowrap}
-.btn:not(:disabled):hover{background:var(--surface-2)}
-.btn:not(:disabled):active{transform:translateY(1px)}
-.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn-primary:not(:disabled):hover{background:var(--accent-hover);border-color:var(--accent-hover)}
-.btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
-
-main{max-width:1360px;margin:0 auto;padding:14px 14px 28px}
-.panel{display:none;contain:layout style paint}
-.panel.active{display:block}
-.panel-head{
-  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 18px;
-  padding-bottom:10px;margin-bottom:14px;border-bottom:1.5px solid var(--rule);
-}
-.panel-head h2{margin:0;font-size:clamp(1.18rem,2.8vw,1.5rem);font-weight:800;letter-spacing:-.02em}
-.panel-head p{margin:4px 0 0;color:var(--muted);max-width:66ch;font-size:13px}
-
-.studio-grid,.two-col{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.surface-box{
-  background:var(--surface);border:1.5px solid var(--rule);border-radius:8px;padding:14px;min-width:0;
-  contain:layout style paint;
-}
-.surface-box h3{margin:0 0 10px;font-size:15px;font-weight:800;letter-spacing:-.01em}
-
-.stage-wrap{min-width:0}
-.stage-meta{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
-  padding:9px 12px;background:var(--surface-2);border:1.5px solid var(--border);border-bottom:0;
-  font-size:13px;
-}
-.stage-meta strong{font-weight:800}
-.stage-monitor{
-  background:#0B0C0F;border:1.5px solid var(--border);
-  padding:6px;display:flex;justify-content:center;align-items:center;
-  contain:layout style paint;
-}
-.stage-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
-.stage-frame[data-ratio="9:16"]{width:min(100%,calc(min(56dvh,500px) * 9 / 16));aspect-ratio:9/16}
-.stage-frame iframe{display:block;width:100%;height:100%;border:0;background:#000}
-.stage-empty{
-  position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;
-  background:#14171D;color:#E6EBF5;font-size:14px;line-height:1.5;
-}
-.stage-empty[hidden]{display:none}
-
-.controls-bar{
-  display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;
-}
-.controls-grid{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;
-}
-.controls-grid .btn{width:100%;padding:0 10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-.starter-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:0;list-style:none}
-.starter-btn{
-  width:100%;min-height:52px;padding:8px 12px;
-  display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;
-  background:var(--surface);color:var(--ink);border:1.5px solid var(--rule);border-radius:10px;
-  font:inherit;transition:background-color .12s,border-color .12s;
-}
-.starter-btn:hover{background:var(--surface-2);border-color:var(--border)}
-.starter-btn:active{transform:translateY(1px)}
-.starter-btn[aria-pressed="true"]{background:var(--surface-2);border-color:var(--accent);border-width:2px}
-.starter-num{
-  grid-row:1 / span 2;display:inline-flex;align-items:center;justify-content:center;
-  font:600 12px/1 "IBM Plex Mono",monospace;color:var(--muted);gap:5px;
-}
-.diamond{display:inline-block;width:8px;height:8px;border:1.5px solid var(--border);transform:rotate(45deg);flex:none}
-.starter-btn[aria-pressed="true"] .diamond,.tab-btn[aria-selected="true"] .diamond{background:var(--accent);border-color:var(--accent)}
-.starter-title{font-weight:800;font-size:14px;line-height:1.25}
-.starter-meta{font-size:12px;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-.field-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.field label{font-size:13px;font-weight:700;color:var(--ink)}
-.field input,.field select,.field textarea{
-  width:100%;min-height:48px;padding:10px 12px;
-  background:var(--surface);color:var(--ink);
-  border:1.5px solid var(--border);border-radius:6px;
-  font:500 15px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;
-}
-.field textarea{min-height:128px;resize:vertical}
-.field textarea.code-in{min-height:240px;font-size:13px;line-height:1.5}
-.field input[type="file"]{padding:9px 12px;font-size:14px}
-
-.status-banner{
-  margin:12px 0 0;padding:11px 13px;border-radius:6px;
-  background:var(--surface-2);border-left:4px solid var(--border);
-  color:var(--ink);font-size:13px;line-height:1.45;
-}
-.status-banner[hidden]{display:none}
-.status-banner[data-state="ok"]{background:var(--ok-bg);border-left-color:#A8F0C6;color:#fff}
-.status-banner[data-state="err"]{background:var(--err-bg);border-left-color:#FFD2CF;color:#fff}
-.status-banner[data-state="busy"]{border-left-color:var(--accent)}
-
-.wave-box{
-  margin-top:12px;background:var(--surface-2);border:1.5px solid var(--border);border-radius:6px;padding:10px;
-}
-.wave-box canvas{display:block;width:100%;height:140px;background:var(--surface);border:1px solid var(--rule);border-radius:4px}
-.wave-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12px;color:var(--muted)}
-.wave-legend span{display:inline-flex;align-items:center;gap:6px}
-.sw-bar,.sw-sil,.sw-par{display:inline-block;width:12px;height:12px;flex:none}
-.sw-bar{background:var(--wave-bar)}
-.sw-sil{background:var(--wave-sil);border:1px solid var(--accent-ink)}
-.sw-par{width:8px;height:8px;background:var(--wave-par);transform:rotate(45deg)}
-
-.metrics-row{
-  display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;
-  padding:10px 12px;background:var(--surface-2);border-radius:6px;font-size:13px;
-}
-.metrics-row strong{font-family:"IBM Plex Mono",monospace;font-size:14px}
-
-.code-out{
-  margin:12px 0 0;padding:12px;border-radius:6px;
-  background:var(--surface-2);border:1.5px solid var(--rule);
-  color:var(--ink);font:400 13px/1.55 "IBM Plex Mono",monospace;
-  white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto;
-}
-.details-box{margin-top:12px;border:1.5px solid var(--rule);border-radius:6px;padding:8px 12px;background:var(--surface)}
-.details-box summary{font-weight:700;font-size:13px;padding:6px 0}
-.details-box pre{margin:8px 0 4px;font-size:12px;line-height:1.5;white-space:pre-wrap;color:var(--muted)}
-
-.check-row{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;font-weight:600}
-.check-row input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
-
-.bottom-nav{
-  position:fixed;left:0;right:0;bottom:0;z-index:50;
-  background:var(--surface);border-top:2px solid var(--border);
-  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));
-}
-.tablist{
-  max-width:760px;margin:0 auto;
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
-}
-.tab-btn{
-  min-height:54px;padding:6px 4px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  background:transparent;color:var(--muted);border:1.5px solid transparent;border-radius:8px;
-  font:700 12px/1.15 "Plus Jakarta Sans",system-ui,sans-serif;
-}
-.tab-btn:hover{background:var(--surface-2);color:var(--ink)}
-.tab-btn[aria-selected="true"]{
-  background:var(--surface-2);color:var(--ink);border-color:var(--accent);font-weight:800;
-}
-.tab-btn .diamond{width:7px;height:7px}
-
-@media (min-width:640px){
-  main,.topbar{padding-inline:20px}
-  .starter-list{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .field-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .field-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media (min-width:960px){
-  .studio-grid{grid-template-columns:minmax(0,1fr) 370px;align-items:start}
-  .starter-list{grid-template-columns:minmax(0,1fr)}
-  .two-col{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
-}
-@media (prefers-reduced-motion:reduce){
-  *{transition:none!important;scroll-behavior:auto!important}
-}
-</style>
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Langsung ke area kerja</a>
@@ -271,1071 +21,229 @@ main{max-width:1360px;margin:0 auto;padding:14px 14px 28px}
       <img src="icon.svg" alt="" width="30" height="30" fetchpriority="high">
       <h1>Bang Motion Studio</h1>
     </div>
-    <button id="themeBtn" class="btn btn-compact" type="button" aria-pressed="false" aria-label="Ganti tema tampilan">Terang</button>
+    <div class="topbar-actions">
+      <button id="themeBtn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Ganti ke mode gelap" title="Mode Terang"></button>
+      <button id="settingsBtn" class="btn icon-btn" type="button" aria-label="Buka pengaturan API Key, model, dan pemakaian token" title="Pengaturan Studio">
+        <span id="keyDot" class="status-dot" hidden aria-hidden="true"></span>
+      </button>
+    </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <!-- TAB 1: STUDIO -->
-  <section id="panel-studio" class="panel active" role="tabpanel" aria-labelledby="tab-studio">
-    <div class="panel-head">
-      <h2>Studio Starter</h2>
+  <div class="panel-head">
+    <h2>Studio Starter</h2>
+  </div>
+
+  <div class="studio-grid">
+    <div class="stage-wrap">
+      <div class="stage-meta">
+        <span id="studioTitle"><strong>03 Kolase Kartun</strong> · assets/starter-explainer-kartun.html</span>
+        <span id="studioRes" class="mono">1920x1080 (16:9)</span>
+      </div>
+      <div id="studioMonitor" class="stage-monitor">
+        <div id="studioFrameBox" class="stage-frame" data-ratio="16:9">
+          <iframe id="studioFrame" title="Pratinjau starter aktif" width="1920" height="1080"></iframe>
+        </div>
+      </div>
+      <div class="controls-grid" role="group" aria-label="Kontrol pratinjau starter">
+        <button id="ratio169" class="btn" type="button" aria-pressed="true">16:9 Landscape</button>
+        <button id="ratio916" class="btn" type="button" aria-pressed="false">9:16 Vertikal</button>
+        <button id="toggleDebug" class="btn" type="button" aria-pressed="false">Debug &amp; Export</button>
+        <button id="toggleDemo" class="btn" type="button" aria-pressed="false" disabled>Demo Teks</button>
+        <button id="studioPlayPause" class="btn" type="button">Jeda Panggung</button>
+        <button id="studioReload" class="btn" type="button">Muat Ulang</button>
+        <button id="useInBriefBtn" class="btn" type="button">Racik Brief</button>
+        <a id="studioFullBtn" class="btn btn-primary" href="assets/starter-explainer-kartun.html?ratio=16%3A9" target="_blank" rel="noopener">Layar Penuh</a>
+      </div>
+      <p id="studioNotice" class="status-banner" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <div class="studio-grid">
-      <div class="stage-wrap">
-        <div class="stage-meta">
-          <span id="studioTitle"><strong>03 Kolase Kartun</strong> · assets/starter-explainer-kartun.html</span>
-          <span id="studioRes" class="mono">1920x1080 (16:9)</span>
-        </div>
-        <div id="studioMonitor" class="stage-monitor">
-          <div id="studioFrameBox" class="stage-frame" data-ratio="16:9">
-            <iframe id="studioFrame" title="Pratinjau starter aktif" width="1920" height="1080"></iframe>
-          </div>
-        </div>
-        <div class="controls-grid" role="group" aria-label="Kontrol pratinjau starter">
-          <button id="ratio169" class="btn" type="button" aria-pressed="true">16:9 Landscape</button>
-          <button id="ratio916" class="btn" type="button" aria-pressed="false">9:16 Vertikal</button>
-          <button id="toggleDebug" class="btn" type="button" aria-pressed="false">Debug &amp; Export</button>
-          <button id="toggleDemo" class="btn" type="button" aria-pressed="false" disabled>Demo Teks</button>
-          <button id="studioPlayPause" class="btn" type="button">Jeda Panggung</button>
-          <button id="studioReload" class="btn" type="button">Muat Ulang</button>
-          <button id="useInBriefBtn" class="btn" type="button">Racik Brief</button>
-          <a id="studioFullBtn" class="btn btn-primary" href="assets/starter-explainer-kartun.html?ratio=16%3A9" target="_blank" rel="noopener">Layar Penuh</a>
-        </div>
-        <p id="studioNotice" class="status-banner" role="status" aria-live="polite" hidden></p>
-      </div>
-
-      <aside class="surface-box" aria-label="Daftar tujuh starter">
-        <h3>Pilih Starter (7 Gaya)</h3>
-        <ul id="starterList" class="starter-list"></ul>
-      </aside>
-    </div>
-  </section>
-
-  <!-- TAB 2: AUDIO VO -->
-  <section id="panel-vo" class="panel" role="tabpanel" aria-labelledby="tab-vo" hidden>
-    <div class="panel-head">
-      <div>
-        <h2>Audio VO &amp; Deteksi Jeda</h2>
-        <p>Deteksi batas kalimat dan paragraf suara menggunakan Web Audio API langsung di browser HP tanpa instalasi ffmpeg.</p>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <div class="surface-box">
-        <h3>Berkas &amp; Ambang Deteksi</h3>
-        <div class="field-grid">
-          <div class="field">
-            <label for="voFile">Pilih audio rekaman VO (WAV, MP3, M4A, OGG)</label>
-            <input id="voFile" type="file" accept="audio/*">
-          </div>
-        </div>
-        <div class="field-grid cols-3" style="margin-top:12px">
-          <div class="field">
-            <label for="voTh">Ambang hening (dB)</label>
-            <input id="voTh" type="number" value="-30" step="1">
-          </div>
-          <div class="field">
-            <label for="voMin">Jeda minimal (dtk)</label>
-            <input id="voMin" type="number" value="0.45" step="0.05" min="0.05">
-          </div>
-          <div class="field">
-            <label for="voPar">Batas paragraf (dtk)</label>
-            <input id="voPar" type="number" value="0.80" step="0.05" min="0.1">
-          </div>
-        </div>
-        <div class="controls-bar">
-          <button id="voRecalcBtn" class="btn" type="button" disabled>Hitung Ulang Jeda</button>
-          <button id="voToBriefBtn" class="btn" type="button" disabled>Pakai di Brief AI</button>
-        </div>
-        <p id="voStatus" class="status-banner" role="status" aria-live="polite">Belum ada audio dipilih. Unggah rekaman suara untuk memetakan waktu SEG, PARA, dan DUR.</p>
-      </div>
-
-      <div class="surface-box">
-        <h3>Waveform &amp; Array Siap Tempel</h3>
-        <div class="wave-box">
-          <canvas id="voCanvas" width="1200" height="160" aria-label="Grafik energi suara dan jeda"></canvas>
-          <div class="wave-legend">
-            <span><i class="sw-bar" aria-hidden="true"></i>Amplitudo RMS</span>
-            <span><i class="sw-sil" aria-hidden="true"></i>Area jeda terdeteksi</span>
-            <span><i class="sw-par" aria-hidden="true"></i>Batas paragraf</span>
-          </div>
-        </div>
-        <div class="metrics-row" id="voMetrics">
-          <span>Durasi: <strong>0.00 dtk</strong></span>
-          <span>Ucapan: <strong>0 segmen</strong></span>
-          <span>Paragraf: <strong>0 adegan</strong></span>
-        </div>
-        <pre id="voCode" class="code-out">Belum ada hasil. Setelah audio dipilih, array SEG, PARA, dan DUR muncul di sini.</pre>
-        <div class="controls-bar">
-          <button id="voCopyBtn" class="btn btn-primary" type="button" disabled>Salin Array SEG / PARA / DUR</button>
-        </div>
-        <details class="details-box" id="voDetailsBox">
-          <summary>Rincian waktu jeda dan potongan ucapan</summary>
-          <pre id="voDetails">Belum ada data audio.</pre>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 3: BRIEF & PROMPT BUILDER -->
-  <section id="panel-brief" class="panel" role="tabpanel" aria-labelledby="tab-brief" hidden>
-    <div class="panel-head">
-      <div>
-        <h2>Brief &amp; Prompt Builder</h2>
-        <p>Susun instruksi pembuatan video yang langsung mengunci aturan SKILL.md, pemilihan starter, rasio layar, serta determinisme timeline.</p>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <div class="surface-box">
-        <h3>Spesifikasi Video</h3>
-        <div class="field-grid">
-          <div class="field">
-            <label for="bfTopic">Topik / Nama Produk (wajib diisi)</label>
-            <input id="bfTopic" type="text" placeholder="Contoh: Aplikasi kasir warung kopi, atau Sejarah Kereta Cepat">
-          </div>
-          <div class="field-grid cols-2">
-            <div class="field">
-              <label for="bfStyle">Gaya &amp; Starter Dasar</label>
-              <select id="bfStyle"></select>
-            </div>
-            <div class="field">
-              <label for="bfRatio">Rasio Layar</label>
-              <select id="bfRatio">
-                <option value="16:9">16:9 Landscape (1920x1080)</option>
-                <option value="9:16">9:16 Portrait Shorts/Reels/TikTok (1080x1920)</option>
-              </select>
-            </div>
-          </div>
-          <div class="field-grid cols-2">
-            <div class="field">
-              <label for="bfDur">Target Durasi (detik)</label>
-              <input id="bfDur" type="number" min="3" max="180" value="30">
-            </div>
-            <div class="field">
-              <label for="bfMood">Mood &amp; Warna Brand (opsional)</label>
-              <input id="bfMood" type="text" placeholder="Contoh: hangat, presisi, biru tua #162B4D">
-            </div>
-          </div>
-          <div class="field-grid cols-2">
-            <div class="field">
-              <label for="bfAudio">Rencana Suara / VO</label>
-              <select id="bfAudio">
-                <option value="none">Tanpa suara (visual murni)</option>
-                <option value="new-vo">Minta AI menyusun naskah VO + timing</option>
-                <option value="use-vo">Pakai array SEG / PARA / DUR dari Tab Audio VO</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="bfMode">Alur Eksekusi AI</label>
-              <select id="bfMode">
-                <option value="brief-first">Tulis Style Brief + Rundown dulu untuk disetujui</option>
-                <option value="build-now">Susun Style Brief singkat lalu langsung bangun index.html</option>
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <label for="bfPoints">Poin Utama / Fakta / Pesan Kunci</label>
-            <textarea id="bfPoints" placeholder="Tulis 3 sampai 5 fakta, klaim fitur, atau urutan cerita yang ingin ditampilkan."></textarea>
-          </div>
-        </div>
-        <div class="controls-bar">
-          <button id="bfGenerateBtn" class="btn btn-primary" type="button">Susun Prompt</button>
-          <button id="bfResetBtn" class="btn" type="button">Reset Form</button>
-        </div>
-        <p id="bfStatus" class="status-banner" role="status" aria-live="polite">Isi Topik / Nama Produk lalu tekan Susun Prompt.</p>
-      </div>
-
-      <div class="surface-box">
-        <h3>Prompt Siap Kirim ke AI Agent</h3>
-        <pre id="bfOutput" class="code-out">Isi kolom Topik / Nama Produk di formulir untuk menghasilkan prompt lengkap sesuai SKILL.md dan references/.</pre>
-        <div class="controls-bar">
-          <button id="bfCopyBtn" class="btn btn-primary" type="button" disabled>Copy Prompt</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: SANDBOX -->
-  <section id="panel-sandbox" class="panel" role="tabpanel" aria-labelledby="tab-sandbox" hidden>
-    <div class="panel-head">
-      <div>
-        <h2>Sandbox HTML</h2>
-        <p>Tempel kode index.html tunggal hasil generate AI, uji langsung pada rasio 16:9 atau 9:16 di browser HP, lalu unduh sebagai berkas siap pakai.</p>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <div class="surface-box">
-        <h3>Kode HTML Mandiri</h3>
-        <div class="field-grid">
-          <div class="field-grid cols-2">
-            <div class="field">
-              <label for="sbName">Nama berkas unduhan</label>
-              <input id="sbName" type="text" value="motion-baru.html">
-            </div>
-            <div class="field">
-              <label for="sbRatio">Rasio uji sandbox</label>
-              <select id="sbRatio">
-                <option value="16:9">16:9 (1920x1080)</option>
-                <option value="9:16">9:16 (1080x1920)</option>
-              </select>
-            </div>
-          </div>
-          <label class="check-row" for="sbDebugChk">
-            <input id="sbDebugChk" type="checkbox" checked>
-            <span>Aktifkan mode ?debug=1 dan Export Video di preview</span>
-          </label>
-          <div class="field">
-            <label for="sbCode">Tempel kode HTML lengkap (satu berkas)</label>
-            <textarea id="sbCode" class="code-in" spellcheck="false" placeholder="<!doctype html> ..."></textarea>
-          </div>
-        </div>
-        <div class="metrics-row" id="sbMeta">
-          <span>Baris: <strong>0</strong></span>
-          <span>Kontrak OPENER: <strong>Belum ada kode</strong></span>
-        </div>
-        <div class="controls-bar">
-          <button id="sbRunBtn" class="btn btn-primary" type="button">Jalankan Preview</button>
-          <button id="sbLoadBtn" class="btn" type="button">Muat Starter Aktif</button>
-          <button id="sbClearBtn" class="btn" type="button">Bersihkan</button>
-          <button id="sbDownloadBtn" class="btn" type="button">Download .html</button>
-        </div>
-        <p id="sbStatus" class="status-banner" role="status" aria-live="polite">Tempel kode HTML lalu tekan Jalankan Preview.</p>
-      </div>
-
-      <div class="surface-box">
-        <h3>Layar Preview Sandbox</h3>
-        <div class="stage-meta">
-          <strong>Hasil Render Langsung</strong>
-          <span id="sbRes" class="mono">1920x1080 (16:9)</span>
-        </div>
-        <div id="sbMonitor" class="stage-monitor">
-          <div id="sbFrameBox" class="stage-frame" data-ratio="16:9">
-            <iframe id="sbFrame" title="Pratinjau HTML di Sandbox" width="1920" height="1080"></iframe>
-            <div id="sbEmpty" class="stage-empty">Belum ada kode yang dijalankan. Tempel kode HTML di editor atau tekan Muat Starter Aktif (membutuhkan serve.py).</div>
-          </div>
-        </div>
-        <div class="controls-bar">
-          <button id="sbNewTabBtn" class="btn" type="button" disabled>Buka Preview di Tab Baru</button>
-        </div>
-      </div>
-    </div>
-  </section>
+    <aside class="surface-box" aria-label="Daftar delapan starter">
+      <h3>Pilih Starter (8 Gaya)</h3>
+      <ul id="starterList" class="starter-list"></ul>
+    </aside>
+  </div>
 </main>
 
 <nav class="bottom-nav" aria-label="Navigasi utama">
-  <div class="tablist" role="tablist" aria-label="Menu studio">
-    <button id="tab-studio" class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-studio" data-tab="studio">
+  <div class="nav-grid">
+    <a class="nav-link" href="index.html" data-page="studio" aria-current="page">
       <i class="diamond" aria-hidden="true"></i>
       <span>Studio</span>
-    </button>
-    <button id="tab-vo" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-vo" data-tab="vo" tabindex="-1">
+    </a>
+    <a class="nav-link" href="vo.html" data-page="vo">
       <i class="diamond" aria-hidden="true"></i>
       <span>Audio VO</span>
-    </button>
-    <button id="tab-brief" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-brief" data-tab="brief" tabindex="-1">
+    </a>
+    <a class="nav-link" href="brief.html" data-page="brief">
       <i class="diamond" aria-hidden="true"></i>
       <span>Brief AI</span>
-    </button>
-    <button id="tab-sandbox" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-sandbox" data-tab="sandbox" tabindex="-1">
+    </a>
+    <a class="nav-link" href="sandbox.html" data-page="sandbox">
       <i class="diamond" aria-hidden="true"></i>
       <span>Sandbox</span>
-    </button>
+    </a>
   </div>
 </nav>
 
+<script src="studio.js"></script>
 <script>
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+(function () {
+  'use strict';
+  BM.initShell('studio');
 
-const STARTERS = [
-  {
-    id: 'opener',
-    num: '01',
-    name: 'Opener 3D',
-    file: 'assets/starter-opener.html',
-    engine: 'WebGL + DOM',
-    refs: 'references/opener-konsep.md, references/techniques.md, references/anti-ppt.md',
-    desc: 'Promo produk, bumper logo, dan 8 pintu teks.',
-    supportsDemo: true
-  },
-  {
-    id: 'kontinu',
-    num: '02',
-    name: 'Explainer Kontinu',
-    file: 'assets/starter-explainer.html',
-    engine: 'SVG Aliran',
-    refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
-    desc: 'Subjek melaju di latar parallax dan rute peta.',
-    supportsDemo: false
-  },
-  {
-    id: 'kartun',
-    num: '03',
-    name: 'Kolase Kartun',
-    file: 'assets/starter-explainer-kartun.html',
-    engine: 'Kolase Kertas',
-    refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
-    desc: 'Cutout ilustrasi di kertas krem dan sorotan warna.',
-    supportsDemo: false
-  },
-  {
-    id: 'jurnalisme',
-    num: '04',
-    name: 'Kolase Jurnalisme',
-    file: 'assets/starter-explainer-jurnalisme.html',
-    engine: 'Kolase Gelap',
-    refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
-    desc: 'Foto dokumenter gelap, kredit sumber, dan sorotan.',
-    supportsDemo: false
-  },
-  {
-    id: 'katalog',
-    num: '05',
-    name: 'Kolase Katalog',
-    file: 'assets/starter-explainer-katalog.html',
-    engine: 'Kolase Putih',
-    refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
-    desc: 'Cutout foto putih dengan dokumen dan cap bukti.',
-    supportsDemo: false
-  },
-  {
-    id: 'sketsa',
-    num: '06',
-    name: 'Kolase Sketsa',
-    file: 'assets/starter-explainer-sketsa.html',
-    engine: 'Kolase Sepia',
-    refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
-    desc: 'Ilustrasi ukiran sepia untuk narasi sejarah.',
-    supportsDemo: false
-  },
-  {
-    id: 'panggung',
-    num: '07',
-    name: 'Kartun Panggung',
-    file: 'assets/starter-explainer-panggung.html',
-    engine: 'SVG Sendi',
-    refs: 'references/kartun-panggung.md, references/explainer.md, references/anti-ppt.md',
-    desc: 'Karakter bersendi per panggung tanpa caption.',
-    supportsDemo: false
+  const $ = BM.$;
+  const proj = BM.getProjectState();
+  const state = {
+    starterId: proj.starterId || 'kartun',
+    ratio: proj.ratio === '9:16' ? '9:16' : '16:9',
+    debug: Boolean(proj.debug),
+    demo: Boolean(proj.demo),
+    paused: false
+  };
+
+  const studioFrame = $('#studioFrame');
+  const studioMonitor = $('#studioMonitor');
+  const studioFrameBox = $('#studioFrameBox');
+  const studioTitle = $('#studioTitle');
+  const studioRes = $('#studioRes');
+  const studioNotice = $('#studioNotice');
+  const ratio169Btn = $('#ratio169');
+  const ratio916Btn = $('#ratio916');
+  const toggleDebugBtn = $('#toggleDebug');
+  const toggleDemoBtn = $('#toggleDemo');
+  const studioPlayBtn = $('#studioPlayPause');
+  const studioFullBtn = $('#studioFullBtn');
+  const starterListEl = $('#starterList');
+
+  const gate = BM.setupStageObserver(studioFrame, studioMonitor, () => !state.paused);
+
+  function buildStarterUrl(s) {
+    const params = new URLSearchParams();
+    params.set('ratio', state.ratio);
+    if (state.debug) params.set('debug', '1');
+    if (state.demo && s.supportsDemo) params.set('demo', '1');
+    return `${s.file}?${params.toString()}`;
   }
-];
 
-const state = {
-  tab: 'studio',
-  starterIdx: 2,
-  ratio: '16:9',
-  debug: false,
-  demo: false,
-  studioPaused: false,
-  studioInView: true,
-  sbInView: true,
-  vo: null,
-  sbBlobUrl: ''
-};
-
-/* ---------- Tema Terang / Gelap ---------- */
-const themeBtn = $('#themeBtn');
-function applyTheme(theme) {
-  const next = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = next;
-  themeBtn.setAttribute('aria-pressed', String(next === 'dark'));
-  themeBtn.textContent = next === 'dark' ? 'Gelap' : 'Terang';
-  try { localStorage.setItem('bm_studio_theme', next); } catch (_) {}
-  if (state.vo) drawWaveform(state.vo);
-}
-{
-  let saved = '';
-  try { saved = localStorage.getItem('bm_studio_theme') || ''; } catch (_) {}
-  if (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) saved = 'dark';
-  applyTheme(saved || 'light');
-}
-themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-
-/* ---------- Navigasi 4 Tab Bawah ---------- */
-const tabs = $$('.tab-btn');
-const panels = {
-  studio: $('#panel-studio'),
-  vo: $('#panel-vo'),
-  brief: $('#panel-brief'),
-  sandbox: $('#panel-sandbox')
-};
-function switchTab(id, moveFocus = false) {
-  state.tab = id;
-  for (const btn of tabs) {
-    const active = btn.dataset.tab === id;
-    btn.setAttribute('aria-selected', String(active));
-    btn.tabIndex = active ? 0 : -1;
-    if (active && moveFocus) btn.focus();
+  function renderStarterList() {
+    starterListEl.textContent = '';
+    BM.STARTERS.forEach(s => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'starter-btn';
+      b.setAttribute('aria-pressed', String(s.id === state.starterId));
+      b.innerHTML =
+        `<span class="starter-num"><i class="diamond" aria-hidden="true"></i>${s.num}</span>` +
+        `<span class="starter-title">${s.name}</span>` +
+        `<span class="starter-meta">${s.engine} · ${s.desc}</span>`;
+      b.onclick = () => {
+        state.starterId = s.id;
+        if (s.id === 'canvas' && state.ratio !== '9:16') state.ratio = '9:16';
+        syncStudio(true);
+      };
+      li.appendChild(b);
+      starterListEl.appendChild(li);
+    });
   }
-  for (const key in panels) {
-    const p = panels[key];
-    const active = key === id;
-    p.classList.toggle('active', active);
-    p.hidden = !active;
+
+  function persist() {
+    BM.saveProjectState({
+      starterId: state.starterId,
+      ratio: state.ratio,
+      debug: state.debug,
+      demo: state.demo
+    });
   }
-  updatePlaybackGate();
-  if (id === 'vo' && state.vo) drawWaveform(state.vo);
-}
-tabs.forEach((btn, idx) => {
-  btn.onclick = () => switchTab(btn.dataset.tab);
-  btn.addEventListener('keydown', e => {
-    let next = -1;
-    if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
-    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = tabs.length - 1;
-    if (next >= 0) { e.preventDefault(); switchTab(tabs[next].dataset.tab, true); }
-  });
-});
 
-/* ---------- Tab 1: Studio Starter Explorer ---------- */
-const studioFrame = $('#studioFrame');
-const studioFrameBox = $('#studioFrameBox');
-const studioTitle = $('#studioTitle');
-const studioRes = $('#studioRes');
-const studioNotice = $('#studioNotice');
-const ratio169Btn = $('#ratio169');
-const ratio916Btn = $('#ratio916');
-const toggleDebugBtn = $('#toggleDebug');
-const toggleDemoBtn = $('#toggleDemo');
-const studioPlayBtn = $('#studioPlayPause');
-const studioFullBtn = $('#studioFullBtn');
-const starterListEl = $('#starterList');
-const bfStyleSel = $('#bfStyle');
+  function syncStudio(reloadFrame) {
+    const s = BM.getStarter(state.starterId);
+    const isPortrait = state.ratio === '9:16';
+    const dimW = isPortrait ? 1080 : 1920;
+    const dimH = isPortrait ? 1920 : 1080;
 
-function buildStarterUrl(s) {
-  const params = new URLSearchParams();
-  params.set('ratio', state.ratio);
-  if (state.debug) params.set('debug', '1');
-  if (state.demo && s.supportsDemo) params.set('demo', '1');
-  const qs = params.toString();
-  return qs ? `${s.file}?${qs}` : s.file;
-}
+    studioTitle.innerHTML = `<strong>${s.num} ${s.name}</strong> · ${s.file}`;
+    studioRes.textContent = reloadFrame ? 'Memuat...' : `${dimW}x${dimH} (${state.ratio})`;
+    studioFrameBox.dataset.ratio = state.ratio;
+    studioFrame.width = dimW;
+    studioFrame.height = dimH;
 
-function setStatus(el, msg, kind = '') {
-  el.textContent = msg;
-  if (kind) el.dataset.state = kind;
-  else el.removeAttribute('data-state');
-}
+    ratio169Btn.setAttribute('aria-pressed', String(!isPortrait));
+    ratio916Btn.setAttribute('aria-pressed', String(isPortrait));
+    toggleDebugBtn.setAttribute('aria-pressed', String(state.debug));
 
-function setFrameActive(frameEl, shouldRun, allowResume = true) {
-  try {
-    const win = frameEl.contentWindow;
-    if (!win) return;
-    const op = win.OPENER;
-    const tk = win.gsap && win.gsap.ticker;
-    const media = win.document ? [...win.document.querySelectorAll('video,audio')] : [];
-    if (!shouldRun) {
-      if (op && op.tl && !op.tl.paused()) {
-        op.tl.pause();
-        frameEl.dataset.autoPaused = '1';
-      }
-      if (tk && tk.sleep) tk.sleep();
-      for (const m of media) {
-        if (!m.paused) {
-          m.pause();
-          m.dataset.autoPaused = '1';
-        }
-      }
-    } else if (allowResume) {
-      if (tk && tk.wake) tk.wake();
-      if (frameEl.dataset.autoPaused === '1') {
-        delete frameEl.dataset.autoPaused;
-        if (op && op.tl && op.tl.paused()) op.tl.play();
-      }
-      for (const m of media) {
-        if (m.dataset.autoPaused === '1') {
-          delete m.dataset.autoPaused;
-          m.play().catch(() => {});
-        }
-      }
-    }
-  } catch (_) {}
-}
+    toggleDemoBtn.disabled = !s.supportsDemo;
+    toggleDemoBtn.setAttribute('aria-pressed', String(state.demo && s.supportsDemo));
+    toggleDemoBtn.title = s.supportsDemo ? 'Tampilkan katalog 8 pintu teks' : 'Khusus 01 Opener 3D';
 
-function updatePlaybackGate() {
-  const pageVisible = !document.hidden;
-  const runStudio = pageVisible && state.tab === 'studio' && state.studioInView;
-  const runSandbox = pageVisible && state.tab === 'sandbox' && state.sbInView && Boolean(state.sbBlobUrl);
-  setFrameActive(studioFrame, runStudio, !state.studioPaused);
-  if (typeof sbFrame !== 'undefined') setFrameActive(sbFrame, runSandbox, true);
-}
+    const url = buildStarterUrl(s);
+    studioFullBtn.href = url;
+    renderStarterList();
+    persist();
 
-function renderStarterList() {
-  starterListEl.textContent = '';
-  STARTERS.forEach((s, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'starter-btn';
-    b.setAttribute('aria-pressed', String(i === state.starterIdx));
-    b.innerHTML = `<span class="starter-num"><i class="diamond" aria-hidden="true"></i>${s.num}</span><span class="starter-title">${s.name}</span><span class="starter-meta">${s.engine} · ${s.desc}</span>`;
-    b.onclick = () => {
-      state.starterIdx = i;
-      syncStudio(true);
-    };
-    li.appendChild(b);
-    starterListEl.appendChild(li);
-  });
-}
-
-function syncStudio(reloadFrame) {
-  const s = STARTERS[state.starterIdx];
-  const isPortrait = state.ratio === '9:16';
-  const dimW = isPortrait ? 1080 : 1920;
-  const dimH = isPortrait ? 1920 : 1080;
-
-  studioTitle.innerHTML = `<strong>${s.num} ${s.name}</strong> · ${s.file}`;
-  studioRes.textContent = reloadFrame ? 'Memuat...' : `${dimW}x${dimH} (${state.ratio})`;
-  studioFrameBox.dataset.ratio = state.ratio;
-  studioFrame.width = dimW;
-  studioFrame.height = dimH;
-
-  ratio169Btn.setAttribute('aria-pressed', String(!isPortrait));
-  ratio916Btn.setAttribute('aria-pressed', String(isPortrait));
-  toggleDebugBtn.setAttribute('aria-pressed', String(state.debug));
-
-  toggleDemoBtn.disabled = !s.supportsDemo;
-  toggleDemoBtn.setAttribute('aria-pressed', String(state.demo && s.supportsDemo));
-  toggleDemoBtn.textContent = 'Demo Teks';
-  toggleDemoBtn.title = s.supportsDemo ? 'Tampilkan katalog 8 pintu teks' : 'Khusus 01 Opener 3D';
-
-  const url = buildStarterUrl(s);
-  studioFullBtn.href = url;
-  renderStarterList();
-
-  if (reloadFrame) {
-    state.studioPaused = false;
-    delete studioFrame.dataset.autoPaused;
-    studioPlayBtn.textContent = 'Jeda Panggung';
-    studioNotice.hidden = true;
-    studioFrame.src = url;
-  }
-}
-
-studioFrame.addEventListener('load', () => {
-  const isPortrait = state.ratio === '9:16';
-  studioRes.textContent = `${isPortrait ? 1080 : 1920}x${isPortrait ? 1920 : 1080} (${state.ratio})`;
-  updatePlaybackGate();
-  try {
-    const f = studioFrame.contentWindow && studioFrame.contentWindow.document && studioFrame.contentWindow.document.fonts;
-    if (f && f.ready) f.ready.then(() => updatePlaybackGate());
-  } catch (_) {}
-});
-
-ratio169Btn.onclick = () => { if (state.ratio !== '16:9') { state.ratio = '16:9'; syncStudio(true); } };
-ratio916Btn.onclick = () => { if (state.ratio !== '9:16') { state.ratio = '9:16'; syncStudio(true); } };
-toggleDebugBtn.onclick = () => { state.debug = !state.debug; syncStudio(true); };
-toggleDemoBtn.onclick = () => { if (!toggleDemoBtn.disabled) { state.demo = !state.demo; syncStudio(true); } };
-$('#studioReload').onclick = () => syncStudio(true);
-
-studioPlayBtn.onclick = () => {
-  try {
-    const op = studioFrame.contentWindow && studioFrame.contentWindow.OPENER;
-    if (!op || !op.tl) {
-      studioNotice.hidden = false;
-      setStatus(studioNotice, 'Timeline di dalam pratinjau belum siap atau terhalang kebijakan asal file://.', 'err');
-      return;
-    }
-    studioNotice.hidden = true;
-    if (op.tl.paused()) {
+    if (reloadFrame) {
+      state.paused = false;
       delete studioFrame.dataset.autoPaused;
-      if (studioFrame.contentWindow.gsap && studioFrame.contentWindow.gsap.ticker && studioFrame.contentWindow.gsap.ticker.wake) {
-        studioFrame.contentWindow.gsap.ticker.wake();
-      }
-      op.tl.play();
-      state.studioPaused = false;
       studioPlayBtn.textContent = 'Jeda Panggung';
-    } else {
-      op.tl.pause();
-      delete studioFrame.dataset.autoPaused;
-      state.studioPaused = true;
-      studioPlayBtn.textContent = 'Putar Panggung';
-    }
-  } catch (_) {
-    studioNotice.hidden = false;
-    setStatus(studioNotice, 'Kontrol jeda langsung butuh server lokal (python3 scripts/serve.py), atau aktifkan Debug & Export.', 'err');
-  }
-};
-
-$('#useInBriefBtn').onclick = () => {
-  const s = STARTERS[state.starterIdx];
-  bfStyleSel.value = s.id;
-  $('#bfRatio').value = state.ratio;
-  if ($('#bfTopic').value.trim()) generatePrompt();
-  switchTab('brief', true);
-};
-
-/* ---------- Tab 2: Audio VO (vo-pauses terintegrasi) ---------- */
-let voBuffer = null;
-const voFileEl = $('#voFile');
-const voThEl = $('#voTh');
-const voMinEl = $('#voMin');
-const voParEl = $('#voPar');
-const voRecalcBtn = $('#voRecalcBtn');
-const voToBriefBtn = $('#voToBriefBtn');
-const voCopyBtn = $('#voCopyBtn');
-const voStatus = $('#voStatus');
-const voMetrics = $('#voMetrics');
-const voCode = $('#voCode');
-const voDetails = $('#voDetails');
-const voCanvas = $('#voCanvas');
-
-function drawWaveform(res) {
-  const ctx = voCanvas.getContext('2d');
-  const cw = voCanvas.width;
-  const ch = voCanvas.height;
-  const css = getComputedStyle(document.documentElement);
-  const bg = css.getPropertyValue('--surface').trim() || '#FFFFFF';
-  const barCol = css.getPropertyValue('--wave-bar').trim() || '#2A4B7C';
-  const silCol = css.getPropertyValue('--wave-sil').trim() || 'rgba(196,50,30,.22)';
-  const parCol = css.getPropertyValue('--wave-par').trim() || '#9E2414';
-
-  ctx.clearRect(0, 0, cw, ch);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, cw, ch);
-  if (!res) return;
-
-  const { rms, peak, frames, sil, paras, dur } = res;
-  ctx.fillStyle = silCol;
-  for (const [a, b] of sil) {
-    ctx.fillRect((a / dur) * cw, 0, Math.max(2, ((b - a) / dur) * cw), ch);
-  }
-  ctx.fillStyle = barCol;
-  const stepW = Math.max(1, cw / frames);
-  for (let f = 0; f < frames; f++) {
-    const h = Math.min(1, rms[f] / peak) * (ch - 22);
-    ctx.fillRect((f / frames) * cw, ch - 8 - h, stepW, h);
-  }
-  ctx.fillStyle = parCol;
-  for (const [a] of paras) {
-    const x = (a / dur) * cw;
-    ctx.fillRect(x, 12, 3, ch - 12);
-    ctx.beginPath();
-    ctx.moveTo(x + 1.5, 2);
-    ctx.lineTo(x + 7.5, 8);
-    ctx.lineTo(x + 1.5, 14);
-    ctx.lineTo(x - 4.5, 8);
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-function analyzeVO() {
-  if (!voBuffer) return;
-  const th = Number(voThEl.value);
-  const minSil = Math.max(0.05, Number(voMinEl.value) || 0.45);
-  const par = Math.max(minSil, Number(voParEl.value) || 0.8);
-
-  const sr = voBuffer.sampleRate;
-  const n = voBuffer.length;
-  const chCount = voBuffer.numberOfChannels;
-  const win = Math.max(1, Math.round(sr * 0.01));
-  const data = new Float32Array(n);
-  for (let c = 0; c < chCount; c++) {
-    const chData = voBuffer.getChannelData(c);
-    for (let i = 0; i < n; i++) data[i] += chData[i] / chCount;
-  }
-
-  const frames = Math.floor(n / win);
-  const rms = new Float32Array(frames);
-  let peak = 1e-9;
-  for (let f = 0; f < frames; f++) {
-    let sum = 0;
-    const end = (f + 1) * win;
-    for (let i = f * win; i < end; i++) sum += data[i] * data[i];
-    rms[f] = Math.sqrt(sum / win);
-    if (rms[f] > peak) peak = rms[f];
-  }
-
-  const lim = peak * Math.pow(10, th / 20);
-  const sil = [];
-  let start = null;
-  for (let f = 0; f <= frames; f++) {
-    const quiet = f < frames && rms[f] < lim;
-    if (quiet && start === null) start = f;
-    if ((!quiet || f === frames) && start !== null) {
-      const a = (start * win) / sr;
-      const b = (f * win) / sr;
-      if (b - a >= minSil) sil.push([a, b]);
-      start = null;
+      studioNotice.hidden = true;
+      studioFrame.src = url;
     }
   }
 
-  const dur = n / sr;
-  const seg = [];
-  let cur = 0;
-  for (const [a, b] of sil) {
-    if (a - cur > 0.15) seg.push([cur, a, b - a]);
-    cur = b;
-  }
-  if (dur - cur > 0.15) seg.push([cur, dur, 0]);
-
-  const paras = [];
-  let ps = seg.length ? seg[0][0] : 0;
-  for (let i = 0; i < seg.length; i++) {
-    const gapAfter = seg[i][2];
-    if (gapAfter >= par || i === seg.length - 1) {
-      paras.push([ps, seg[i][1]]);
-      ps = i + 1 < seg.length ? seg[i + 1][0] : dur;
-    }
-  }
-
-  const f2 = x => x.toFixed(2);
-  const snippet =
-    `const SEG=[${seg.map(s => f2(s[0])).join(',')}];   // mulai tiap potongan ucapan\n` +
-    `const PARA=[${paras.map(s => f2(s[0])).join(',')}];  // mulai tiap paragraf/adegan\n` +
-    `const DUR=${f2(dur)};`;
-
-  let detail = `Durasi: ${f2(dur)} dtk · Puncak RMS: ${peak.toFixed(4)} · Ambang: ${th} dB\n\n`;
-  detail += `JEDA (${sil.length}):\n` + (sil.map(([a, b]) => `  ${f2(a)} -> ${f2(b)} (${f2(b - a)} dtk)`).join('\n') || '  (tidak ada)') + '\n\n';
-  detail += `POTONGAN UCAPAN (${seg.length}):\n` + (seg.map(([a, b], i) => `  ${i + 1}. ${f2(a)} -> ${f2(b)}`).join('\n') || '  (tidak ada)') + '\n\n';
-  detail += `PARAGRAF (>= ${f2(par)} dtk) (${paras.length}):\n` + (paras.map(([a, b], i) => `  ${i + 1}. ${f2(a)} -> ${f2(b)}`).join('\n') || '  (tidak ada)');
-
-  state.vo = { rms, peak, frames, sil, paras, seg, dur, snippet };
-  drawWaveform(state.vo);
-  voMetrics.innerHTML =
-    `<span>Durasi: <strong>${f2(dur)} dtk</strong></span>` +
-    `<span>Ucapan: <strong>${seg.length} segmen</strong></span>` +
-    `<span>Paragraf: <strong>${paras.length} adegan</strong></span>`;
-  voCode.textContent = snippet;
-  voDetails.textContent = detail;
-  voRecalcBtn.disabled = false;
-  voCopyBtn.disabled = false;
-  voToBriefBtn.disabled = false;
-  setStatus(voStatus, `Analisis selesai: ${f2(dur)} detik, ${seg.length} potongan ucapan, ${paras.length} paragraf.`, 'ok');
-}
-
-voFileEl.addEventListener('change', async e => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  setStatus(voStatus, `Membaca dan mendekode "${file.name}"...`, 'busy');
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) throw new Error('AudioContext tidak tersedia');
-    const ac = new AudioCtx();
-    voBuffer = await ac.decodeAudioData(await file.arrayBuffer());
-    if (ac.close) ac.close().catch(() => {});
-    analyzeVO();
-  } catch (_) {
-    voBuffer = null;
-    state.vo = null;
-    drawWaveform(null);
-    voRecalcBtn.disabled = true;
-    voCopyBtn.disabled = true;
-    voToBriefBtn.disabled = true;
-    setStatus(voStatus, 'Gagal mendekode audio. Gunakan berkas WAV, MP3, M4A, atau OGG yang valid.', 'err');
-  }
-});
-
-voRecalcBtn.onclick = analyzeVO;
-
-async function copyText(text, statusEl, okLabel) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      throw new Error('Clipboard fallback');
-    }
-    setStatus(statusEl, okLabel, 'ok');
-  } catch (_) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
+  studioFrame.addEventListener('load', () => {
+    const isPortrait = state.ratio === '9:16';
+    studioRes.textContent = `${isPortrait ? 1080 : 1920}x${isPortrait ? 1920 : 1080} (${state.ratio})`;
+    gate.updateGate();
     try {
-      document.execCommand('copy');
-      setStatus(statusEl, okLabel, 'ok');
-    } catch (err) {
-      setStatus(statusEl, 'Gagal menyalin otomatis. Silakan blok teks kode secara manual.', 'err');
+      const f = studioFrame.contentWindow && studioFrame.contentWindow.document && studioFrame.contentWindow.document.fonts;
+      if (f && f.ready) f.ready.then(() => gate.updateGate());
+    } catch (_) {}
+  });
+
+  ratio169Btn.onclick = () => { if (state.ratio !== '16:9') { state.ratio = '16:9'; syncStudio(true); } };
+  ratio916Btn.onclick = () => { if (state.ratio !== '9:16') { state.ratio = '9:16'; syncStudio(true); } };
+  toggleDebugBtn.onclick = () => { state.debug = !state.debug; syncStudio(true); };
+  toggleDemoBtn.onclick = () => { if (!toggleDemoBtn.disabled) { state.demo = !state.demo; syncStudio(true); } };
+  $('#studioReload').onclick = () => syncStudio(true);
+
+  studioPlayBtn.onclick = () => {
+    try {
+      const op = studioFrame.contentWindow && studioFrame.contentWindow.OPENER;
+      if (!op || !op.tl) {
+        studioNotice.hidden = false;
+        BM.setStatus(studioNotice, 'Timeline di dalam pratinjau belum siap atau terhalang kebijakan asal file://.', 'err');
+        return;
+      }
+      studioNotice.hidden = true;
+      if (op.tl.paused()) {
+        delete studioFrame.dataset.autoPaused;
+        if (studioFrame.contentWindow.gsap && studioFrame.contentWindow.gsap.ticker && studioFrame.contentWindow.gsap.ticker.wake) {
+          studioFrame.contentWindow.gsap.ticker.wake();
+        }
+        op.tl.play();
+        state.paused = false;
+        studioPlayBtn.textContent = 'Jeda Panggung';
+      } else {
+        op.tl.pause();
+        delete studioFrame.dataset.autoPaused;
+        state.paused = true;
+        studioPlayBtn.textContent = 'Putar Panggung';
+      }
+    } catch (_) {
+      studioNotice.hidden = false;
+      BM.setStatus(studioNotice, 'Kontrol jeda langsung butuh server lokal (python3 scripts/serve.py), atau aktifkan Debug & Export.', 'err');
     }
-    ta.remove();
-  }
-}
+  };
 
-voCopyBtn.onclick = () => {
-  if (state.vo) copyText(state.vo.snippet, voStatus, 'Array SEG, PARA, dan DUR berhasil disalin.');
-};
+  $('#useInBriefBtn').onclick = () => {
+    persist();
+    location.href = 'brief.html';
+  };
 
-voToBriefBtn.onclick = () => {
-  if (!state.vo) return;
-  $('#bfDur').value = String(Math.max(3, Math.round(state.vo.dur)));
-  $('#bfAudio').value = 'use-vo';
-  if ($('#bfTopic').value.trim()) generatePrompt();
-  switchTab('brief', true);
-};
-
-/* ---------- Tab 3: Brief & Prompt Builder ---------- */
-STARTERS.forEach(s => {
-  const opt = document.createElement('option');
-  opt.value = s.id;
-  opt.textContent = `${s.num} ${s.name} (${s.file})`;
-  bfStyleSel.appendChild(opt);
-});
-bfStyleSel.value = STARTERS[state.starterIdx].id;
-
-const bfTopicEl = $('#bfTopic');
-const bfRatioEl = $('#bfRatio');
-const bfDurEl = $('#bfDur');
-const bfMoodEl = $('#bfMood');
-const bfAudioEl = $('#bfAudio');
-const bfModeEl = $('#bfMode');
-const bfPointsEl = $('#bfPoints');
-const bfOutputEl = $('#bfOutput');
-const bfStatusEl = $('#bfStatus');
-const bfCopyBtn = $('#bfCopyBtn');
-
-function maybeAutoPortrait() {
-  const txt = (bfTopicEl.value + ' ' + bfPointsEl.value).toLowerCase();
-  if (/\b(shorts|reels|tiktok|story|vertikal|portrait|9:16)\b/.test(txt) && bfRatioEl.value !== '9:16') {
-    bfRatioEl.value = '9:16';
-    setStatus(bfStatusEl, 'Kata kunci video vertikal terdeteksi. Rasio otomatis disesuaikan ke 9:16 (1080x1920).', 'ok');
-  }
-}
-bfTopicEl.addEventListener('input', maybeAutoPortrait);
-bfPointsEl.addEventListener('input', maybeAutoPortrait);
-
-function generatePrompt() {
-  const topic = bfTopicEl.value.trim();
-  if (!topic) {
-    setStatus(bfStatusEl, 'Kolom Topik / Nama Produk wajib diisi sebelum menyusun prompt.', 'err');
-    bfCopyBtn.disabled = true;
-    bfTopicEl.focus();
-    return false;
-  }
-
-  const starter = STARTERS.find(s => s.id === bfStyleSel.value) || STARTERS[0];
-  const ratio = bfRatioEl.value === '9:16' ? '9:16' : '16:9';
-  const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
-  const dur = Math.max(3, Math.min(180, Number(bfDurEl.value) || 30));
-  const mood = bfMoodEl.value.trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
-  const points = bfPointsEl.value.trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
-  const audioMode = bfAudioEl.value;
-  const execMode = bfModeEl.value;
-
-  let audioInstr = 'Tanpa suara/VO (visual murni).';
-  if (audioMode === 'new-vo') {
-    audioInstr = 'Sertakan naskah VO lengkap berbahasa Indonesia sesuai durasi di pesan penyerahan agar bisa direkam dan disinkronkan.';
-  } else if (audioMode === 'use-vo') {
-    audioInstr = state.vo
-      ? `Sinkronkan adegan ke timing audio VO berikut:\n${state.vo.snippet}`
-      : 'Gunakan sinkronisasi audio VO (<audio id="vo"> dan konstanta SEG/PARA/DUR).';
-  }
-
-  const portraitNotes = ratio === '9:16'
-    ? `- Setel ASPECT = '9:16' (1080x1920). Wajib me-reflow layout secara vertikal (atas, tengah, bawah), membungkus teks judul max-width 920px, mengutamakan gerak kamera Y dan Z berpusat di (CX, CY), dan menjaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.\n`
-    : `- Setel ASPECT = '16:9' (1920x1080).\n`;
-
-  const workflowStep = execMode === 'brief-first'
-    ? 'Ikuti alur SKILL.md: tampilkan Style Brief + rundown detik absolut terlebih dahulu untuk saya setujui sebelum menulis kode.'
-    : 'Susun Style Brief ringkas di awal pesan, lalu langsung bangun output sebagai satu berkas index.html mandiri.';
-
-  const prompt = [
-    `Gunakan skill bang-motion (SKILL.md) dan patuhi AGENTS.md untuk membuat motion graphic web.`,
-    ``,
-    `Spesifikasi Proyek:`,
-    `- Topik / Produk: ${topic}`,
-    `- Starter Wajib: ${starter.file} (${starter.name})`,
-    `- Referensi Wajib Dibaca: ${starter.refs}, references/architecture.md`,
-    `- Rasio & Resolusi: ${ratio} (${dim})`,
-    `- Target Durasi: ${dur} detik`,
-    `- Mood / Warna Brand: ${mood}`,
-    `- Suara / VO: ${audioInstr}`,
-    ``,
-    `Poin Utama / Alur Cerita:`,
-    points,
-    ``,
-    `Aturan Teknis & Anti-PPT:`,
-    `- Patuhi seluruh Larangan Struktural Anti-PPT (bukan slide <section> yang di-fade, <= 2 tingkat teks per adegan, gerak kamera dan latar yang hidup setiap detik).`,
-    portraitNotes.trimEnd(),
-    `- Pertahankan determinisme murni berbasis tl.time() (nol Date.now() atau Math.random() per frame), kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), dan kompatibilitas file:// satu berkas HTML mandiri.`,
-    `- Sertakan tombol kontrol ramah layar sentuh dan Export Video pada mode ?debug=1.`,
-    ``,
-    `Langkah Kerja: ${workflowStep}`
-  ].join('\n');
-
-  bfOutputEl.textContent = prompt;
-  bfCopyBtn.disabled = false;
-  setStatus(bfStatusEl, `Prompt tersusun untuk ${starter.name} (${ratio}, ${dur} dtk).`, 'ok');
-  return true;
-}
-
-$('#bfGenerateBtn').onclick = generatePrompt;
-bfCopyBtn.onclick = () => {
-  if (!bfCopyBtn.disabled) copyText(bfOutputEl.textContent, bfStatusEl, 'Prompt berhasil disalin ke clipboard.');
-};
-$('#bfResetBtn').onclick = () => {
-  bfTopicEl.value = '';
-  bfMoodEl.value = '';
-  bfPointsEl.value = '';
-  bfDurEl.value = '30';
-  bfRatioEl.value = '16:9';
-  bfAudioEl.value = 'none';
-  bfModeEl.value = 'brief-first';
-  bfOutputEl.textContent = 'Isi kolom Topik / Nama Produk di formulir untuk menghasilkan prompt lengkap sesuai SKILL.md dan references/.';
-  bfCopyBtn.disabled = true;
-  setStatus(bfStatusEl, 'Form direset. Isi Topik / Nama Produk lalu tekan Susun Prompt.');
-};
-
-/* ---------- Tab 4: Sandbox HTML ---------- */
-const sbNameEl = $('#sbName');
-const sbRatioEl = $('#sbRatio');
-const sbDebugChk = $('#sbDebugChk');
-const sbCodeEl = $('#sbCode');
-const sbMetaEl = $('#sbMeta');
-const sbFrameBox = $('#sbFrameBox');
-const sbFrame = $('#sbFrame');
-const sbEmpty = $('#sbEmpty');
-const sbResEl = $('#sbRes');
-const sbStatusEl = $('#sbStatus');
-const sbNewTabBtn = $('#sbNewTabBtn');
-
-function inspectSandboxCode() {
-  const code = sbCodeEl.value;
-  if (!code.trim()) {
-    sbMetaEl.innerHTML = '<span>Baris: <strong>0</strong></span><span>Kontrak OPENER: <strong>Belum ada kode</strong></span>';
-    return;
-  }
-  const lines = code.split('\n').length;
-  const kb = (new Blob([code]).size / 1024).toFixed(1);
-  const hasOpener = code.includes('window.OPENER') || code.includes('OPENER=');
-  const hasWarn = /Date\.now\s*\(|Math\.random\s*\(/.test(code);
-  sbMetaEl.innerHTML =
-    `<span>Baris: <strong>${lines} (${kb} KB)</strong></span>` +
-    `<span>Kontrak OPENER: <strong>${hasOpener ? 'Terdeteksi' : 'Tidak terlihat'}</strong></span>` +
-    (hasWarn ? '<span>Catatan: <strong>Terdeteksi Date.now/Math.random</strong></span>' : '');
-}
-sbCodeEl.addEventListener('input', inspectSandboxCode);
-
-function buildPreviewHtml(rawHtml, ratio, debug) {
-  const params = new URLSearchParams();
-  params.set('ratio', ratio);
-  if (debug) params.set('debug', '1');
-  const qs = '?' + params.toString();
-  const shim = `<script>(function(){try{history.replaceState(null,'',${JSON.stringify(qs)});}catch(_){}var U=window.URLSearchParams;window.URLSearchParams=function(s){return new U((!s&&s===location.search)?${JSON.stringify(qs)}:s);};})();<\/script>`;
-  if (/<head[^>]*>/i.test(rawHtml)) return rawHtml.replace(/<head([^>]*)>/i, `<head$1>${shim}`);
-  return shim + rawHtml;
-}
-
-function runSandbox() {
-  const raw = sbCodeEl.value.trim();
-  if (!raw) {
-    setStatus(sbStatusEl, 'Editor kode masih kosong. Tempel kode HTML terlebih dahulu.', 'err');
-    sbCodeEl.focus();
-    return;
-  }
-  const ratio = sbRatioEl.value === '9:16' ? '9:16' : '16:9';
-  const dimW = ratio === '9:16' ? 1080 : 1920;
-  const dimH = ratio === '9:16' ? 1920 : 1080;
-
-  if (state.sbBlobUrl) {
-    URL.revokeObjectURL(state.sbBlobUrl);
-    state.sbBlobUrl = '';
-  }
-  const previewHtml = buildPreviewHtml(raw, ratio, sbDebugChk.checked);
-  const blob = new Blob([previewHtml], { type: 'text/html;charset=utf-8' });
-  state.sbBlobUrl = URL.createObjectURL(blob);
-
-  sbFrameBox.dataset.ratio = ratio;
-  sbFrame.width = dimW;
-  sbFrame.height = dimH;
-  sbResEl.textContent = `${dimW}x${dimH} (${ratio})`;
-  sbEmpty.hidden = true;
-  sbFrame.src = state.sbBlobUrl;
-  sbNewTabBtn.disabled = false;
-  setStatus(sbStatusEl, `Preview Sandbox dijalankan pada ${dimW}x${dimH}${sbDebugChk.checked ? ' dengan mode ?debug=1' : ''}.`, 'ok');
-}
-
-$('#sbRunBtn').onclick = runSandbox;
-sbRatioEl.addEventListener('change', () => { if (sbCodeEl.value.trim()) runSandbox(); });
-sbDebugChk.addEventListener('change', () => { if (sbCodeEl.value.trim()) runSandbox(); });
-
-$('#sbLoadBtn').onclick = async () => {
-  const s = STARTERS[state.starterIdx];
-  setStatus(sbStatusEl, `Mengambil sumber ${s.file}...`, 'busy');
-  try {
-    const res = await fetch(s.file, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    sbCodeEl.value = await res.text();
-    sbNameEl.value = s.id + '-custom.html';
-    sbRatioEl.value = state.ratio;
-    inspectSandboxCode();
-    runSandbox();
-  } catch (_) {
-    setStatus(sbStatusEl, `Browser memblokir fetch file lokal (${s.file}) pada origin file://. Jalankan "python3 scripts/serve.py" lalu muat ulang, atau tempel kode HTML langsung.`, 'err');
-  }
-};
-
-$('#sbClearBtn').onclick = () => {
-  sbCodeEl.value = '';
-  if (state.sbBlobUrl) {
-    URL.revokeObjectURL(state.sbBlobUrl);
-    state.sbBlobUrl = '';
-  }
-  sbFrame.removeAttribute('src');
-  sbEmpty.hidden = false;
-  sbNewTabBtn.disabled = true;
-  inspectSandboxCode();
-  setStatus(sbStatusEl, 'Editor dan layar Sandbox dibersihkan.');
-};
-
-$('#sbDownloadBtn').onclick = () => {
-  const raw = sbCodeEl.value;
-  if (!raw.trim()) {
-    setStatus(sbStatusEl, 'Tidak ada kode untuk diunduh. Tempel atau muat HTML terlebih dahulu.', 'err');
-    sbCodeEl.focus();
-    return;
-  }
-  let name = (sbNameEl.value || 'motion-baru.html').trim().replace(/[^a-zA-Z0-9._-]+/g, '-');
-  if (!name.toLowerCase().endsWith('.html')) name += '.html';
-  const url = URL.createObjectURL(new Blob([raw], { type: 'text/html;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  setStatus(sbStatusEl, `Berkas "${name}" diunduh ke penyimpanan perangkat.`, 'ok');
-};
-
-sbNewTabBtn.onclick = () => {
-  if (state.sbBlobUrl) window.open(state.sbBlobUrl, '_blank', 'noopener');
-};
-
-sbFrame.addEventListener('load', () => {
-  updatePlaybackGate();
-  try {
-    const f = sbFrame.contentWindow && sbFrame.contentWindow.document && sbFrame.contentWindow.document.fonts;
-    if (f && f.ready) f.ready.then(() => updatePlaybackGate());
-  } catch (_) {}
-});
-
-/* ---------- Penghemat CPU/GPU Mobile (IntersectionObserver + Tab + Visibility) ---------- */
-document.addEventListener('visibilitychange', updatePlaybackGate);
-if (typeof IntersectionObserver === 'function') {
-  const studioMon = $('#studioMonitor');
-  const sbMon = $('#sbMonitor');
-  const obs = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.target === studioMon) state.studioInView = entry.isIntersecting;
-      if (entry.target === sbMon) state.sbInView = entry.isIntersecting;
-    }
-    updatePlaybackGate();
-  }, { threshold: 0.15 });
-  if (studioMon) obs.observe(studioMon);
-  if (sbMon) obs.observe(sbMon);
-}
-
-/* ---------- Inisialisasi ---------- */
-syncStudio(true);
-drawWaveform(null);
-inspectSandboxCode();
+  syncStudio(true);
+})();
 </script>
 </body>
 </html>

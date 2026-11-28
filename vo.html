@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bang Motion Studio: Audio VO &amp; Deteksi Jeda</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Langsung ke area kerja</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="30" height="30" fetchpriority="high">
+      <h1>Bang Motion Studio</h1>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeBtn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Ganti ke mode gelap" title="Mode Terang"></button>
+      <button id="settingsBtn" class="btn icon-btn" type="button" aria-label="Buka pengaturan API Key, model, dan pemakaian token" title="Pengaturan Studio">
+        <span id="keyDot" class="status-dot" hidden aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="panel-head">
+    <div>
+      <h2>Audio VO &amp; Deteksi Jeda</h2>
+      <p>Muat rekaman suara manual atau hasil Gemini TTS dari Brief AI, putar audio, deteksi batas ucapan (SEG/PARA/DUR), lalu salin array ke skrip.</p>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="surface-box">
+      <h3>Sumber Audio &amp; Ambang Deteksi</h3>
+      <div class="field-grid">
+        <div class="field">
+          <label for="voFile">Unggah audio VO dari perangkat (WAV, MP3, M4A, OGG)</label>
+          <input id="voFile" type="file" accept="audio/*">
+        </div>
+      </div>
+
+      <div class="audio-player-wrap">
+        <audio id="voPlayer" controls preload="metadata" aria-label="Pemutar audio Voice Over"></audio>
+        <p id="voPlayerLabel" class="audio-caption">Belum ada berkas audio aktif.</p>
+      </div>
+
+      <div class="field-grid cols-3" style="margin-top:12px">
+        <div class="field">
+          <label for="voTh">Ambang hening (dB)</label>
+          <input id="voTh" type="number" value="-30" step="1">
+        </div>
+        <div class="field">
+          <label for="voMin">Jeda minimal (dtk)</label>
+          <input id="voMin" type="number" value="0.45" step="0.05" min="0.05">
+        </div>
+        <div class="field">
+          <label for="voPar">Batas paragraf (dtk)</label>
+          <input id="voPar" type="number" value="0.80" step="0.05" min="0.1">
+        </div>
+      </div>
+
+      <div class="controls-grid" style="margin-top:12px">
+        <button id="voRecalcBtn" class="btn" type="button" disabled>Hitung Ulang Jeda</button>
+        <button id="voDownloadBtn" class="btn" type="button" disabled>Unduh Audio</button>
+        <button id="voToBriefBtn" class="btn btn-primary" type="button" disabled>Pakai di Brief AI</button>
+        <button id="voClearBtn" class="btn" type="button" disabled>Hapus Audio</button>
+      </div>
+      <p id="voStatus" class="status-banner" role="status" aria-live="polite">Belum ada audio aktif. Unggah rekaman suara atau buat audio TTS dari halaman Brief AI.</p>
+    </div>
+
+    <div class="surface-box">
+      <h3>Waveform &amp; Array Siap Tempel</h3>
+      <div class="wave-box">
+        <canvas id="voCanvas" width="1200" height="160" aria-label="Grafik energi suara dan jeda"></canvas>
+        <div class="wave-legend">
+          <span><i class="sw-bar" aria-hidden="true"></i>Amplitudo RMS</span>
+          <span><i class="sw-sil" aria-hidden="true"></i>Area jeda terdeteksi</span>
+          <span><i class="sw-par" aria-hidden="true"></i>Batas paragraf</span>
+        </div>
+      </div>
+      <div class="metrics-row" id="voMetrics">
+        <span>Durasi: <strong>0.00 dtk</strong></span>
+        <span>Ucapan: <strong>0 segmen</strong></span>
+        <span>Paragraf: <strong>0 adegan</strong></span>
+      </div>
+      <pre id="voCode" class="code-out">Belum ada hasil. Setelah audio dimuat, array SEG, PARA, dan DUR muncul di sini.</pre>
+      <div class="controls-bar">
+        <button id="voCopyBtn" class="btn btn-primary" type="button" disabled>Salin Array SEG / PARA / DUR</button>
+      </div>
+      <details class="details-box">
+        <summary>Rincian waktu jeda dan potongan ucapan</summary>
+        <pre id="voDetails">Belum ada data audio.</pre>
+      </details>
+    </div>
+  </div>
+</main>
+
+<nav class="bottom-nav" aria-label="Navigasi utama">
+  <div class="nav-grid">
+    <a class="nav-link" href="index.html" data-page="studio">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Studio</span>
+    </a>
+    <a class="nav-link" href="vo.html" data-page="vo" aria-current="page">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Audio VO</span>
+    </a>
+    <a class="nav-link" href="brief.html" data-page="brief">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Brief AI</span>
+    </a>
+    <a class="nav-link" href="sandbox.html" data-page="sandbox">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Sandbox</span>
+    </a>
+  </div>
+</nav>
+
+<script src="studio.js"></script>
+<script>
+(function () {
+  'use strict';
+  const shell = BM.initShell('vo');
+  const $ = BM.$;
+
+  const voFileEl = $('#voFile');
+  const voPlayerEl = $('#voPlayer');
+  const voPlayerLabel = $('#voPlayerLabel');
+  const voThEl = $('#voTh');
+  const voMinEl = $('#voMin');
+  const voParEl = $('#voPar');
+  const voRecalcBtn = $('#voRecalcBtn');
+  const voDownloadBtn = $('#voDownloadBtn');
+  const voToBriefBtn = $('#voToBriefBtn');
+  const voClearBtn = $('#voClearBtn');
+  const voCopyBtn = $('#voCopyBtn');
+  const voStatus = $('#voStatus');
+  const voMetrics = $('#voMetrics');
+  const voCode = $('#voCode');
+  const voDetails = $('#voDetails');
+  const voCanvas = $('#voCanvas');
+
+  let decodedBuffer = null;
+  let currentMeta = null;
+  let currentPayload = null;
+  let playerObjectUrl = '';
+
+  const proj = BM.getProjectState();
+  voThEl.value = String(proj.voTh != null ? proj.voTh : -30);
+  voMinEl.value = String(proj.voMin != null ? proj.voMin : 0.45);
+  voParEl.value = String(proj.voPar != null ? proj.voPar : 0.80);
+
+  shell.onThemeChange(() => BM.drawWaveform(voCanvas, currentMeta));
+
+  function applyMetaUI(meta) {
+    currentMeta = meta;
+    BM.drawWaveform(voCanvas, meta);
+    if (!meta) {
+      voMetrics.innerHTML = '<span>Durasi: <strong>0.00 dtk</strong></span><span>Ucapan: <strong>0 segmen</strong></span><span>Paragraf: <strong>0 adegan</strong></span>';
+      voCode.textContent = 'Belum ada hasil. Setelah audio dimuat, array SEG, PARA, dan DUR muncul di sini.';
+      voDetails.textContent = 'Belum ada data audio.';
+      voCopyBtn.disabled = true;
+      voToBriefBtn.disabled = true;
+      return;
+    }
+    const f2 = x => Number(x).toFixed(2);
+    voMetrics.innerHTML =
+      `<span>Durasi: <strong>${f2(meta.dur)} dtk</strong></span>` +
+      `<span>Ucapan: <strong>${meta.seg.length} segmen</strong></span>` +
+      `<span>Paragraf: <strong>${meta.paras.length} adegan</strong></span>`;
+    voCode.textContent = meta.snippet;
+    voDetails.textContent = meta.detail || '';
+    voCopyBtn.disabled = false;
+    voToBriefBtn.disabled = false;
+  }
+
+  function setPlayerSource(payload) {
+    currentPayload = payload;
+    if (playerObjectUrl) {
+      URL.revokeObjectURL(playerObjectUrl);
+      playerObjectUrl = '';
+    }
+    if (!payload || !payload.dataUrl) {
+      voPlayerEl.removeAttribute('src');
+      voPlayerEl.load();
+      voPlayerLabel.textContent = 'Belum ada berkas audio aktif.';
+      voDownloadBtn.disabled = true;
+      voClearBtn.disabled = true;
+      return;
+    }
+    const blob = BM.dataUrlToBlob(payload.dataUrl, payload.mimeType || 'audio/wav');
+    playerObjectUrl = URL.createObjectURL(blob);
+    voPlayerEl.src = playerObjectUrl;
+    const tag = payload.source === 'tts' ? 'Audio Gemini TTS (WAV)' : 'Audio unggahan manual';
+    voPlayerLabel.textContent = `${tag}: ${payload.fileName || 'vo-narasi.wav'}`;
+    voDownloadBtn.disabled = false;
+    voClearBtn.disabled = false;
+  }
+
+  function runAnalysis() {
+    if (!decodedBuffer) return;
+    const th = Number(voThEl.value);
+    const minSil = Math.max(0.05, Number(voMinEl.value) || 0.45);
+    const par = Math.max(minSil, Number(voParEl.value) || 0.80);
+    const meta = BM.analyzeAudioBuffer(decodedBuffer, { th, minSil, par });
+    applyMetaUI(meta);
+    BM.saveProjectState({ voTh: th, voMin: minSil, voPar: par, voMeta: meta, audioMode: 'use-vo' });
+    BM.setStatus(voStatus, `Analisis selesai: ${meta.dur.toFixed(2)} detik, ${meta.seg.length} potongan ucapan, ${meta.paras.length} paragraf.`, 'ok');
+  }
+
+  voFileEl.addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    BM.setStatus(voStatus, `Membaca dan mendekode "${file.name}"...`, 'busy');
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const dataUrl = await BM.blobToDataUrl(file);
+      const payload = {
+        dataUrl,
+        mimeType: file.type || 'audio/wav',
+        fileName: file.name,
+        source: 'upload'
+      };
+      setPlayerSource(payload);
+      await BM.putPayload('vo_audio', payload);
+      decodedBuffer = await BM.decodeAudioArrayBuffer(arrayBuf);
+      voRecalcBtn.disabled = false;
+      runAnalysis();
+    } catch (_) {
+      decodedBuffer = null;
+      voRecalcBtn.disabled = true;
+      applyMetaUI(null);
+      BM.setStatus(voStatus, 'Gagal mendekode audio. Gunakan berkas WAV, MP3, M4A, atau OGG yang valid.', 'err');
+    }
+  });
+
+  voRecalcBtn.onclick = runAnalysis;
+
+  voCopyBtn.onclick = () => {
+    if (currentMeta && currentMeta.snippet) {
+      BM.copyText(currentMeta.snippet, voStatus, 'Array SEG, PARA, dan DUR berhasil disalin.');
+    }
+  };
+
+  voDownloadBtn.onclick = () => {
+    if (!currentPayload || !currentPayload.dataUrl) return;
+    const blob = BM.dataUrlToBlob(currentPayload.dataUrl, currentPayload.mimeType || 'audio/wav');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = currentPayload.fileName || 'vo-narasi.wav';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    BM.setStatus(voStatus, `Berkas audio "${a.download}" berhasil diunduh.`, 'ok');
+  };
+
+  voToBriefBtn.onclick = () => {
+    if (currentMeta) {
+      BM.saveProjectState({
+        dur: Math.max(3, Math.round(currentMeta.dur)),
+        audioMode: 'use-vo',
+        voMeta: currentMeta
+      });
+    }
+    location.href = 'brief.html';
+  };
+
+  voClearBtn.onclick = async () => {
+    decodedBuffer = null;
+    voFileEl.value = '';
+    setPlayerSource(null);
+    applyMetaUI(null);
+    voRecalcBtn.disabled = true;
+    await BM.deletePayload('vo_audio');
+    BM.saveProjectState({ voMeta: null });
+    BM.setStatus(voStatus, 'Audio VO dibersihkan dari memori sesi.');
+  };
+
+  /* Restore audio TTS or uploaded file saved across pages */
+  (async function restore() {
+    const savedMeta = proj.voMeta;
+    const savedPayload = await BM.getPayload('vo_audio');
+    if (savedPayload && savedPayload.dataUrl) {
+      setPlayerSource(savedPayload);
+      try {
+        decodedBuffer = await BM.decodeAudioArrayBuffer(BM.dataUrlToArrayBuffer(savedPayload.dataUrl));
+        voRecalcBtn.disabled = false;
+        if (savedMeta && savedMeta.dur) {
+          applyMetaUI(savedMeta);
+          BM.setStatus(voStatus, `Audio aktif dimuat ulang (${savedMeta.dur.toFixed(2)} dtk, ${savedMeta.seg.length} segmen, ${savedMeta.paras.length} paragraf).`, 'ok');
+        } else {
+          runAnalysis();
+        }
+      } catch (_) {
+        if (savedMeta) applyMetaUI(savedMeta);
+      }
+    } else if (savedMeta) {
+      applyMetaUI(savedMeta);
+      BM.setStatus(voStatus, 'Ringkasan timing tersimpan tersedia. Unggah audio atau generate ulang TTS jika ingin memutar ulang suaranya.');
+    } else {
+      BM.drawWaveform(voCanvas, null);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

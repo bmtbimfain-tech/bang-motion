@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bang Motion Studio: Sandbox Preview &amp; Unduh HTML</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Langsung ke area kerja</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="30" height="30" fetchpriority="high">
+      <h1>Bang Motion Studio</h1>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeBtn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Ganti ke mode gelap" title="Mode Terang"></button>
+      <button id="settingsBtn" class="btn icon-btn" type="button" aria-label="Buka pengaturan API Key, model, dan pemakaian token" title="Pengaturan Studio">
+        <span id="keyDot" class="status-dot" hidden aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="panel-head">
+    <div>
+      <h2>Sandbox HTML</h2>
+      <p>Tempel atau terima kode index.html mandiri hasil generate AI, uji rasio 16:9 atau 9:16 lengkap dengan ?debug=1 Export Video, lalu unduh hasilnya.</p>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="surface-box">
+      <h3>Kode HTML Mandiri</h3>
+      <div class="field-grid">
+        <div class="field-grid cols-2">
+          <div class="field">
+            <label for="sbName">Nama berkas unduhan</label>
+            <input id="sbName" type="text" value="motion-baru.html">
+          </div>
+          <div class="field">
+            <label for="sbRatio">Rasio uji sandbox</label>
+            <select id="sbRatio">
+              <option value="16:9">16:9 Landscape (1920x1080)</option>
+              <option value="9:16">9:16 Portrait (1080x1920)</option>
+            </select>
+          </div>
+        </div>
+        <label class="check-row" for="sbDebugChk">
+          <input id="sbDebugChk" type="checkbox" checked>
+          <span>Aktifkan mode ?debug=1 dan Export Video di preview</span>
+        </label>
+        <div class="field">
+          <label for="sbCode">Tempel kode HTML lengkap (satu berkas)</label>
+          <textarea id="sbCode" class="code-in" spellcheck="false" placeholder="<!doctype html> ..."></textarea>
+        </div>
+      </div>
+
+      <div class="metrics-row" id="sbMeta">
+        <span>Baris: <strong>0</strong></span>
+        <span>Kontrak OPENER: <strong>Belum ada kode</strong></span>
+      </div>
+
+      <div class="controls-grid" style="margin-top:12px">
+        <button id="sbRunBtn" class="btn btn-primary" type="button">Jalankan Preview</button>
+        <button id="sbLoadBtn" class="btn" type="button">Muat Starter Aktif</button>
+        <button id="sbDownloadBtn" class="btn" type="button">Download .html</button>
+        <button id="sbClearBtn" class="btn" type="button">Bersihkan</button>
+      </div>
+      <p id="sbStatus" class="status-banner" role="status" aria-live="polite">Tempel kode HTML lalu tekan Jalankan Preview, atau terima hasil generate otomatis dari Brief AI.</p>
+    </div>
+
+    <div class="surface-box">
+      <h3>Layar Preview Sandbox</h3>
+      <div class="stage-meta">
+        <strong>Hasil Render Langsung</strong>
+        <span id="sbRes" class="mono">1920x1080 (16:9)</span>
+      </div>
+      <div id="sbMonitor" class="stage-monitor">
+        <div id="sbFrameBox" class="stage-frame" data-ratio="16:9">
+          <iframe id="sbFrame" title="Pratinjau HTML di Sandbox" width="1920" height="1080"></iframe>
+          <div id="sbEmpty" class="stage-empty">Belum ada kode yang dijalankan. Tempel kode HTML di editor atau tekan Muat Starter Aktif (membutuhkan serve.py).</div>
+        </div>
+      </div>
+      <div class="controls-bar">
+        <button id="sbNewTabBtn" class="btn" type="button" disabled>Buka Preview di Tab Baru</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<nav class="bottom-nav" aria-label="Navigasi utama">
+  <div class="nav-grid">
+    <a class="nav-link" href="index.html" data-page="studio">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Studio</span>
+    </a>
+    <a class="nav-link" href="vo.html" data-page="vo">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Audio VO</span>
+    </a>
+    <a class="nav-link" href="brief.html" data-page="brief">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Brief AI</span>
+    </a>
+    <a class="nav-link" href="sandbox.html" data-page="sandbox" aria-current="page">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Sandbox</span>
+    </a>
+  </div>
+</nav>
+
+<script src="studio.js"></script>
+<script>
+(function () {
+  'use strict';
+  BM.initShell('sandbox');
+  const $ = BM.$;
+
+  const sbNameEl = $('#sbName');
+  const sbRatioEl = $('#sbRatio');
+  const sbDebugChk = $('#sbDebugChk');
+  const sbCodeEl = $('#sbCode');
+  const sbMetaEl = $('#sbMeta');
+  const sbMonitor = $('#sbMonitor');
+  const sbFrameBox = $('#sbFrameBox');
+  const sbFrame = $('#sbFrame');
+  const sbEmpty = $('#sbEmpty');
+  const sbResEl = $('#sbRes');
+  const sbStatusEl = $('#sbStatus');
+  const sbNewTabBtn = $('#sbNewTabBtn');
+
+  let sbBlobUrl = '';
+  const gate = BM.setupStageObserver(sbFrame, sbMonitor, () => Boolean(sbBlobUrl));
+
+  function inspectSandboxCode() {
+    const code = sbCodeEl.value;
+    if (!code.trim()) {
+      sbMetaEl.innerHTML = '<span>Baris: <strong>0</strong></span><span>Kontrak OPENER: <strong>Belum ada kode</strong></span>';
+      return;
+    }
+    const lines = code.split('\n').length;
+    const kb = (new Blob([code]).size / 1024).toFixed(1);
+    const hasOpener = code.includes('window.OPENER') || code.includes('OPENER=') || code.includes('OPENER =');
+    const hasVo = /data:audio\//i.test(code);
+    const hasWarn = /Date\.now\s*\(|Math\.random\s*\(/.test(code);
+    sbMetaEl.innerHTML =
+      `<span>Baris: <strong>${lines} (${kb} KB)</strong></span>` +
+      `<span>OPENER: <strong>${hasOpener ? 'Terdeteksi' : 'Tidak terlihat'}</strong></span>` +
+      (hasVo ? '<span>Audio VO: <strong>Tertanam WAV</strong></span>' : '') +
+      (hasWarn ? '<span>Catatan: <strong>Terdeteksi Date.now/Math.random</strong></span>' : '');
+  }
+
+  function buildPreviewHtml(rawHtml, ratio, debug) {
+    const params = new URLSearchParams();
+    params.set('ratio', ratio);
+    if (debug) params.set('debug', '1');
+    const qs = '?' + params.toString();
+    const shim = `<script>(function(){try{history.replaceState(null,'',${JSON.stringify(qs)});}catch(_){}var U=window.URLSearchParams;window.URLSearchParams=function(s){return new U((!s&&s===location.search)?${JSON.stringify(qs)}:s);};})();<\/script>`;
+    if (/<head[^>]*>/i.test(rawHtml)) return rawHtml.replace(/<head([^>]*)>/i, `<head$1>${shim}`);
+    return shim + rawHtml;
+  }
+
+  function runSandbox() {
+    const raw = sbCodeEl.value.trim();
+    if (!raw) {
+      BM.setStatus(sbStatusEl, 'Editor kode masih kosong. Tempel kode HTML terlebih dahulu.', 'err');
+      sbCodeEl.focus();
+      return;
+    }
+    const ratio = sbRatioEl.value === '9:16' ? '9:16' : '16:9';
+    const dimW = ratio === '9:16' ? 1080 : 1920;
+    const dimH = ratio === '9:16' ? 1920 : 1080;
+
+    if (sbBlobUrl) {
+      URL.revokeObjectURL(sbBlobUrl);
+      sbBlobUrl = '';
+    }
+    const previewHtml = buildPreviewHtml(raw, ratio, sbDebugChk.checked);
+    sbBlobUrl = URL.createObjectURL(new Blob([previewHtml], { type: 'text/html;charset=utf-8' }));
+
+    sbFrameBox.dataset.ratio = ratio;
+    sbFrame.width = dimW;
+    sbFrame.height = dimH;
+    sbResEl.textContent = `${dimW}x${dimH} (${ratio})`;
+    sbEmpty.hidden = true;
+    sbFrame.src = sbBlobUrl;
+    sbNewTabBtn.disabled = false;
+    BM.putPayload('sandbox_html', {
+      html: raw,
+      fileName: sbNameEl.value || 'motion-baru.html',
+      ratio,
+      debug: sbDebugChk.checked
+    });
+    BM.setStatus(sbStatusEl, `Preview Sandbox dijalankan pada ${dimW}x${dimH}${sbDebugChk.checked ? ' dengan mode ?debug=1' : ''}.`, 'ok');
+  }
+
+  sbCodeEl.addEventListener('input', inspectSandboxCode);
+  $('#sbRunBtn').onclick = runSandbox;
+  sbRatioEl.addEventListener('change', () => { if (sbCodeEl.value.trim()) runSandbox(); });
+  sbDebugChk.addEventListener('change', () => { if (sbCodeEl.value.trim()) runSandbox(); });
+
+  $('#sbLoadBtn').onclick = async () => {
+    const proj = BM.getProjectState();
+    const s = BM.getStarter(proj.starterId);
+    BM.setStatus(sbStatusEl, `Mengambil sumber ${s.file}...`, 'busy');
+    try {
+      const res = await fetch(s.file, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      sbCodeEl.value = await res.text();
+      sbNameEl.value = s.id + '-custom.html';
+      sbRatioEl.value = proj.ratio === '9:16' ? '9:16' : '16:9';
+      inspectSandboxCode();
+      runSandbox();
+    } catch (_) {
+      BM.setStatus(sbStatusEl, `Browser memblokir fetch file lokal (${s.file}) pada origin file://. Jalankan "python3 scripts/serve.py" lalu muat ulang, atau tempel kode HTML langsung.`, 'err');
+    }
+  };
+
+  $('#sbClearBtn').onclick = async () => {
+    sbCodeEl.value = '';
+    if (sbBlobUrl) {
+      URL.revokeObjectURL(sbBlobUrl);
+      sbBlobUrl = '';
+    }
+    sbFrame.removeAttribute('src');
+    sbEmpty.hidden = false;
+    sbNewTabBtn.disabled = true;
+    inspectSandboxCode();
+    await BM.deletePayload('sandbox_html');
+    BM.setStatus(sbStatusEl, 'Editor dan layar Sandbox dibersihkan.');
+  };
+
+  $('#sbDownloadBtn').onclick = () => {
+    const raw = sbCodeEl.value;
+    if (!raw.trim()) {
+      BM.setStatus(sbStatusEl, 'Tidak ada kode untuk diunduh. Tempel atau muat HTML terlebih dahulu.', 'err');
+      sbCodeEl.focus();
+      return;
+    }
+    let name = (sbNameEl.value || 'motion-baru.html').trim().replace(/[^a-zA-Z0-9._-]+/g, '-');
+    if (!name.toLowerCase().endsWith('.html')) name += '.html';
+    const url = URL.createObjectURL(new Blob([raw], { type: 'text/html;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    BM.setStatus(sbStatusEl, `Berkas "${name}" diunduh ke penyimpanan perangkat.`, 'ok');
+  };
+
+  sbNewTabBtn.onclick = () => {
+    if (sbBlobUrl) window.open(sbBlobUrl, '_blank', 'noopener');
+  };
+
+  sbFrame.addEventListener('load', () => {
+    gate.updateGate();
+    try {
+      const f = sbFrame.contentWindow && sbFrame.contentWindow.document && sbFrame.contentWindow.document.fonts;
+      if (f && f.ready) f.ready.then(() => gate.updateGate());
+    } catch (_) {}
+  });
+
+  /* Auto-load generated HTML saved from brief.html or previous sandbox run */
+  (async function restore() {
+    const proj = BM.getProjectState();
+    sbRatioEl.value = proj.ratio === '9:16' ? '9:16' : '16:9';
+    sbNameEl.value = proj.sandboxName || 'motion-baru.html';
+    const saved = await BM.getPayload('sandbox_html');
+    if (saved && saved.html) {
+      sbCodeEl.value = saved.html;
+      if (saved.fileName) sbNameEl.value = saved.fileName;
+      if (saved.ratio) sbRatioEl.value = saved.ratio === '9:16' ? '9:16' : '16:9';
+      if (saved.debug !== undefined) sbDebugChk.checked = Boolean(saved.debug);
+      inspectSandboxCode();
+      if (new URLSearchParams(location.search).has('autorun') || saved.html.trim()) {
+        runSandbox();
+      }
+    } else {
+      inspectSandboxCode();
+    }
+  })();
+})();
+</script>
+</body>
+</html>

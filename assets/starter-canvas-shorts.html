@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion - Starter Canvas 2D Shorts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F3EDE0;--ink:#1B1917;--vermilion:#C63D22;--indigo:#234B6E;--accent:#6B8BFF}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#08090c;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink)}
+  #stage{position:fixed;left:50%;top:50%;width:var(--w,1080px);height:var(--h,1920px);transform-origin:center center;overflow:hidden;background:var(--paper)}
+  #cv{display:block;width:100%;height:100%}
+  .safe{position:absolute;inset:0;pointer-events:none}
+  [data-ratio="9:16"] .safe{inset:190px 72px 260px}
+  #dbg,#dbg *{box-sizing:border-box}
+  #dbg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);width:min(94vw,760px);display:none;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.16);font:600 14px/1 system-ui,sans-serif;color:#F2F4F8;z-index:50;touch-action:manipulation;user-select:none}
+  #dbg button{min-height:46px;min-width:72px;padding:0 16px;background:#282E3B;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:10px;font:inherit;cursor:pointer;transition:transform .1s,background .15s,opacity .15s}
+  #dbg button:not(:disabled):hover{background:#343C4D}
+  #dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
+  #dbg button:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
+  #dbg button:focus-visible,#dScrub:focus-visible{outline:2px solid var(--accent,#6B8BFF);outline-offset:2px}
+  #dbg #dExport{min-width:136px;background:#1E3A5F;border-color:rgba(140,185,255,.35);font-variant-numeric:tabular-nums}
+  #dbg #dExport:not(:disabled):hover{background:#264A78}
+  #dbg #dExport:not(:disabled):active{transform:scale(.96);background:#2E588F}
+  #dbg #dExport[data-rec="1"]{opacity:1;cursor:wait;background:linear-gradient(90deg,#2B5B9E var(--p,0%),#182940 var(--p,0%));border-color:#5C9CE6}
+  #dbg #dExport[data-err="1"]{opacity:1;background:#6E2323;border-color:#E07A7A}
+  #dScrub{flex:1 1 200px;min-width:0;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
+  #dScrub::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+  #dScrub::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--accent,#6B8BFF);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  #dScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+  #dScrub::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--accent,#6B8BFF);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  #dClock{font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right;font-size:14px;color:#DCE1EC}
+  @media(max-width:560px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}}
+  @media(max-width:420px){#dbg #dExport{flex:1 1 100%;order:2}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="safe" aria-hidden="true"></div>
+</div>
+<div id="dbg" role="region" aria-label="Kontrol timeline"><button id="dPlay" type="button">Pause</button><button id="dReset" type="button">Reset</button><input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span id="dClock">0.00s</span><button id="dExport" type="button">Export Video</button></div>
+<audio id="vo" src="" preload="auto"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const q = new URLSearchParams(location.search);
+
+/* ---------- KONFIGURASI RASIO PANGGUNG (Default 9:16 untuk Shorts) ---------- */
+const ASPECT = '9:16'; /* Ubah ke '16:9' untuk landscape, atau uji via ?ratio=16:9 */
+const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
+const PORTRAIT = RATIO === '9:16';
+const W = PORTRAIT ? 1080 : 1920;
+const H = PORTRAIT ? 1920 : 1080;
+const CX = W / 2;
+const CY = H / 2;
+
+document.documentElement.dataset.ratio = RATIO;
+document.documentElement.style.setProperty('--w', W + 'px');
+document.documentElement.style.setProperty('--h', H + 'px');
+
+const cv = $('#cv');
+cv.width = W;
+cv.height = H;
+const ctx = cv.getContext('2d', { alpha: false });
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  $('#stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* ---------- HELPER MATEMATIKA, EASING & PRNG DETERMINISTIK ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const prog = (t, start, dur) => clamp((t - start) / Math.max(1e-5, dur), 0, 1);
+const easeOutCubic = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const easeInOutSine = x => -(Math.cos(Math.PI * clamp(x, 0, 1)) - 1) / 2;
+function easeOutBack(x) {
+  const c1 = 1.70158, c3 = c1 + 1, v = clamp(x, 0, 1) - 1;
+  return 1 + c3 * v * v * v + c1 * v * v;
+}
+
+/* Pure stateless 32-bit hash PRNG: deterministik murni berbasis seed */
+function hashRand(seed) {
+  const n = Number(seed) || 0;
+  const f = Math.floor(n);
+  const a = Math.imul(f ^ 0x9e3779b9, 0x85ebca6b);
+  const b = Math.imul(Math.round((n - f) * 65536) ^ a, 0xc2b2ae35);
+  const h = Math.imul(b ^ (b >>> 13), 0x27d4eb2d);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/* ---------- SYNTHESIZER WEB AUDIO (NOL ASET EKSTERNAL) ---------- */
+const firedSfx = new Set();
+let audioCtx = null;
+let noiseBuf = null;
+let recording = false;
+
+function ensureAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+      audioCtx.resume().catch(() => {});
+    }
+    if (!noiseBuf && audioCtx) {
+      const len = Math.floor(audioCtx.sampleRate * 0.5);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = hashRand(i + 101) * 2 - 1;
+    }
+    return audioCtx;
+  } catch (_) {
+    return null;
+  }
+}
+
+['pointerdown', 'keydown'].forEach(ev => {
+  addEventListener(ev, () => ensureAudio(), { passive: true });
+});
+
+function playSfx(type, vol = 0.5, pitch = 1) {
+  const ac = ensureAudio();
+  if (!ac || ac.state === 'suspended') return;
+  try {
+    const now = ac.currentTime;
+    const gVol = clamp(Number(vol) || 0.5, 0.01, 1) * 0.36;
+    const p = clamp(Number(pitch) || 1, 0.25, 4);
+
+    if (type === 'tick') {
+      const src = ac.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'highpass';
+      bp.frequency.setValueAtTime(2800 * p, now);
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(gVol * 0.85, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      src.connect(bp); bp.connect(ng); ng.connect(ac.destination);
+      src.start(now); src.stop(now + 0.032);
+
+      const osc = ac.createOscillator();
+      const og = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1250 * p, now);
+      osc.frequency.exponentialRampToValueAtTime(720 * p, now + 0.035);
+      og.gain.setValueAtTime(gVol * 0.5, now);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+      osc.connect(og); og.connect(ac.destination);
+      osc.start(now); osc.stop(now + 0.042);
+      return;
+    }
+
+    if (type === 'pop') {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240 * p, now);
+      osc.frequency.exponentialRampToValueAtTime(640 * p, now + 0.075);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gVol, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now); osc.stop(now + 0.1);
+      return;
+    }
+
+    if (type === 'thud') {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(155 * p, now);
+      osc.frequency.exponentialRampToValueAtTime(42 * p, now + 0.19);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gVol * 1.15, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now); osc.stop(now + 0.24);
+      return;
+    }
+
+    if (type === 'paper') {
+      const src = ac.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1450 * p, now);
+      bp.frequency.linearRampToValueAtTime(2400 * p, now + 0.14);
+      bp.Q.value = 1.25;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gVol * 0.9, now + 0.018);
+      g.gain.linearRampToValueAtTime(gVol * 0.42, now + 0.065);
+      g.gain.linearRampToValueAtTime(gVol * 0.78, now + 0.092);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      src.connect(bp); bp.connect(g); g.connect(ac.destination);
+      src.start(now); src.stop(now + 0.17);
+      return;
+    }
+
+    if (type === 'click') {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(2200 * p, now);
+      osc.frequency.exponentialRampToValueAtTime(980 * p, now + 0.022);
+      g.gain.setValueAtTime(gVol * 0.55, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now); osc.stop(now + 0.03);
+      return;
+    }
+
+    if (type === 'ding') {
+      [880 * p, 1760 * p].forEach((freq, idx) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gVol * (idx === 0 ? 0.72 : 0.28), now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 0.48 : 0.3));
+        osc.connect(g); g.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.5);
+      });
+      return;
+    }
+
+    if (type === 'swish') {
+      const src = ac.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(380 * p, now);
+      bp.frequency.exponentialRampToValueAtTime(2150 * p, now + 0.12);
+      bp.frequency.exponentialRampToValueAtTime(520 * p, now + 0.22);
+      bp.Q.value = 1.6;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gVol * 0.85, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+      src.connect(bp); bp.connect(g); g.connect(ac.destination);
+      src.start(now); src.stop(now + 0.24);
+    }
+  } catch (_) {}
+}
+
+/* ---------- SUBTITLE KATA-PER-KATA OTOMATIS (s.caption) ---------- */
+function roundRectPath(c, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.lineTo(x + w - rr, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + rr);
+  c.lineTo(x + w, y + h - rr);
+  c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  c.lineTo(x + rr, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - rr);
+  c.lineTo(x, y + rr);
+  c.quadraticCurveTo(x, y, x + rr, y);
+  c.closePath();
+}
+
+function renderCaption(ctx, s, words, opts = {}) {
+  if (!Array.isArray(words) || !words.length) return;
+  const fontSize = opts.fontSize || (s.portrait ? 56 : 50);
+  const maxWidth = opts.maxWidth || (s.portrait ? s.w - 168 : s.w - 320);
+  const baseY = opts.y != null ? opts.y : (s.portrait ? s.h - 375 : s.h - 148);
+  const gapX = opts.gapX || Math.round(fontSize * 0.26);
+  const lineHeight = Math.round(fontSize * 1.46);
+  const spanWin = Math.max(0.4, s.dur * 0.66);
+
+  ctx.save();
+  ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+
+  const items = words.map((entry, idx) => {
+    const obj = typeof entry === 'string' ? { text: entry } : (entry || {});
+    const text = String(obj.text != null ? obj.text : (obj.w != null ? obj.w : '')).trim();
+    const at = obj.at != null ? Number(obj.at) : (0.12 + (words.length > 1 ? (idx / (words.length - 1)) * (spanWin - 0.12) : 0));
+    const padX = obj.key ? Math.round(fontSize * 0.34) : Math.round(fontSize * 0.16);
+    const padY = Math.round(fontSize * 0.18);
+    const textW = ctx.measureText(text).width;
+    return { text, at, key: !!obj.key, w: textW + padX * 2, h: fontSize + padY * 2 };
+  }).filter(it => it.text);
+
+  if (!items.length) { ctx.restore(); return; }
+
+  const lines = [];
+  let curLine = [];
+  let curW = 0;
+  for (const it of items) {
+    const addW = curLine.length ? gapX + it.w : it.w;
+    if (curLine.length && curW + addW > maxWidth) {
+      lines.push({ items: curLine, width: curW });
+      curLine = [it];
+      curW = it.w;
+    } else {
+      curLine.push(it);
+      curW += addW;
+    }
+  }
+  if (curLine.length) lines.push({ items: curLine, width: curW });
+
+  const totalH = (lines.length - 1) * lineHeight;
+  const startY = baseY - totalH / 2;
+
+  lines.forEach((ln, li) => {
+    let xCursor = s.cx - ln.width / 2;
+    const lineY = startY + li * lineHeight;
+    ln.items.forEach(it => {
+      const dt = s.t - it.at;
+      if (dt >= 0) {
+        const pop = easeOutBack(clamp(dt / 0.18, 0, 1));
+        const alpha = clamp(dt / 0.09, 0, 1);
+        const cxWord = xCursor + it.w / 2;
+        const dy = (1 - pop) * 20;
+        const sc = 0.82 + 0.18 * pop;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cxWord, lineY + dy);
+        ctx.scale(sc, sc);
+        if (it.key) ctx.rotate(-0.02);
+
+        if (it.key) {
+          ctx.fillStyle = 'rgba(27, 25, 23, 0.18)';
+          roundRectPath(ctx, -it.w / 2 + 4, -it.h / 2 + 6, it.w, it.h, 12);
+          ctx.fill();
+
+          ctx.fillStyle = '#C63D22';
+          roundRectPath(ctx, -it.w / 2, -it.h / 2, it.w, it.h, 12);
+          ctx.fill();
+
+          ctx.fillStyle = '#922613';
+          ctx.beginPath();
+          ctx.moveTo(it.w / 2 - 14, -it.h / 2);
+          ctx.lineTo(it.w / 2, -it.h / 2 + 14);
+          ctx.lineTo(it.w / 2 - 14, -it.h / 2 + 14);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFDF8';
+        } else {
+          ctx.fillStyle = 'rgba(248, 244, 236, 0.88)';
+          roundRectPath(ctx, -it.w / 2, -it.h / 2, it.w, it.h, 10);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(27, 25, 23, 0.14)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#1B1917';
+        }
+
+        ctx.fillText(it.text, 0, 2);
+        ctx.restore();
+      }
+      xCursor += it.w + gapX;
+    });
+  });
+
+  ctx.restore();
+}
+
+/* ---------- UTILITAS PAPAN KERTAS & GEOMETRI ORIGAMI ---------- */
+function drawWashiBackdrop(c, s, labelTag) {
+  c.fillStyle = '#F3EDE0';
+  c.fillRect(0, 0, s.w, s.h);
+
+  const grad = c.createRadialGradient(s.cx, s.cy * 0.9, s.w * 0.1, s.cx, s.cy, Math.max(s.w, s.h) * 0.78);
+  grad.addColorStop(0, 'rgba(255, 252, 244, 0.55)');
+  grad.addColorStop(1, 'rgba(218, 207, 186, 0.55)');
+  c.fillStyle = grad;
+  c.fillRect(0, 0, s.w, s.h);
+
+  /* Grid lipatan kertas bergerak kontinu mengikuti waktu global s.gt */
+  const cell = 120;
+  const shift = (s.gt * 18) % cell;
+  c.save();
+  c.strokeStyle = 'rgba(35, 75, 110, 0.065)';
+  c.lineWidth = 1.5;
+  for (let x = -cell + shift; x < s.w + cell; x += cell) {
+    c.beginPath();
+    c.moveTo(x, 0);
+    c.lineTo(x, s.h);
+    c.stroke();
+  }
+  for (let y = -cell + shift * 0.6; y < s.h + cell; y += cell) {
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(s.w, y);
+    c.stroke();
+  }
+
+  /* Serat kertas deterministik via s.rand(seed) */
+  for (let i = 0; i < 42; i++) {
+    const fx = s.rand(10 + i * 3) * s.w;
+    const fy = s.rand(11 + i * 3) * s.h;
+    const fl = 8 + s.rand(12 + i * 3) * 18;
+    const fa = s.rand(13 + i * 3) * Math.PI;
+    c.strokeStyle = i % 3 === 0 ? 'rgba(198, 61, 34, 0.09)' : 'rgba(27, 25, 23, 0.075)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(fx, fy);
+    c.lineTo(fx + Math.cos(fa) * fl, fy + Math.sin(fa) * fl);
+    c.stroke();
+  }
+
+  /* Penanda nomor folio di zona aman atas */
+  const safeTop = s.portrait ? 210 : 72;
+  const safeLeft = s.portrait ? 84 : 96;
+  c.fillStyle = 'rgba(27, 25, 23, 0.58)';
+  c.font = '600 26px "IBM Plex Mono", monospace';
+  c.textAlign = 'left';
+  c.textBaseline = 'middle';
+  c.fillText(labelTag, safeLeft, safeTop);
+
+  c.strokeStyle = 'rgba(27, 25, 23, 0.22)';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(safeLeft, safeTop + 26);
+  c.lineTo(safeLeft + 150, safeTop + 26);
+  c.stroke();
+  c.restore();
+}
+
+function drawPoly(c, pts, fill, stroke, lineWidth = 3) {
+  c.beginPath();
+  pts.forEach((p, idx) => (idx === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1])));
+  c.closePath();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lineWidth; c.lineJoin = 'round'; c.stroke(); }
+}
+
+/* ---------- DEFINISI ADEGAN CONTOH (GAYA ORIGAMI / KERTAS LIPAT) ---------- */
+const SCENES = [
+  {
+    id: 'lipatan-pertama',
+    dur: 3.0,
+    draw(c, s) {
+      s.sfx('paper', 0.08, 0.55, 1.0);
+      s.sfx('pop', 0.62, 0.52, 1.06);
+      s.sfx('click', 1.38, 0.45, 1.15);
+
+      drawWashiBackdrop(c, s, '01 / 03  ORIGAMI');
+
+      const unit = s.portrait ? 540 : 480;
+      const half = unit / 2;
+      const focusY = s.portrait ? s.cy - 105 : s.cy - 55;
+      const intro = easeOutBack(prog(s.t, 0.04, 0.52));
+      const fold = easeInOutSine(prog(s.t, 0.62, 0.85));
+      const breathe = 1 + Math.sin(s.t * 2.4) * 0.018;
+      const rot = lerp(-0.18, 0.06, easeOutCubic(s.p)) + Math.sin(s.t * 1.6) * 0.02;
+
+      c.save();
+      c.translate(s.cx, focusY);
+      c.scale(intro * breathe, intro * breathe);
+      c.rotate(rot);
+
+      /* Bayangan jatuh kertas di meja */
+      c.fillStyle = 'rgba(27, 25, 23, 0.11)';
+      drawPoly(c, [
+        [-half + 24, -half + 30],
+        [half + 24, -half + 30],
+        [half + 24, half + 30],
+        [-half + 24, half + 30]
+      ], 'rgba(27, 25, 23, 0.11)');
+
+      /* Kertas dasar (sisi atas & bidang utama setelah sudut terlipat) */
+      const foldAmt = lerp(0, half * 0.88, fold);
+      const cutX = half - foldAmt;
+      const cutY = -half + foldAmt;
+      drawPoly(c, [
+        [-half, -half],
+        [half - foldAmt * 1.15, -half],
+        [half, -half + foldAmt * 1.15],
+        [half, half],
+        [-half, half]
+      ], '#FFFDF7', '#1B1917', 4);
+
+      /* Bayangan lipatan segitiga di atas bidang dasar */
+      if (fold > 0.02) {
+        const fx = lerp(half, cutX - 18, fold);
+        const fy = lerp(-half, cutY + 18, fold);
+        drawPoly(c, [
+          [half - foldAmt * 1.15, -half],
+          [half, -half + foldAmt * 1.15],
+          [fx + 14, fy + 18]
+        ], 'rgba(35, 75, 110, 0.16)');
+
+        /* Tutup sudut yang melipat memperlihatkan sisi vermilion */
+        drawPoly(c, [
+          [half - foldAmt * 1.15, -half],
+          [half, -half + foldAmt * 1.15],
+          [fx, fy]
+        ], '#C63D22', '#1B1917', 4);
+      }
+
+      /* Garis panduan lipat diagonal 45 deg */
+      const guideP = easeOutCubic(prog(s.t, 0.25, 0.55));
+      c.save();
+      c.strokeStyle = 'rgba(35, 75, 110, 0.55)';
+      c.lineWidth = 3;
+      c.setLineDash([12, 10]);
+      c.beginPath();
+      c.moveTo(-half + 36, half - 36);
+      c.lineTo(lerp(-half + 36, half - 36, guideP), lerp(half - 36, -half + 36, guideP));
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = '#234B6E';
+      c.font = '600 22px "IBM Plex Mono", monospace';
+      c.textAlign = 'left';
+      c.fillText('45 DEG CREASE', -half + 26, -half + 36);
+      c.restore();
+
+      c.restore();
+
+      s.caption([
+        { text: 'Satu', at: 0.14 },
+        { text: 'lipatan', at: 0.36, key: true },
+        { text: 'mengubah', at: 0.68 },
+        { text: 'bidang', at: 0.96 },
+        { text: 'datar.', at: 1.24, key: true }
+      ]);
+    }
+  },
+  {
+    id: 'modul-tangram',
+    dur: 3.0,
+    draw(c, s) {
+      s.sfx('swish', 0.02, 0.5, 1.0);
+      s.sfx('tick', 0.34, 0.48, 1.0);
+      s.sfx('tick', 0.58, 0.48, 1.14);
+      s.sfx('click', 0.96, 0.55, 1.2);
+
+      drawWashiBackdrop(c, s, '02 / 03  TANGRAM');
+
+      const focusY = s.portrait ? s.cy - 105 : s.cy - 55;
+      const arm = s.portrait ? 265 : 235;
+      const spin = s.t * 0.26;
+      const settleRot = easeOutCubic(prog(s.t, 0.2, 0.85)) * Math.PI * 0.25;
+
+      /* Serpihan kertas deterministik melayang */
+      c.save();
+      for (let i = 0; i < 14; i++) {
+        const px = s.rand(200 + i) * s.w;
+        const baseY = s.rand(300 + i) * s.h;
+        const py = baseY + Math.sin(s.gt * 1.8 + i) * 18;
+        const sz = 10 + s.rand(400 + i) * 16;
+        c.save();
+        c.translate(px, py);
+        c.rotate(s.gt * 0.9 + s.rand(500 + i) * 6);
+        c.fillStyle = i % 2 === 0 ? 'rgba(198, 61, 34, 0.22)' : 'rgba(35, 75, 110, 0.2)';
+        c.fillRect(-sz / 2, -sz / 2, sz, sz * 0.65);
+        c.restore();
+      }
+      c.restore();
+
+      const facets = [
+        { ang: 0, fill: '#C63D22', enter: 0.14 },
+        { ang: Math.PI * 0.5, fill: '#234B6E', enter: 0.28 },
+        { ang: Math.PI, fill: '#C47F17', enter: 0.42 },
+        { ang: Math.PI * 1.5, fill: '#2E6655', enter: 0.56 }
+      ];
+
+      c.save();
+      c.translate(s.cx, focusY);
+      c.rotate(spin + settleRot);
+
+      facets.forEach(fc => {
+        const ep = easeOutBack(prog(s.t, fc.enter, 0.45));
+        const dist = lerp(340, 12, easeOutCubic(prog(s.t, fc.enter, 0.45)));
+        c.save();
+        c.rotate(fc.ang);
+        c.translate(dist, -dist * 0.25);
+        c.scale(lerp(0.55, 1, ep), lerp(0.55, 1, ep));
+
+        /* Bayangan modul */
+        drawPoly(c, [[14, 16], [arm + 14, -arm * 0.55 + 16], [arm * 0.65 + 14, arm * 0.68 + 16]], 'rgba(27, 25, 23, 0.14)');
+        /* Bidang utama */
+        drawPoly(c, [[0, 0], [arm, -arm * 0.55], [arm * 0.65, arm * 0.68]], fc.fill, '#1B1917', 4);
+        /* Lipatan sisi terang */
+        drawPoly(c, [[0, 0], [arm, -arm * 0.55], [arm * 0.46, 0]], 'rgba(255, 253, 248, 0.22)');
+        c.restore();
+      });
+
+      /* Poros segel tengah saat keempat modul mengunci */
+      const hubP = easeOutBack(prog(s.t, 0.94, 0.36));
+      c.scale(hubP, hubP);
+      c.fillStyle = '#FFFDF7';
+      c.strokeStyle = '#1B1917';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(0, 0, 34, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#C63D22';
+      c.beginPath();
+      c.arc(0, 0, 14, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      /* Transisi buka lipatan diagonal di awal scene 2 */
+      const wipe = easeOutCubic(prog(s.t, 0, 0.34));
+      if (wipe < 1) {
+        c.save();
+        c.fillStyle = '#EDE4D1';
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(s.w * (1 - wipe), 0);
+        c.lineTo(0, s.h * (1 - wipe));
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#1B1917';
+        c.lineWidth = 4;
+        c.stroke();
+        c.restore();
+      }
+
+      s.caption([
+        { text: 'Empat', at: 0.14 },
+        { text: 'modul', at: 0.36, key: true },
+        { text: 'mengunci', at: 0.68 },
+        { text: 'presisi.', at: 1.0, key: true }
+      ]);
+    }
+  },
+  {
+    id: 'origami-tsuru',
+    dur: 3.0,
+    draw(c, s) {
+      s.sfx('paper', 0.06, 0.52, 0.95);
+      s.sfx('thud', 0.42, 0.58, 1.0);
+      s.sfx('ding', 1.08, 0.52, 1.0);
+
+      drawWashiBackdrop(c, s, '03 / 03  TSURU');
+
+      const focusY = s.portrait ? s.cy - 105 : s.cy - 55;
+      const scBase = s.portrait ? 1.04 : 0.92;
+      const pop = easeOutBack(prog(s.t, 0.08, 0.5));
+      const flap = Math.sin(s.t * 5.4) * 32;
+      const hoverY = Math.sin(s.t * 2.6) * 14;
+
+      c.save();
+      c.translate(s.cx, focusY + hoverY);
+      c.scale(pop * scBase, pop * scBase);
+
+      /* Cincin kompas geometris */
+      const ringP = easeOutCubic(prog(s.t, 0.4, 0.65));
+      c.save();
+      c.rotate(s.t * 0.22);
+      c.strokeStyle = 'rgba(35, 75, 110, 0.35)';
+      c.lineWidth = 3;
+      c.setLineDash([16, 12]);
+      c.beginPath();
+      c.arc(0, 0, lerp(140, 290, ringP), 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+
+      /* Bayangan tsuru */
+      c.save();
+      c.translate(18, 28);
+      drawPoly(c, [[-260, -135 + flap], [-42, -30], [0, -190], [52, -25], [270, -120 - flap * 0.85], [78, 86], [-92, 92]], 'rgba(27, 25, 23, 0.11)');
+      c.restore();
+
+      /* Sayap belakang (indigo gelap) */
+      drawPoly(c, [[-34, -22], [18, -195 + flap * 0.45], [84, -4]], '#234B6E', '#1B1917', 4);
+      /* Ekor kiri (amber ochre) */
+      drawPoly(c, [[-245, -140 + flap * 0.55], [-55, 72], [-18, -8]], '#C47F17', '#1B1917', 4);
+      /* Leher & paruh kanan (vermilion) */
+      drawPoly(c, [[44, 52], [176, -155], [242, -118], [188, -108], [94, 58]], '#C63D22', '#1B1917', 4);
+      /* Badan lipat tengah (kertas krem terang) */
+      drawPoly(c, [[-64, 78], [0, -54], [92, 62], [8, 122]], '#FFFDF7', '#1B1917', 4);
+      /* Sayap depan hidup (merah-krem berfaset) */
+      drawPoly(c, [[-70, 32], [-255, -155 + flap], [32, -28]], '#E8DEC8', '#1B1917', 4);
+      drawPoly(c, [[24, -18], [260, -145 - flap * 0.85], [68, 56]], '#FFFDF7', '#1B1917', 4);
+
+      /* Tag mono aksen di bawah burung */
+      const tagP = easeOutCubic(prog(s.t, 0.95, 0.35));
+      c.save();
+      c.globalAlpha = tagP;
+      c.translate(0, 178);
+      roundRectPath(c, -172, -24, 344, 48, 8);
+      c.fillStyle = '#1B1917';
+      c.fill();
+      c.fillStyle = '#F3EDE0';
+      c.font = '600 22px "IBM Plex Mono", monospace';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('CANVAS 2D ENGINE', 0, 2);
+      c.restore();
+
+      c.restore();
+
+      s.caption([
+        { text: 'Siap', at: 0.12 },
+        { text: 'dirender', at: 0.36, key: true },
+        { text: 'langsung', at: 0.68 },
+        { text: 'dari', at: 0.92 },
+        { text: 'kanvas.', at: 1.15, key: true }
+      ]);
+    }
+  }
+];
+
+/* ---------- RUNNER MULTI-SCENE DETERMINISTIK BERBASIS GSAP TL ---------- */
+const OFFSETS = [];
+let totalDur = 0;
+for (let i = 0; i < SCENES.length; i++) {
+  const d = Math.max(0.1, Number(SCENES[i].dur) || 3);
+  OFFSETS.push({ scene: SCENES[i], start: totalDur, end: totalDur + d, dur: d, idx: i });
+  totalDur += d;
+}
+const DURATION = totalDur;
+const tl = gsap.timeline({ paused: true });
+tl.to({}, { duration: DURATION }, 0);
+
+let lastT = 0;
+function renderFrame(rawTime) {
+  const T = clamp(Number(rawTime) || 0, 0, DURATION);
+  if (T < lastT - 0.04) firedSfx.clear();
+
+  let active = OFFSETS[OFFSETS.length - 1];
+  for (let i = 0; i < OFFSETS.length; i++) {
+    if (T < OFFSETS[i].end || i === OFFSETS.length - 1) {
+      active = OFFSETS[i];
+      break;
+    }
+  }
+
+  const localT = clamp(T - active.start, 0, active.dur);
+  let captionDrawn = false;
+  const s = {
+    t: localT,
+    dur: active.dur,
+    p: clamp(localT / active.dur, 0, 1),
+    gt: T,
+    gdur: DURATION,
+    idx: active.idx,
+    count: OFFSETS.length,
+    w: W,
+    h: H,
+    cx: CX,
+    cy: CY,
+    portrait: PORTRAIT,
+    rand: hashRand,
+    sfx(type, at = 0, vol = 0.5, pitch = 1) {
+      const a = Number(at) || 0;
+      const key = `${active.idx}:${type}:${a.toFixed(3)}`;
+      if (tl.paused() || recording || q.has('clean')) return;
+      if (localT >= a && (localT - a) < 0.12 && !firedSfx.has(key)) {
+        firedSfx.add(key);
+        playSfx(type, vol, pitch);
+      }
+    },
+    caption(words, opts) {
+      captionDrawn = true;
+      renderCaption(ctx, s, words, opts);
+    }
+  };
+
+  ctx.save();
+  active.scene.draw(ctx, s);
+  if (!captionDrawn && active.scene.caption) {
+    renderCaption(ctx, s, active.scene.caption);
+  }
+  ctx.restore();
+
+  /* Vignette pinggir kanvas halus agar komposisi tetap rapi */
+  ctx.save();
+  const vig = ctx.createRadialGradient(CX, CY, Math.min(W, H) * 0.34, CX, CY, Math.max(W, H) * 0.72);
+  vig.addColorStop(0, 'rgba(27,25,23,0)');
+  vig.addColorStop(1, 'rgba(27,25,23,0.14)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  lastT = T;
+}
+
+/* ---------- KONTRAK GLOBAL window.OPENER & FOOTAGE HELPER ---------- */
+const vo = $('#vo');
+const hasVO = !!vo.getAttribute('src');
+let audioOn = false;
+
+function start() {
+  ensureAudio();
+  firedSfx.clear();
+  lastT = 0;
+  tl.play(0);
+  if (hasVO) {
+    vo.currentTime = 0;
+    vo.play().then(() => { audioOn = true; }).catch(() => {});
+  }
+}
+
+tl.eventCallback('onComplete', () => start());
+gsap.ticker.add(() => {
+  renderFrame(tl.time());
+  if (!audioOn || tl.paused()) return;
+  if (Math.abs(vo.currentTime - tl.time()) > 0.12) vo.currentTime = tl.time();
+});
+
+var CLIPS = CLIPS || [];
+function clip(el, o) {
+  o = o || {};
+  el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
+  try { el.pause(); } catch (_) {}
+  var c = { el: el, at: o.at || 0, inT: o.in || 0, out: (o.out == null ? null : o.out), rate: o.rate || 1, hold: !!o.hold };
+  (CLIPS = CLIPS || []).push(c);
+  return c;
+}
+function clipTime(c, t) {
+  var end = c.out != null ? c.out : (isFinite(c.el.duration) ? c.el.duration : 1e9);
+  var lt = (t - c.at) * c.rate;
+  if (lt < 0) return null;
+  var vt = c.inT + lt;
+  if (vt > end - 1 / 120) { if (!c.hold) return null; vt = end - 1 / 60; }
+  return vt;
+}
+function seekClips(t) {
+  return Promise.all(CLIPS.map(function(c) {
+    return new Promise(function(res) {
+      var v = c.el, vt = clipTime(c, t);
+      try { v.pause(); } catch (_) {}
+      if (vt === null) return res();
+      var fin = function() { requestAnimationFrame(function() { requestAnimationFrame(res); }); };
+      if (Math.abs(v.currentTime - vt) < 1 / 240 && v.readyState >= 2) return fin();
+      var to = setTimeout(res, 4000);
+      v.addEventListener('seeked', function h() { v.removeEventListener('seeked', h); clearTimeout(to); fin(); });
+      v.currentTime = vt;
+    });
+  }));
+}
+
+window.OPENER = {
+  W,
+  H,
+  DURATION,
+  tl,
+  ready: false,
+  seek(t) {
+    firedSfx.clear();
+    tl.pause(t, false);
+    renderFrame(t);
+    if (gsap.ticker.tick) gsap.ticker.tick();
+  },
+  seekFrame(t) {
+    window.OPENER.seek(t);
+    return seekClips(t);
+  },
+  clipsReady() {
+    return CLIPS.every(c => c.el.readyState >= 2);
+  },
+  play: start
+};
+
+addEventListener('keydown', e => {
+  if (/^[rR]$/.test(e.key)) start();
+  if (e.code === 'Space') {
+    e.preventDefault();
+    ensureAudio();
+    tl.paused() ? tl.play() : tl.pause();
+  }
+});
+
+/* ---------- PANEL ?debug=1 & EXPORT VIDEO LANGSUNG DARI KANVAS ---------- */
+if (q.has('debug')) {
+  const dbg = $('#dbg');
+  dbg.style.display = 'flex';
+  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), expBtn = $('#dExport');
+  let drag = false, resetTm = 0;
+
+  gsap.ticker.add(() => {
+    if (recording) return;
+    if (!drag) sc.value = String((tl.time() / DURATION) * 1000);
+    ck.textContent = tl.time().toFixed(2) + 's';
+    pl.textContent = tl.paused() ? 'Play' : 'Pause';
+  });
+
+  sc.addEventListener('pointerdown', () => {
+    if (recording) return;
+    drag = true;
+    tl.pause();
+    if (hasVO) vo.pause();
+  });
+  addEventListener('pointerup', () => { drag = false; });
+  addEventListener('pointercancel', () => { drag = false; });
+  sc.addEventListener('input', () => {
+    if (recording) return;
+    const t = (sc.value / 1000) * DURATION;
+    window.OPENER.seek(t);
+    if (hasVO) vo.currentTime = t;
+  });
+
+  pl.onclick = () => {
+    if (recording) return;
+    ensureAudio();
+    if (tl.paused()) {
+      firedSfx.clear();
+      if (tl.progress() >= 1) tl.progress(0);
+      tl.play();
+      if (hasVO) {
+        vo.currentTime = tl.time();
+        vo.play().then(() => { audioOn = true; }).catch(() => {});
+      }
+    } else {
+      tl.pause();
+      if (hasVO) vo.pause();
+    }
+  };
+
+  rst.onclick = () => { if (!recording) start(); };
+
+  expBtn.onclick = async () => {
+    if (recording) return;
+    clearTimeout(resetTm);
+    recording = true;
+    tl.pause();
+    if (hasVO) vo.pause();
+    [pl, rst, sc, expBtn].forEach(el => { el.disabled = true; });
+    expBtn.dataset.rec = '1';
+    expBtn.removeAttribute('data-err');
+    expBtn.setAttribute('aria-busy', 'true');
+    expBtn.style.setProperty('--p', '0%');
+    expBtn.textContent = 'Menyiapkan...';
+    let ok = false;
+
+    try {
+      await document.fonts.ready;
+      const fps = Math.max(12, Math.min(60, Number(q.get('fps')) || 30));
+      const total = Math.max(1, Math.ceil(DURATION * fps));
+      const outCv = document.createElement('canvas');
+      outCv.width = W;
+      outCv.height = H;
+      const outCtx = outCv.getContext('2d', { alpha: false });
+      const drawCanvasFrame = () => {
+        outCtx.fillStyle = '#F3EDE0';
+        outCtx.fillRect(0, 0, W, H);
+        outCtx.drawImage(cv, 0, 0, W, H);
+      };
+
+      let wcCfg = null;
+      if (typeof VideoEncoder === 'function') {
+        const codecs = ['avc1.64002a', 'avc1.640028', 'avc1.4d002a', 'avc1.4d0028', 'avc1.42002a', 'avc1.420028', 'avc1.640032', 'avc1.420032'];
+        for (const hw of ['prefer-hardware', 'no-preference']) {
+          for (const codec of codecs) {
+            try {
+              const r = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: 8_000_000, framerate: fps, hardwareAcceleration: hw });
+              if (r && r.supported) { wcCfg = r.config; break; }
+            } catch (_) {}
+          }
+          if (wcCfg) break;
+        }
+      }
+
+      let blob, ext = 'mp4';
+      if (wcCfg) {
+        const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
+        const target = new ArrayBufferTarget();
+        const muxer = new Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+        let encErr = null;
+        const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+        encoder.configure(wcCfg);
+
+        for (let i = 0; i < total; i++) {
+          if (encErr) throw encErr;
+          const t = Math.min(DURATION, i / fps);
+          await window.OPENER.seekFrame(t);
+          await new Promise(r => requestAnimationFrame(r));
+          ck.textContent = t.toFixed(2) + 's';
+          sc.value = String((t / DURATION) * 1000);
+          drawCanvasFrame();
+          while (encoder.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 12));
+          const vf = new VideoFrame(outCv, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+          encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+          vf.close();
+          const pct = Math.round(((i + 1) / total) * 100);
+          expBtn.style.setProperty('--p', pct + '%');
+          expBtn.textContent = 'Merekam ' + pct + '%';
+        }
+        expBtn.textContent = 'Menyimpan...';
+        await encoder.flush();
+        encoder.close();
+        muxer.finalize();
+        blob = new Blob([target.buffer], { type: 'video/mp4' });
+      } else {
+        if (typeof MediaRecorder !== 'function' || typeof outCv.captureStream !== 'function') {
+          throw new Error('Browser tidak mendukung perekaman video');
+        }
+        const mimes = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+        const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const stream = outCv.captureStream(0);
+        const track = stream.getVideoTracks()[0];
+        const chunks = [];
+        const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : { videoBitsPerSecond: 8_000_000 });
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        const done = new Promise((res, rej) => { rec.onstop = res; rec.onerror = e => rej(e.error || e); });
+        rec.start();
+
+        for (let i = 0; i < total; i++) {
+          const t = Math.min(DURATION, i / fps);
+          await window.OPENER.seekFrame(t);
+          await new Promise(r => requestAnimationFrame(r));
+          ck.textContent = t.toFixed(2) + 's';
+          sc.value = String((t / DURATION) * 1000);
+          drawCanvasFrame();
+          if (track && track.requestFrame) track.requestFrame();
+          await new Promise(r => setTimeout(r, Math.round(1000 / fps)));
+          const pct = Math.round(((i + 1) / total) * 100);
+          expBtn.style.setProperty('--p', pct + '%');
+          expBtn.textContent = 'Merekam ' + pct + '%';
+        }
+        expBtn.textContent = 'Menyimpan...';
+        rec.stop();
+        await done;
+        stream.getTracks().forEach(tr => tr.stop());
+        ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        blob = new Blob(chunks, { type: mime || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bang-motion-${W}x${H}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      ok = true;
+      expBtn.style.setProperty('--p', '100%');
+      expBtn.textContent = 'Selesai!';
+    } catch (err) {
+      console.error(err);
+      expBtn.dataset.err = '1';
+      expBtn.textContent = 'Gagal ekspor';
+    } finally {
+      recording = false;
+      expBtn.removeAttribute('data-rec');
+      expBtn.removeAttribute('aria-busy');
+      [pl, rst, sc, expBtn].forEach(el => { el.disabled = false; });
+      window.OPENER.seek(0);
+      ck.textContent = '0.00s';
+      sc.value = '0';
+      pl.textContent = 'Play';
+      resetTm = setTimeout(() => {
+        expBtn.removeAttribute('data-err');
+        expBtn.style.removeProperty('--p');
+        expBtn.textContent = 'Export Video';
+      }, ok ? 1800 : 3000);
+    }
+  };
+}
+
+document.fonts.ready.then(() => {
+  renderFrame(0);
+  window.OPENER.ready = true;
+  if (q.has('clean')) return;
+  if (!hasVO) { start(); return; }
+  vo.play().then(() => {
+    audioOn = true;
+    vo.currentTime = 0;
+    tl.play(0);
+  }).catch(() => {
+    const go = () => {
+      removeEventListener('pointerdown', go);
+      removeEventListener('keydown', go);
+      start();
+    };
+    addEventListener('pointerdown', go);
+    addEventListener('keydown', go);
+  });
+});
+</script>
+</body>
+</html>

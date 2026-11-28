@@ -1,0 +1,1913 @@
+/* Shared studio runtime, multi-key vault with 429 failover, token ledger, and cross-page storage */
+(function (global) {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  const STARTERS = [
+    {
+      id: 'opener',
+      num: '01',
+      name: 'Opener 3D',
+      file: 'assets/starter-opener.html',
+      engine: 'WebGL + DOM',
+      refs: 'references/opener-konsep.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Promo produk, bumper logo, dan 8 pintu teks.',
+      supportsDemo: true
+    },
+    {
+      id: 'kontinu',
+      num: '02',
+      name: 'Explainer Kontinu',
+      file: 'assets/starter-explainer.html',
+      engine: 'SVG Aliran',
+      refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Subjek melaju di latar parallax dan rute peta.',
+      supportsDemo: false
+    },
+    {
+      id: 'kartun',
+      num: '03',
+      name: 'Kolase Kartun',
+      file: 'assets/starter-explainer-kartun.html',
+      engine: 'Kolase Kertas',
+      refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Cutout ilustrasi di kertas krem dan sorotan warna.',
+      supportsDemo: false
+    },
+    {
+      id: 'jurnalisme',
+      num: '04',
+      name: 'Kolase Jurnalisme',
+      file: 'assets/starter-explainer-jurnalisme.html',
+      engine: 'Kolase Gelap',
+      refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Foto dokumenter gelap, kredit sumber, dan sorotan.',
+      supportsDemo: false
+    },
+    {
+      id: 'katalog',
+      num: '05',
+      name: 'Kolase Katalog',
+      file: 'assets/starter-explainer-katalog.html',
+      engine: 'Kolase Putih',
+      refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Cutout foto putih dengan dokumen dan cap bukti.',
+      supportsDemo: false
+    },
+    {
+      id: 'sketsa',
+      num: '06',
+      name: 'Kolase Sketsa',
+      file: 'assets/starter-explainer-sketsa.html',
+      engine: 'Kolase Sepia',
+      refs: 'references/explainer.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Ilustrasi ukiran sepia untuk narasi sejarah.',
+      supportsDemo: false
+    },
+    {
+      id: 'panggung',
+      num: '07',
+      name: 'Kartun Panggung',
+      file: 'assets/starter-explainer-panggung.html',
+      engine: 'SVG Sendi',
+      refs: 'references/kartun-panggung.md, references/explainer.md, references/anti-ppt.md',
+      desc: 'Karakter bersendi per panggung tanpa caption.',
+      supportsDemo: false
+    },
+    {
+      id: 'canvas',
+      num: '08',
+      name: 'Canvas Shorts',
+      file: 'assets/starter-canvas-shorts.html',
+      engine: 'Canvas 2D + SFX',
+      refs: 'SKILL.md (Paket C), references/techniques.md, references/anti-ppt.md',
+      desc: 'Multi-scene Canvas 2D (ctx, s), SFX synth, dan caption.',
+      supportsDemo: false
+    }
+  ];
+
+  const VOICES = [
+    { id: 'Kore', label: 'Kore (Jernih & Tegas)' },
+    { id: 'Puck', label: 'Puck (Hangat & Lincah)' },
+    { id: 'Charon', label: 'Charon (Berat & Dokumenter)' },
+    { id: 'Aoede', label: 'Aoede (Halus & Naratif)' },
+    { id: 'Fenrir', label: 'Fenrir (Dalam & Enerjik)' }
+  ];
+
+  const DEFAULT_MODELS = {
+    script: 'gemini-2.5-flash',
+    tts: 'gemini-2.5-flash-preview-tts',
+    code: 'manual'
+  };
+
+  const DEFAULT_MODEL_LISTS = {
+    script: [
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Cepat & Hemat Kuota)' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' }
+    ],
+    tts: [
+      { id: 'gemini-2.5-flash-preview-tts', label: 'Gemini 2.5 Flash Preview TTS (Native Audio)' },
+      { id: 'gemini-2.5-pro-preview-tts', label: 'Gemini 2.5 Pro Preview TTS (Native Audio)' }
+    ],
+    code: [
+      { id: 'manual', label: 'Pakai Antigravity Manual (Salin Prompt)' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Kode Animasi Kompleks)' },
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Cepat)' }
+    ]
+  };
+
+  const KEYS = {
+    theme: 'bm_studio_theme',
+    legacyApiKey: 'bm_gemini_api_key',
+    keyVault: 'bm_gemini_keys',
+    modelPrefs: 'bm_gemini_prefs',
+    tokenLedger: 'bm_token_ledger',
+    projectState: 'bm_project_state',
+    payloadPrefix: 'bm_payload_'
+  };
+
+  const HOUR_MS = 3600 * 1000;
+  const WEEK_MS = 7 * 24 * 3600 * 1000;
+
+  const DEFAULT_PROJECT = {
+    starterId: 'kartun',
+    ratio: '16:9',
+    debug: false,
+    demo: false,
+    topic: '',
+    dur: 30,
+    mood: '',
+    points: '',
+    audioMode: 'use-vo',
+    execMode: 'build-now',
+    scriptText: '',
+    voiceName: 'Kore',
+    voTh: -30,
+    voMin: 0.45,
+    voPar: 0.80,
+    voMeta: null,
+    sandboxName: 'motion-baru.html'
+  };
+
+  const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const ICON_GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+  const memoryFallback = new Map();
+
+  function safeStorageGet(storeName, key) {
+    try {
+      const store = storeName === 'local' ? global.localStorage : global.sessionStorage;
+      return store ? store.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(storeName, key, val) {
+    try {
+      const store = storeName === 'local' ? global.localStorage : global.sessionStorage;
+      if (!store) return false;
+      store.setItem(key, val);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeStorageRemove(storeName, key) {
+    try {
+      const store = storeName === 'local' ? global.localStorage : global.sessionStorage;
+      if (store) store.removeItem(key);
+    } catch (_) {}
+  }
+
+  function emitSettingsChanged(detail = {}) {
+    try {
+      if (typeof CustomEvent === 'function' && document && document.dispatchEvent) {
+        document.dispatchEvent(new CustomEvent('bm:settings-changed', { detail }));
+      }
+    } catch (_) {}
+  }
+
+  function getStarter(idOrIdx) {
+    if (typeof idOrIdx === 'number') return STARTERS[idOrIdx] || STARTERS[2];
+    return STARTERS.find(s => s.id === idOrIdx) || STARTERS[2];
+  }
+
+  function setStatus(el, msg, kind = '') {
+    if (!el) return;
+    el.textContent = msg;
+    if (kind) el.dataset.state = kind;
+    else el.removeAttribute('data-state');
+  }
+
+  function fmtNum(n) {
+    return (Number(n) || 0).toLocaleString('id-ID');
+  }
+
+  async function copyText(text, statusEl, okLabel) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('Clipboard fallback');
+      }
+      setStatus(statusEl, okLabel, 'ok');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setStatus(statusEl, okLabel, 'ok');
+      } catch (_err) {
+        setStatus(statusEl, 'Gagal menyalin otomatis. Silakan blok teks secara manual.', 'err');
+      }
+      ta.remove();
+    }
+  }
+
+  /* Multi-API Key Vault + single migration from legacy bm_gemini_api_key */
+  function makeKeyId() {
+    const r = Math.floor((Date.now() % 100000)).toString(36);
+    return `k_${Date.now().toString(36)}_${r}`;
+  }
+
+  function normalizeStore(parsed) {
+    const store = {
+      autoFailover: parsed && parsed.autoFailover !== undefined ? Boolean(parsed.autoFailover) : true,
+      keys: Array.isArray(parsed && parsed.keys) ? parsed.keys.filter(k => k && k.key).map((k, idx) => ({
+        id: String(k.id || `k_${idx}`),
+        label: String(k.label || `Key ${idx + 1}`).trim() || `Key ${idx + 1}`,
+        key: String(k.key).trim(),
+        active: Boolean(k.active),
+        rateLimitedUntil: Number(k.rateLimitedUntil) || 0,
+        lastError: String(k.lastError || ''),
+        addedAt: Number(k.addedAt) || Date.now()
+      })) : []
+    };
+    if (store.keys.length && !store.keys.some(k => k.active)) {
+      store.keys[0].active = true;
+    }
+    return store;
+  }
+
+  function getKeyStore() {
+    const raw = safeStorageGet('local', KEYS.keyVault);
+    let parsed = null;
+    if (raw) {
+      try { parsed = JSON.parse(raw); } catch (_) {}
+    }
+    const store = normalizeStore(parsed);
+
+    const legacy = (safeStorageGet('local', KEYS.legacyApiKey) || '').trim();
+    if (legacy && !store.keys.length) {
+      store.keys.push({
+        id: 'k_migrated',
+        label: 'Key Utama',
+        key: legacy,
+        active: true,
+        rateLimitedUntil: 0,
+        lastError: '',
+        addedAt: Date.now()
+      });
+      safeStorageSet('local', KEYS.keyVault, JSON.stringify(store));
+      safeStorageRemove('local', KEYS.legacyApiKey);
+    } else if (legacy && store.keys.length) {
+      safeStorageRemove('local', KEYS.legacyApiKey);
+    }
+    return store;
+  }
+
+  function saveKeyStore(store) {
+    const normalized = normalizeStore(store);
+    safeStorageSet('local', KEYS.keyVault, JSON.stringify(normalized));
+    emitSettingsChanged({ kind: 'keys' });
+    return normalized;
+  }
+
+  function getActiveKeyEntry(storeArg) {
+    const store = storeArg || getKeyStore();
+    return store.keys.find(k => k.active) || store.keys[0] || null;
+  }
+
+  function hasUsableKey() {
+    return getKeyStore().keys.length > 0;
+  }
+
+  function getApiKey() {
+    const active = getActiveKeyEntry();
+    return active ? active.key : '';
+  }
+
+  function addApiKey(label, rawKey) {
+    const cleanKey = String(rawKey || '').trim();
+    if (!cleanKey) throw new Error('Masukkan nilai Gemini API Key terlebih dahulu.');
+    const store = getKeyStore();
+    const cleanLabel = String(label || '').trim() || `Key ${store.keys.length + 1}`;
+    const existing = store.keys.find(k => k.key === cleanKey);
+    if (existing) {
+      existing.label = cleanLabel;
+      existing.rateLimitedUntil = 0;
+      existing.lastError = '';
+      store.keys.forEach(k => { k.active = k.id === existing.id; });
+      return saveKeyStore(store);
+    }
+    store.keys.forEach(k => { k.active = false; });
+    store.keys.push({
+      id: makeKeyId(),
+      label: cleanLabel,
+      key: cleanKey,
+      active: true,
+      rateLimitedUntil: 0,
+      lastError: '',
+      addedAt: Date.now()
+    });
+    return saveKeyStore(store);
+  }
+
+  function setApiKey(rawKey, label = 'Key Utama') {
+    const cleanKey = String(rawKey || '').trim();
+    if (!cleanKey) {
+      clearApiKey();
+      return false;
+    }
+    addApiKey(label, cleanKey);
+    return true;
+  }
+
+  function setActiveKey(id) {
+    const store = getKeyStore();
+    const target = store.keys.find(k => k.id === id);
+    if (!target) return store;
+    store.keys.forEach(k => {
+      k.active = k.id === id;
+      if (k.id === id) {
+        k.rateLimitedUntil = 0;
+        k.lastError = '';
+      }
+    });
+    return saveKeyStore(store);
+  }
+
+  function removeApiKey(id) {
+    const store = getKeyStore();
+    store.keys = store.keys.filter(k => k.id !== id);
+    if (store.keys.length && !store.keys.some(k => k.active)) {
+      store.keys[0].active = true;
+    }
+    return saveKeyStore(store);
+  }
+
+  function clearApiKey() {
+    safeStorageRemove('local', KEYS.legacyApiKey);
+    saveKeyStore({ autoFailover: getKeyStore().autoFailover, keys: [] });
+  }
+
+  function setAutoFailover(enabled) {
+    const store = getKeyStore();
+    store.autoFailover = Boolean(enabled);
+    return saveKeyStore(store);
+  }
+
+  function maskApiKey(rawKey) {
+    const s = String(rawKey || '').trim();
+    if (s.length <= 4) return '****';
+    return '********' + s.slice(-4);
+  }
+
+  function getModelPrefs() {
+    const fallback = {
+      script: DEFAULT_MODELS.script,
+      tts: DEFAULT_MODELS.tts,
+      code: DEFAULT_MODELS.code,
+      models: []
+    };
+    const raw = safeStorageGet('local', KEYS.modelPrefs);
+    if (!raw) return fallback;
+    try {
+      const parsed = JSON.parse(raw);
+      return { ...fallback, ...parsed, models: Array.isArray(parsed.models) ? parsed.models : [] };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveModelPrefs(patch) {
+    const next = { ...getModelPrefs(), ...patch };
+    safeStorageSet('local', KEYS.modelPrefs, JSON.stringify(next));
+    emitSettingsChanged({ kind: 'models' });
+    return next;
+  }
+
+  /* Token ledger tracking real usageMetadata per 1 hour & rolling 7 days */
+  function getTokenLedger(now = Date.now()) {
+    const cutoff = now - WEEK_MS;
+    const raw = safeStorageGet('local', KEYS.tokenLedger);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed.entries) ? parsed.entries : (Array.isArray(parsed) ? parsed : []);
+      const pruned = list.filter(e => e && Number(e.ts) >= cutoff);
+      if (pruned.length !== list.length) {
+        safeStorageSet('local', KEYS.tokenLedger, JSON.stringify({ entries: pruned }));
+      }
+      return pruned;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function recordTokenUsage({ keyId = 'direct', keyLabel = 'Key Aktif', model = '', stage = 'gen', usageMetadata, ts }) {
+    if (!usageMetadata || typeof usageMetadata !== 'object') return null;
+    const now = Number(ts) || Date.now();
+    const promptTokens = Math.max(0, Number(usageMetadata.promptTokenCount) || 0);
+    const candTokens = Math.max(0, Number(usageMetadata.candidatesTokenCount) || 0);
+    const thoughtTokens = Math.max(0, Number(usageMetadata.thoughtsTokenCount) || 0);
+    const rawTotal = Math.max(0, Number(usageMetadata.totalTokenCount) || 0);
+    const outputTokens = candTokens + thoughtTokens > 0
+      ? candTokens + thoughtTokens
+      : Math.max(0, rawTotal - promptTokens);
+    const totalTokens = rawTotal || (promptTokens + outputTokens);
+
+    const entry = {
+      ts: now,
+      keyId: String(keyId || 'direct'),
+      keyLabel: String(keyLabel || 'Key Aktif'),
+      model: String(model || ''),
+      stage: String(stage || 'gen'),
+      promptTokens,
+      outputTokens,
+      totalTokens
+    };
+
+    const entries = getTokenLedger(now);
+    entries.push(entry);
+    safeStorageSet('local', KEYS.tokenLedger, JSON.stringify({ entries }));
+    emitSettingsChanged({ kind: 'tokens' });
+    return entry;
+  }
+
+  function getTokenStats(now = Date.now()) {
+    const entries = getTokenLedger(now);
+    const hourCutoff = now - HOUR_MS;
+    const hour = { requests: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0 };
+    const week = { requests: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0 };
+    const byKeyMap = new Map();
+
+    for (const e of entries) {
+      const p = Math.max(0, Number(e.promptTokens) || 0);
+      const o = Math.max(0, Number(e.outputTokens) || 0);
+      const t = Math.max(0, Number(e.totalTokens) || (p + o));
+
+      week.requests += 1;
+      week.promptTokens += p;
+      week.outputTokens += o;
+      week.totalTokens += t;
+
+      if (Number(e.ts) >= hourCutoff) {
+        hour.requests += 1;
+        hour.promptTokens += p;
+        hour.outputTokens += o;
+        hour.totalTokens += t;
+      }
+
+      const kGroupId = e.keyId || e.keyLabel || 'unknown';
+      const cur = byKeyMap.get(kGroupId) || {
+        keyId: kGroupId,
+        keyLabel: e.keyLabel || 'Key',
+        requests: 0,
+        promptTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0
+      };
+      cur.requests += 1;
+      cur.promptTokens += p;
+      cur.outputTokens += o;
+      cur.totalTokens += t;
+      byKeyMap.set(kGroupId, cur);
+    }
+
+    const byKey = [...byKeyMap.values()].sort((a, b) => b.totalTokens - a.totalTokens);
+    return { hour, week, byKey };
+  }
+
+  function resetTokenLedger() {
+    safeStorageRemove('local', KEYS.tokenLedger);
+    emitSettingsChanged({ kind: 'tokens' });
+  }
+
+  /* Cross-page lightweight state (sessionStorage + localStorage fallback for file://) */
+  function getProjectState() {
+    const raw = safeStorageGet('session', KEYS.projectState) || safeStorageGet('local', KEYS.projectState);
+    if (!raw) return { ...DEFAULT_PROJECT };
+    try {
+      return { ...DEFAULT_PROJECT, ...JSON.parse(raw) };
+    } catch (_) {
+      return { ...DEFAULT_PROJECT };
+    }
+  }
+
+  function saveProjectState(patch) {
+    const next = { ...getProjectState(), ...patch };
+    const serialized = JSON.stringify(next);
+    safeStorageSet('session', KEYS.projectState, serialized);
+    safeStorageSet('local', KEYS.projectState, serialized);
+    return next;
+  }
+
+  /* IndexedDB storage for large payloads (WAV Data URLs & generated HTML) */
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      try {
+        const req = indexedDB.open('bm_studio_db', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('payloads')) {
+            db.createObjectStore('payloads', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function putPayload(id, data) {
+    const record = { id, ...data, updatedAt: Date.now() };
+    memoryFallback.set(id, record);
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('payloads', 'readwrite');
+        tx.objectStore('payloads').put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB write error'));
+      });
+      db.close();
+      return true;
+    } catch (_) {
+      const serialized = JSON.stringify(record);
+      return safeStorageSet('session', KEYS.payloadPrefix + id, serialized) ||
+        safeStorageSet('local', KEYS.payloadPrefix + id, serialized);
+    }
+  }
+
+  async function getPayload(id) {
+    try {
+      const db = await openDb();
+      const res = await new Promise((resolve, reject) => {
+        const tx = db.transaction('payloads', 'readonly');
+        const req = tx.objectStore('payloads').get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error || new Error('IndexedDB read error'));
+      });
+      db.close();
+      if (res) return res;
+    } catch (_) {}
+    const raw = safeStorageGet('session', KEYS.payloadPrefix + id) || safeStorageGet('local', KEYS.payloadPrefix + id);
+    if (raw) {
+      try { return JSON.parse(raw); } catch (_) {}
+    }
+    return memoryFallback.get(id) || null;
+  }
+
+  async function deletePayload(id) {
+    memoryFallback.delete(id);
+    safeStorageRemove('session', KEYS.payloadPrefix + id);
+    safeStorageRemove('local', KEYS.payloadPrefix + id);
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('payloads', 'readwrite');
+        tx.objectStore('payloads').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    } catch (_) {}
+  }
+
+  /* 44-byte RIFF/WAVE PCM-16 converter + pure DataView decoder fallback */
+  function base64ToBytes(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function bytesToBase64(bytes) {
+    const chunk = 8192;
+    let out = '';
+    for (let i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+
+  function writeAscii(view, offset, str) {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  }
+
+  function pcmBase64ToWav(base64Data, mimeType = 'audio/L16;codec=pcm;rate=24000') {
+    const pcmBytes = base64ToBytes(base64Data);
+    const hasRiffHeader = pcmBytes.length >= 44 &&
+      pcmBytes[0] === 0x52 && pcmBytes[1] === 0x49 && pcmBytes[2] === 0x46 && pcmBytes[3] === 0x46;
+
+    if (hasRiffHeader || /audio\/wav/i.test(mimeType)) {
+      const dv = new DataView(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength);
+      const sr = pcmBytes.length >= 28 ? dv.getUint32(24, true) : 24000;
+      return {
+        buffer: pcmBytes.buffer.slice(pcmBytes.byteOffset, pcmBytes.byteOffset + pcmBytes.byteLength),
+        blob: new Blob([pcmBytes], { type: 'audio/wav' }),
+        sampleRate: sr || 24000
+      };
+    }
+
+    const rateMatch = String(mimeType).match(/rate=(\d+)/i);
+    const chMatch = String(mimeType).match(/channels?=(\d+)/i);
+    const sampleRate = rateMatch ? Math.max(8000, Number(rateMatch[1])) : 24000;
+    const channels = chMatch ? Math.max(1, Number(chMatch[1])) : 1;
+    const bitsPerSample = 16;
+    const dataLen = pcmBytes.byteLength;
+    const byteRate = sampleRate * channels * (bitsPerSample / 8);
+    const blockAlign = channels * (bitsPerSample / 8);
+
+    const wavBuffer = new ArrayBuffer(44 + dataLen);
+    const view = new DataView(wavBuffer);
+    writeAscii(view, 0, 'RIFF');
+    view.setUint32(4, 36 + dataLen, true);
+    writeAscii(view, 8, 'WAVE');
+    writeAscii(view, 12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bitsPerSample, true);
+    writeAscii(view, 36, 'data');
+    view.setUint32(40, dataLen, true);
+    new Uint8Array(wavBuffer, 44).set(pcmBytes);
+
+    return {
+      buffer: wavBuffer,
+      blob: new Blob([wavBuffer], { type: 'audio/wav' }),
+      sampleRate
+    };
+  }
+
+  function blobToDataUrl(blob) {
+    if (typeof FileReader === 'function') {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(fr.error || new Error('FileReader failed'));
+        fr.readAsDataURL(blob);
+      });
+    }
+    return blob.arrayBuffer().then(buf => {
+      const mime = blob.type || 'audio/wav';
+      return `data:${mime};base64,${bytesToBase64(new Uint8Array(buf))}`;
+    });
+  }
+
+  function dataUrlToArrayBuffer(dataUrl) {
+    const comma = String(dataUrl || '').indexOf(',');
+    if (comma === -1) throw new Error('Format Data URL audio tidak valid');
+    const bytes = base64ToBytes(dataUrl.slice(comma + 1));
+    return bytes.buffer;
+  }
+
+  function dataUrlToBlob(dataUrl, fallbackMime = 'audio/wav') {
+    const str = String(dataUrl || '');
+    const m = str.match(/^data:([^;,]+);base64,/i);
+    const mime = m ? m[1] : fallbackMime;
+    return new Blob([dataUrlToArrayBuffer(str)], { type: mime });
+  }
+
+  function decodeWavBuffer(arrayBuffer) {
+    const dv = new DataView(arrayBuffer);
+    if (arrayBuffer.byteLength < 44) throw new Error('WAV header terpotong');
+    const tag = (off) => String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3));
+    if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Bukan berkas RIFF/WAVE');
+
+    let channels = 1;
+    let sampleRate = 24000;
+    let bitsPerSample = 16;
+    let audioFormat = 1;
+    let dataOffset = -1;
+    let dataSize = 0;
+
+    let pos = 12;
+    while (pos + 8 <= arrayBuffer.byteLength) {
+      const id = tag(pos);
+      const size = dv.getUint32(pos + 4, true);
+      if (id === 'fmt ') {
+        audioFormat = dv.getUint16(pos + 8, true);
+        channels = dv.getUint16(pos + 10, true);
+        sampleRate = dv.getUint32(pos + 12, true);
+        bitsPerSample = dv.getUint16(pos + 22, true);
+      } else if (id === 'data') {
+        dataOffset = pos + 8;
+        dataSize = Math.min(size, arrayBuffer.byteLength - dataOffset);
+        break;
+      }
+      pos += 8 + size + (size % 2);
+    }
+
+    if (dataOffset === -1 || dataSize <= 0) throw new Error('Chunk data WAV tidak ditemukan');
+    const bytesPerFrame = Math.max(1, channels * (bitsPerSample / 8));
+    const frameCount = Math.floor(dataSize / bytesPerFrame);
+    const channelArrays = Array.from({ length: channels }, () => new Float32Array(frameCount));
+
+    let ptr = dataOffset;
+    for (let i = 0; i < frameCount; i++) {
+      for (let c = 0; c < channels; c++) {
+        let sample = 0;
+        if (audioFormat === 3 && bitsPerSample === 32) {
+          sample = dv.getFloat32(ptr, true);
+        } else if (bitsPerSample === 16) {
+          sample = dv.getInt16(ptr, true) / 32768;
+        } else if (bitsPerSample === 8) {
+          sample = (dv.getUint8(ptr) - 128) / 128;
+        }
+        channelArrays[c][i] = sample;
+        ptr += bitsPerSample / 8;
+      }
+    }
+
+    return {
+      sampleRate,
+      numberOfChannels: channels,
+      length: frameCount,
+      duration: frameCount / sampleRate,
+      getChannelData(c) { return channelArrays[c] || channelArrays[0]; }
+    };
+  }
+
+  async function decodeAudioArrayBuffer(arrayBuffer) {
+    try {
+      const dv = new DataView(arrayBuffer);
+      if (arrayBuffer.byteLength >= 44 && dv.getUint32(0, false) === 0x52494646) {
+        return decodeWavBuffer(arrayBuffer);
+      }
+    } catch (_) {}
+
+    const AudioCtx = global.AudioContext || global.webkitAudioContext;
+    if (!AudioCtx) throw new Error('Web Audio API tidak tersedia untuk format ini');
+    const ac = new AudioCtx();
+    try {
+      return await ac.decodeAudioData(arrayBuffer.slice(0));
+    } finally {
+      if (ac.close) ac.close().catch(() => {});
+    }
+  }
+
+  function analyzeAudioBuffer(audioBuffer, opts = {}) {
+    const th = Number.isFinite(Number(opts.th)) ? Number(opts.th) : -30;
+    const minSil = Math.max(0.05, Number(opts.minSil) || 0.45);
+    const par = Math.max(minSil, Number(opts.par) || 0.80);
+
+    const sr = audioBuffer.sampleRate;
+    const n = audioBuffer.length;
+    const chCount = audioBuffer.numberOfChannels;
+    const win = Math.max(1, Math.round(sr * 0.01));
+    const data = new Float32Array(n);
+    for (let c = 0; c < chCount; c++) {
+      const chData = audioBuffer.getChannelData(c);
+      for (let i = 0; i < n; i++) data[i] += chData[i] / chCount;
+    }
+
+    const frames = Math.floor(n / win);
+    const rms = new Float32Array(frames);
+    let peak = 1e-9;
+    for (let f = 0; f < frames; f++) {
+      let sum = 0;
+      const end = (f + 1) * win;
+      for (let i = f * win; i < end; i++) sum += data[i] * data[i];
+      rms[f] = Math.sqrt(sum / win);
+      if (rms[f] > peak) peak = rms[f];
+    }
+
+    const lim = peak * Math.pow(10, th / 20);
+    const sil = [];
+    let start = null;
+    for (let f = 0; f <= frames; f++) {
+      const quiet = f < frames && rms[f] < lim;
+      if (quiet && start === null) start = f;
+      if ((!quiet || f === frames) && start !== null) {
+        const a = (start * win) / sr;
+        const b = (f * win) / sr;
+        if (b - a >= minSil) sil.push([a, b]);
+        start = null;
+      }
+    }
+
+    const dur = n / sr;
+    const seg = [];
+    let cur = 0;
+    for (const [a, b] of sil) {
+      if (a - cur > 0.15) seg.push([cur, a, b - a]);
+      cur = b;
+    }
+    if (dur - cur > 0.15) seg.push([cur, dur, 0]);
+
+    const paras = [];
+    let ps = seg.length ? seg[0][0] : 0;
+    for (let i = 0; i < seg.length; i++) {
+      const gapAfter = seg[i][2];
+      if (gapAfter >= par || i === seg.length - 1) {
+        paras.push([ps, seg[i][1]]);
+        ps = i + 1 < seg.length ? seg[i + 1][0] : dur;
+      }
+    }
+
+    const f2 = x => x.toFixed(2);
+    const snippet =
+      `const SEG=[${seg.map(s => f2(s[0])).join(',')}];   // mulai tiap potongan ucapan\n` +
+      `const PARA=[${paras.map(s => f2(s[0])).join(',')}];  // mulai tiap paragraf/adegan\n` +
+      `const DUR=${f2(dur)};`;
+
+    let detail = `Durasi: ${f2(dur)} dtk · Puncak RMS: ${peak.toFixed(4)} · Ambang: ${th} dB\n\n`;
+    detail += `JEDA (${sil.length}):\n` + (sil.map(([a, b]) => `  ${f2(a)} -> ${f2(b)} (${f2(b - a)} dtk)`).join('\n') || '  (tidak ada)') + '\n\n';
+    detail += `POTONGAN UCAPAN (${seg.length}):\n` + (seg.map(([a, b], i) => `  ${i + 1}. ${f2(a)} -> ${f2(b)}`).join('\n') || '  (tidak ada)') + '\n\n';
+    detail += `PARAGRAF (>= ${f2(par)} dtk) (${paras.length}):\n` + (paras.map(([a, b], i) => `  ${i + 1}. ${f2(a)} -> ${f2(b)}`).join('\n') || '  (tidak ada)');
+
+    const maxBins = 480;
+    const step = Math.max(1, Math.ceil(frames / maxBins));
+    const bars = [];
+    for (let i = 0; i < frames; i += step) {
+      let mx = 0;
+      for (let k = i; k < Math.min(frames, i + step); k++) {
+        if (rms[k] > mx) mx = rms[k];
+      }
+      bars.push(Number((mx / peak).toFixed(3)));
+    }
+
+    return { dur, seg, paras, sil, bars, frames: bars.length, peak, snippet, detail, th, minSil, par };
+  }
+
+  function drawWaveform(canvas, meta) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const cw = canvas.width;
+    const ch = canvas.height;
+    const css = getComputedStyle(document.documentElement);
+    const bg = css.getPropertyValue('--surface').trim() || '#FFFFFF';
+    const barCol = css.getPropertyValue('--wave-bar').trim() || '#2A4B7C';
+    const silCol = css.getPropertyValue('--wave-sil').trim() || 'rgba(196,50,30,.22)';
+    const parCol = css.getPropertyValue('--wave-par').trim() || '#9E2414';
+
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+    if (!meta || !meta.dur) return;
+
+    const { bars = [], sil = [], paras = [], dur } = meta;
+    ctx.fillStyle = silCol;
+    for (const [a, b] of sil) {
+      ctx.fillRect((a / dur) * cw, 0, Math.max(2, ((b - a) / dur) * cw), ch);
+    }
+
+    ctx.fillStyle = barCol;
+    const len = bars.length || 1;
+    const stepW = Math.max(1.5, cw / len);
+    for (let f = 0; f < bars.length; f++) {
+      const h = Math.min(1, bars[f]) * (ch - 22);
+      ctx.fillRect((f / len) * cw, ch - 8 - h, stepW, h);
+    }
+
+    ctx.fillStyle = parCol;
+    for (const [a] of paras) {
+      const x = (a / dur) * cw;
+      ctx.fillRect(x, 12, 3, ch - 12);
+      ctx.beginPath();
+      ctx.moveTo(x + 1.5, 2);
+      ctx.lineTo(x + 7.5, 8);
+      ctx.lineTo(x + 1.5, 14);
+      ctx.lineTo(x - 4.5, 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  /* Gemini REST client with automatic 429 key failover and real usageMetadata logging */
+  const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+
+  function parseRateLimitMs(res, errMsg) {
+    const hdr = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : '';
+    const hdrSec = Number(hdr);
+    if (Number.isFinite(hdrSec) && hdrSec > 0) return Math.max(10000, hdrSec * 1000);
+    if (/per.?day|daily|rpd/i.test(String(errMsg || ''))) return HOUR_MS;
+    return 60 * 1000;
+  }
+
+  async function geminiFetch(path, arg2 = {}, arg3 = {}) {
+    let explicitKey = '';
+    let opts = arg2 || {};
+    if (typeof arg2 === 'string') {
+      explicitKey = arg2.trim();
+      opts = arg3 || {};
+    } else if (opts && opts.apiKey) {
+      explicitKey = String(opts.apiKey).trim();
+    }
+
+    const store = getKeyStore();
+    const now = Date.now();
+    let candidates = [];
+
+    if (explicitKey) {
+      const matched = store.keys.find(k => k.key === explicitKey);
+      if (matched) {
+        if (store.autoFailover) {
+          const rest = store.keys.filter(k => k.id !== matched.id);
+          candidates = [
+            matched,
+            ...rest.filter(k => k.rateLimitedUntil <= now),
+            ...rest.filter(k => k.rateLimitedUntil > now)
+          ];
+        } else {
+          candidates = [matched];
+        }
+      } else {
+        candidates = [{ id: 'direct', label: 'Direct Key', key: explicitKey, active: true, rateLimitedUntil: 0, external: true }];
+      }
+    } else {
+      const active = getActiveKeyEntry(store);
+      if (active) {
+        if (store.autoFailover) {
+          const others = store.keys.filter(k => k.id !== active.id);
+          const ready = [active, ...others].filter(k => k.rateLimitedUntil <= now);
+          const cooled = [active, ...others].filter(k => k.rateLimitedUntil > now);
+          candidates = ready.concat(cooled);
+        } else {
+          candidates = [active];
+        }
+      }
+    }
+
+    if (!candidates.length) {
+      throw new Error('Belum ada Gemini API Key tersimpan. Buka Pengaturan Studio (ikon gerigi) untuk menambahkan key.');
+    }
+
+    const { apiKey: _dropKey, stage = 'gen', ...fetchOpts } = opts;
+    const sep = path.includes('?') ? '&' : '?';
+    let lastError = null;
+    let storeDirty = false;
+
+    for (let i = 0; i < candidates.length; i++) {
+      const cand = candidates[i];
+      const url = `${GEMINI_BASE}${path}${sep}key=${encodeURIComponent(cand.key)}`;
+      const res = await fetch(url, {
+        ...fetchOpts,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(fetchOpts.headers || {})
+        }
+      });
+
+      const text = await res.text();
+      let json = {};
+      try { json = JSON.parse(text); } catch (_) {}
+
+      if (res.ok) {
+        if (!cand.external) {
+          const entry = store.keys.find(k => k.id === cand.id);
+          if (entry && (entry.rateLimitedUntil > 0 || entry.lastError || !entry.active)) {
+            entry.rateLimitedUntil = 0;
+            entry.lastError = '';
+            store.keys.forEach(k => { k.active = k.id === entry.id; });
+            storeDirty = true;
+          }
+        }
+        if (storeDirty) saveKeyStore(store);
+
+        const modelMatch = path.match(/^\/models\/([^:?/]+):generateContent/i);
+        if (json && json.usageMetadata && modelMatch) {
+          recordTokenUsage({
+            keyId: cand.id,
+            keyLabel: cand.label,
+            model: decodeURIComponent(modelMatch[1]),
+            stage,
+            usageMetadata: json.usageMetadata
+          });
+        }
+        return json;
+      }
+
+      const errMsg = (json.error && json.error.message) || text || `HTTP ${res.status}`;
+      const isRateLimit = res.status === 429 || /RESOURCE_EXHAUSTED|rate.?limit|too many requests|quota exceeded/i.test(errMsg);
+      lastError = new Error(errMsg);
+
+      if (isRateLimit && !cand.external) {
+        const entry = store.keys.find(k => k.id === cand.id);
+        if (entry) {
+          entry.rateLimitedUntil = Date.now() + parseRateLimitMs(res, errMsg);
+          entry.lastError = errMsg.slice(0, 120);
+          storeDirty = true;
+        }
+        if (store.autoFailover && i + 1 < candidates.length) {
+          const nextCand = candidates[i + 1];
+          store.keys.forEach(k => { k.active = k.id === nextCand.id; });
+          saveKeyStore(store);
+          storeDirty = false;
+          continue;
+        }
+      }
+
+      if (storeDirty) saveKeyStore(store);
+      throw lastError;
+    }
+
+    if (storeDirty) saveKeyStore(store);
+    throw lastError || new Error('Permintaan Gemini API gagal.');
+  }
+
+  async function fetchGeminiModels(apiKey) {
+    const json = await geminiFetch('/models?pageSize=100', { method: 'GET', apiKey: apiKey || '' });
+    const raw = Array.isArray(json.models) ? json.models : [];
+    const usable = raw
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => {
+        const id = String(m.name || '').replace(/^models\//, '');
+        return { id, label: m.displayName ? `${m.displayName} (${id})` : id };
+      })
+      .filter(m => m.id && !/embedding|aqa|imagen|veo/i.test(m.id));
+
+    const scriptModels = usable.filter(m => !/tts|native-audio/i.test(m.id));
+    const ttsCandidates = usable.filter(m => /tts|native-audio|audio/i.test(m.id) || /tts|audio/i.test(m.label));
+    const ttsModels = ttsCandidates.length ? ttsCandidates : [
+      { id: DEFAULT_MODELS.tts, label: `Gemini 2.5 Flash TTS (${DEFAULT_MODELS.tts})` },
+      ...usable
+    ];
+    const codeModels = [
+      { id: 'manual', label: 'Pakai Antigravity Manual (Salin Prompt)' },
+      ...scriptModels.slice().sort((a, b) => (/pro/i.test(a.id) ? 0 : 1) - (/pro/i.test(b.id) ? 0 : 1))
+    ];
+
+    const pickFlash = (list, fallback) => {
+      const preferred = list.find(m => /gemini-2\.5-flash$/i.test(m.id)) ||
+        list.find(m => /flash/i.test(m.id)) || list[0];
+      return preferred ? preferred.id : fallback;
+    };
+    const pickTts = (list) => {
+      const preferred = list.find(m => /gemini-2\.5-flash.*tts/i.test(m.id)) ||
+        list.find(m => /tts/i.test(m.id)) || list[0];
+      return preferred ? preferred.id : DEFAULT_MODELS.tts;
+    };
+
+    return {
+      rawCount: usable.length,
+      scriptModels: scriptModels.length ? scriptModels : usable,
+      ttsModels,
+      codeModels,
+      defaults: {
+        script: pickFlash(scriptModels.length ? scriptModels : usable, DEFAULT_MODELS.script),
+        tts: pickTts(ttsModels),
+        code: 'manual'
+      }
+    };
+  }
+
+  function extractTextCandidate(json) {
+    const parts = json && json.candidates && json.candidates[0] &&
+      json.candidates[0].content && json.candidates[0].content.parts;
+    if (!Array.isArray(parts)) return '';
+    return parts.map(p => p.text || '').join('\n').trim();
+  }
+
+  async function generateScript({ apiKey, model, spec, starter }) {
+    const prefs = getModelPrefs();
+    const targetModel = model || prefs.script || DEFAULT_MODELS.script;
+    const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
+    const targetWords = Math.max(12, Math.round(dur * 2.1));
+    const sceneCount = Math.max(3, Math.min(6, Math.round(dur / 7)));
+    const prompt = [
+      `Tulis naskah Voice Over (VO) berbahasa Indonesia yang alami, padat, dan siap dibacakan oleh sistem Text-to-Speech.`,
+      ``,
+      `Detail proyek:`,
+      `- Topik / Produk: ${spec.topic}`,
+      `- Gaya Visual: ${starter.name} (${starter.desc})`,
+      `- Target Durasi: ${dur} detik (sekitar ${targetWords} kata, dibagi ${sceneCount} paragraf singkat)`,
+      `- Mood / Nada: ${spec.mood || 'Tegas, jelas, dan komunikatif'}`,
+      `- Poin Utama: ${spec.points || 'Kenalkan inti topik, buktikan cara kerjanya dengan detail konkret, lalu tutup dengan ajakan atau simpulan kuat.'}`,
+      ``,
+      `Aturan format keluaran (WAJIB DIPATUHI):`,
+      `- Tulis HANYA kalimat narasi yang akan diucapkan oleh pengisi suara.`,
+      `- Pisahkan setiap pergantian adegan atau paragraf dengan satu baris kosong agar sistem TTS memberi jeda napas alami (>= 0.8 detik).`,
+      `- DILARANG menyertakan label adegan, penomoran, tanda kurung panggung, bullet, markdown (**/#), angka waktu, atau karakter em dash.`,
+      `- Gunakan kalimat pendek, tanda koma, dan tanda titik untuk mengatur intonasi dan ritme napas.`
+    ].join('\n');
+
+    const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
+      method: 'POST',
+      apiKey,
+      stage: 'script',
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.7 }
+      })
+    });
+    const out = extractTextCandidate(json).replace(/\u2014/g, ', ');
+    if (!out) throw new Error('Model tidak mengembalikan teks naskah.');
+    return out;
+  }
+
+  async function generateTtsWav({ apiKey, model, scriptText, voiceName }) {
+    const prefs = getModelPrefs();
+    const targetModel = model || prefs.tts || DEFAULT_MODELS.tts;
+    const cleanText = String(scriptText || '').trim();
+    if (!cleanText) throw new Error('Naskah VO masih kosong.');
+
+    const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
+      method: 'POST',
+      apiKey,
+      stage: 'tts',
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: cleanText }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voiceName || 'Kore' }
+            }
+          }
+        }
+      })
+    });
+
+    const parts = json && json.candidates && json.candidates[0] &&
+      json.candidates[0].content && json.candidates[0].content.parts;
+    const audioPart = Array.isArray(parts) ? parts.find(p => p.inlineData && p.inlineData.data) : null;
+    if (!audioPart) {
+      const reason = json && json.candidates && json.candidates[0] && json.candidates[0].finishReason;
+      throw new Error(`Model (${targetModel}) tidak mengembalikan data audio TTS${reason ? ' [' + reason + ']' : ''}. Pastikan memilih model berkapabilitas TTS seperti gemini-2.5-flash-preview-tts.`);
+    }
+
+    const mimeType = audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000';
+    const wav = pcmBase64ToWav(audioPart.inlineData.data, mimeType);
+    const dataUrl = await blobToDataUrl(wav.blob);
+    return {
+      buffer: wav.buffer,
+      blob: wav.blob,
+      dataUrl,
+      sampleRate: wav.sampleRate,
+      mimeType: 'audio/wav'
+    };
+  }
+
+  function buildPrompt({ spec, starter, scriptText, voMeta }) {
+    const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
+    const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
+    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
+    const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
+    const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
+    const hasScript = String(scriptText || '').trim();
+
+    let audioInstr = 'Tanpa suara/VO (visual murni).';
+    if (voMeta && voMeta.snippet && hasScript) {
+      audioInstr = `Gunakan <audio id="vo"> dengan naskah dan timing berikut:\n\nNaskah VO:\n${hasScript}\n\nTiming Deteksi Jeda:\n${voMeta.snippet}`;
+    } else if (voMeta && voMeta.snippet) {
+      audioInstr = `Sinkronkan adegan ke timing audio VO berikut (<audio id="vo">):\n${voMeta.snippet}`;
+    } else if (hasScript) {
+      audioInstr = `Gunakan naskah VO berikut (<audio id="vo">):\n${hasScript}`;
+    } else if (spec.audioMode === 'new-vo') {
+      audioInstr = 'Sertakan naskah VO lengkap berbahasa Indonesia sesuai durasi di pesan penyerahan agar bisa direkam dan disinkronkan.';
+    } else if (spec.audioMode === 'use-vo') {
+      audioInstr = 'Siapkan <audio id="vo" src="" preload="auto"> beserta konstanta SEG, PARA, dan DUR.';
+    }
+
+    const portraitNotes = ratio === '9:16'
+      ? `- Setel ASPECT = '9:16' (1080x1920). Wajib me-reflow layout secara vertikal (atas, tengah, bawah), membungkus teks judul max-width 920px, mengutamakan gerak kamera Y dan Z berpusat di (CX, CY), dan menjaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
+      : `- Setel ASPECT = '16:9' (1920x1080).`;
+
+    const canvasInstr = starter.id === 'canvas'
+      ? `\n- Khusus Canvas Shorts (Paket C): susun setiap adegan di array SCENES menggunakan draw(ctx, s) dengan s.t, s.dur, s.p, s.rand(seed), s.sfx(type, at, vol, pitch), dan s.caption(words) berpenanda key: true.`
+      : '';
+
+    const workflowStep = spec.execMode === 'brief-first'
+      ? 'Ikuti alur SKILL.md: tampilkan Style Brief + rundown detik absolut terlebih dahulu untuk saya setujui sebelum menulis kode.'
+      : 'Susun Style Brief ringkas di awal pesan, lalu langsung bangun output sebagai satu berkas index.html mandiri.';
+
+    return [
+      `Gunakan skill bang-motion (SKILL.md) dan patuhi AGENTS.md untuk membuat motion graphic web.`,
+      ``,
+      `Spesifikasi Proyek:`,
+      `- Topik / Produk: ${spec.topic}`,
+      `- Starter Wajib: ${starter.file} (${starter.name})`,
+      `- Referensi Wajib Dibaca: ${starter.refs}, references/architecture.md`,
+      `- Rasio & Resolusi: ${ratio} (${dim})`,
+      `- Target Durasi: ${dur} detik`,
+      `- Mood / Warna Brand: ${mood}`,
+      `- Suara / VO: ${audioInstr}`,
+      ``,
+      `Poin Utama / Alur Cerita:`,
+      points,
+      ``,
+      `Aturan Teknis & Anti-PPT:`,
+      `- Patuhi seluruh Larangan Struktural Anti-PPT (bukan slide <section> yang di-fade, <= 2 tingkat teks per adegan, gerak kamera dan latar yang hidup setiap detik).${canvasInstr}`,
+      portraitNotes,
+      `- Pertahankan determinisme murni berbasis tl.time() (nol Date.now() atau Math.random() per frame), kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), dan kompatibilitas file:// satu berkas HTML mandiri.`,
+      `- Sertakan tombol kontrol ramah layar sentuh dan Export Video pada mode ?debug=1.`,
+      ``,
+      `Langkah Kerja: ${workflowStep}`
+    ].join('\n');
+  }
+
+  function extractHtmlCode(rawText) {
+    let text = String(rawText || '').trim();
+    const fence = text.match(/```(?:html)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) text = fence[1].trim();
+    const docStart = text.search(/<!doctype\s+html|<html\b/i);
+    if (docStart > 0) text = text.slice(docStart).trim();
+    if (!/<html\b|<body\b|<canvas\b/i.test(text)) {
+      throw new Error('Keluaran model tidak berbentuk dokumen HTML lengkap.');
+    }
+    return text;
+  }
+
+  function injectVoDataUrl(html, wavDataUrl) {
+    const cleanUrl = String(wavDataUrl || '').trim();
+    if (!cleanUrl) return html;
+    const voTagRe = /<audio\b[^>]*\bid=["']vo["'][^>]*>/i;
+    if (voTagRe.test(html)) {
+      return html.replace(voTagRe, tag => {
+        if (/\bsrc\s*=\s*["'][^"']*["']/i.test(tag)) {
+          return tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${cleanUrl}"`);
+        }
+        return tag.replace(/>$/, ` src="${cleanUrl}">`);
+      });
+    }
+    const audioTag = `<audio id="vo" src="${cleanUrl}" preload="auto"></audio>\n`;
+    if (/<body[^>]*>/i.test(html)) {
+      return html.replace(/<body[^>]*>/i, match => `${match}\n${audioTag}`);
+    }
+    return audioTag + html;
+  }
+
+  async function loadStarterTemplate(starter) {
+    try {
+      const res = await fetch(starter.file, { cache: 'no-store' });
+      if (!res.ok) return '';
+      const txt = await res.text();
+      return txt.length > 40000 ? txt.slice(0, 40000) : txt;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function generateVideoHtml({ apiKey, model, spec, starter, scriptText, voMeta, wavDataUrl }) {
+    const targetModel = model || getModelPrefs().code || 'manual';
+    if (!targetModel || targetModel === 'manual') {
+      throw new Error('Pilih model Gemini pada pengaturan Model Kode Animasi untuk generate otomatis.');
+    }
+    const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
+    const dim = ratio === '9:16' ? '1080x1920' : '1920x1080';
+    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(5, Math.min(180, Number(spec.dur) || 30));
+    const templateCode = await loadStarterTemplate(starter);
+
+    const canvasRules = starter.id === 'canvas'
+      ? [
+        `Aturan Khusus Starter Canvas 2D (Paket C):`,
+        `- Gunakan <canvas id="cv"> dengan ukuran W x H dan array SCENES = [{ id, dur, draw(ctx, s) }].`,
+        `- Pastikan total durasi seluruh scene di SCENES persis sama dengan DUR (${dur} detik), cocok dengan array PARA jika ada.`,
+        `- Suntikkan objek s berisi s.t, s.dur, s.p, s.gt, s.w, s.h, s.cx, s.cy, s.portrait, s.rand(seed), s.sfx(type, at, vol, pitch), dan s.caption(words).`,
+        `- Pakai Export Video langsung dari kanvas (<canvas id="cv">) lewat WebCodecs (VideoEncoder + mp4-muxer@5.1.3) dengan fallback MediaRecorder tanpa modern-screenshot.`
+      ].join('\n')
+      : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`;
+
+    const prompt = [
+      `Buat SATU berkas HTML5 mandiri (index.html lengkap, siap dibuka langsung lewat file://) untuk video motion graphics profesional.`,
+      ``,
+      `Spesifikasi Produksi:`,
+      `- Topik / Produk: ${spec.topic}`,
+      `- Starter Rujukan: ${starter.file} (${starter.name})`,
+      `- Rasio & Resolusi Wajib: const ASPECT = '${ratio}'; (${dim} px, dukung juga ?ratio=16:9 dan ?ratio=9:16)`,
+      `- Total Durasi (DUR): ${dur} detik`,
+      `- Mood & Warna: ${spec.mood || 'Harmonis sesuai topik, kontras tinggi WCAG AA'}`,
+      `- Poin Utama / Cerita: ${spec.points || 'Susun adegan yang hidup, beralur logis, dan tidak berbentuk slide statis.'}`,
+      scriptText ? `- Naskah VO:\n${scriptText}` : '- Mode tanpa narasi teks VO.',
+      voMeta && voMeta.snippet ? `- Konstanta Timing Audio VO (WAJIB dipakai agar visual mengikuti jeda napas):\n${voMeta.snippet}` : '',
+      ``,
+      `Persyaratan Arsitektur & Anti-PPT (WAJIB):`,
+      `1. Larangan Anti-PPT: jangan membuat halaman slide yang sekadar fade in/out; tiap adegan harus memiliki gerak kamera/latar/objek yang kontinu setiap detik.`,
+      `2. Determinisme murni: dorong seluruh animasi dengan GSAP 3.12.5 timeline paused tl dan tl.time(). DILARANG keras memakai Math.random(), Date.now(), atau performance.now().`,
+      `3. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }.`,
+      `4. Sertakan <audio id="vo" src="" preload="auto"></audio> (biarkan src="" kosong, sistem akan menyisipkan Data URL WAV secara otomatis). Sinkronkan vo dengan tl seperti pada starter.`,
+      `5. Sertakan panel ?debug=1 (#dbg di luar #stage, tombol Pause/Play, Reset, slider Timeline, jam #dClock, tombol Export Video minimal tinggi 46px).`,
+      canvasRules,
+      templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
+      ``,
+      `Keluarannya WAJIB HANYA berupa kode HTML utuh mulai dari <!doctype html> sampai </html> tanpa teks pengantar atau penutup di luar kode.`
+    ].filter(Boolean).join('\n');
+
+    const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
+      method: 'POST',
+      apiKey,
+      stage: 'video',
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.35 }
+      })
+    });
+
+    const raw = extractTextCandidate(json);
+    const cleanHtml = extractHtmlCode(raw);
+    return injectVoDataUrl(cleanHtml, wavDataUrl);
+  }
+
+  /* Global injected Settings Dialog (bottom-sheet on mobile, centered modal on desktop) */
+  let modalEl = null;
+  let lastTriggerEl = null;
+  let modalBusy = false;
+
+  function populateSelectOptions(sel, list, chosenVal) {
+    if (!sel) return;
+    const sig = list.map(item => item.id).join('|');
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.textContent = '';
+      list.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.label || item.id;
+        sel.appendChild(opt);
+      });
+    }
+    if (chosenVal && list.some(o => o.id === chosenVal)) {
+      sel.value = chosenVal;
+    } else if (list.length) {
+      sel.value = list[0].id;
+    }
+  }
+
+  function renderSettingsModalContent() {
+    if (!modalEl) return;
+    const store = getKeyStore();
+    const prefs = getModelPrefs();
+    const now = Date.now();
+
+    const failoverChk = $('#bmFailoverChk', modalEl);
+    if (failoverChk) failoverChk.checked = store.autoFailover;
+
+    const keyListEl = $('#bmKeyList', modalEl);
+    if (keyListEl) {
+      keyListEl.textContent = '';
+      if (!store.keys.length) {
+        const emptyLi = document.createElement('li');
+        emptyLi.className = 'key-item';
+        emptyLi.innerHTML = '<span class="key-mask">Belum ada API Key tersimpan. Tambahkan key dari Google AI Studio di atas.</span>';
+        keyListEl.appendChild(emptyLi);
+      } else {
+        store.keys.forEach(k => {
+          const li = document.createElement('li');
+          li.className = 'key-item';
+          if (k.active) li.dataset.active = '1';
+
+          const info = document.createElement('div');
+          info.className = 'key-info';
+          const head = document.createElement('div');
+          head.className = 'key-head';
+          const lbl = document.createElement('span');
+          lbl.className = 'key-label';
+          lbl.textContent = k.label;
+          head.appendChild(lbl);
+
+          const isLimited = k.rateLimitedUntil > now;
+          const badge = document.createElement('span');
+          badge.className = 'key-badge';
+          if (isLimited) {
+            const remSec = Math.max(1, Math.ceil((k.rateLimitedUntil - now) / 1000));
+            badge.dataset.state = 'limit';
+            badge.textContent = remSec > 90 ? `Limit 429 (${Math.ceil(remSec / 60)}m)` : `Limit 429 (${remSec}d)`;
+          } else if (k.active) {
+            badge.dataset.state = 'active';
+            badge.textContent = 'Aktif';
+          } else {
+            badge.textContent = 'Cadangan';
+          }
+          head.appendChild(badge);
+          info.appendChild(head);
+
+          const mask = document.createElement('span');
+          mask.className = 'key-mask';
+          mask.textContent = maskApiKey(k.key);
+          info.appendChild(mask);
+
+          const actions = document.createElement('div');
+          actions.className = 'key-actions';
+
+          const useBtn = document.createElement('button');
+          useBtn.type = 'button';
+          useBtn.className = 'btn';
+          useBtn.textContent = 'Gunakan';
+          useBtn.disabled = k.active;
+          if (k.active) useBtn.title = 'Sedang aktif dipakai';
+          useBtn.onclick = () => {
+            setActiveKey(k.id);
+            setStatus($('#bmVaultStatus', modalEl), `Key "${k.label}" diaktifkan.`, 'ok');
+            $('#bmVaultStatus', modalEl).hidden = false;
+          };
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn';
+          delBtn.textContent = 'Hapus';
+          delBtn.onclick = () => {
+            removeApiKey(k.id);
+            setStatus($('#bmVaultStatus', modalEl), `Key "${k.label}" dihapus dari perangkat.`);
+            $('#bmVaultStatus', modalEl).hidden = false;
+          };
+
+          actions.appendChild(useBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(info);
+          li.appendChild(actions);
+          keyListEl.appendChild(li);
+        });
+      }
+    }
+
+    const cached = prefs.models || [];
+    if (cached.length) {
+      const scriptModels = cached.filter(m => !/tts|native-audio/i.test(m.id));
+      const ttsCandidates = cached.filter(m => /tts|native-audio|audio/i.test(m.id) || /tts|audio/i.test(m.label || ''));
+      const codeModels = [
+        { id: 'manual', label: 'Pakai Antigravity Manual (Salin Prompt)' },
+        ...(scriptModels.length ? scriptModels : cached)
+      ];
+      populateSelectOptions($('#bmModelScript', modalEl), scriptModels.length ? scriptModels : DEFAULT_MODEL_LISTS.script, prefs.script);
+      populateSelectOptions($('#bmModelTts', modalEl), ttsCandidates.length ? ttsCandidates : DEFAULT_MODEL_LISTS.tts, prefs.tts);
+      populateSelectOptions($('#bmModelCode', modalEl), codeModels, prefs.code);
+    } else {
+      populateSelectOptions($('#bmModelScript', modalEl), DEFAULT_MODEL_LISTS.script, prefs.script);
+      populateSelectOptions($('#bmModelTts', modalEl), DEFAULT_MODEL_LISTS.tts, prefs.tts);
+      populateSelectOptions($('#bmModelCode', modalEl), DEFAULT_MODEL_LISTS.code, prefs.code);
+    }
+
+    /* Real token monitor from usageMetadata */
+    const stats = getTokenStats(now);
+    const hourTotEl = $('#bmTokHourTotal', modalEl);
+    const hourSubEl = $('#bmTokHourSub', modalEl);
+    const weekTotEl = $('#bmTokWeekTotal', modalEl);
+    const weekSubEl = $('#bmTokWeekSub', modalEl);
+    const byKeyEl = $('#bmTokByKey', modalEl);
+
+    if (hourTotEl) hourTotEl.textContent = `${fmtNum(stats.hour.totalTokens)} token`;
+    if (hourSubEl) hourSubEl.textContent = `${stats.hour.requests} req · Input ${fmtNum(stats.hour.promptTokens)} / Output ${fmtNum(stats.hour.outputTokens)}`;
+    if (weekTotEl) weekTotEl.textContent = `${fmtNum(stats.week.totalTokens)} token`;
+    if (weekSubEl) weekSubEl.textContent = `${stats.week.requests} req · Input ${fmtNum(stats.week.promptTokens)} / Output ${fmtNum(stats.week.outputTokens)}`;
+
+    if (byKeyEl) {
+      byKeyEl.textContent = '';
+      if (!stats.byKey.length) {
+        const li = document.createElement('li');
+        li.className = 'token-key-row';
+        li.textContent = 'Belum ada catatan token real dalam 7 hari terakhir.';
+        byKeyEl.appendChild(li);
+      } else {
+        stats.byKey.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'token-key-row';
+          const lblEl = document.createElement('strong');
+          lblEl.textContent = item.keyLabel;
+          const valEl = document.createElement('span');
+          valEl.textContent = `${item.requests} req · In ${fmtNum(item.promptTokens)} · Out ${fmtNum(item.outputTokens)} · ${fmtNum(item.totalTokens)} tok`;
+          li.appendChild(lblEl);
+          li.appendChild(valEl);
+          byKeyEl.appendChild(li);
+        });
+      }
+    }
+    const resetStatsBtn = $('#bmResetStatsBtn', modalEl);
+    if (resetStatsBtn) resetStatsBtn.disabled = stats.week.requests === 0;
+  }
+
+  function ensureSettingsModal() {
+    if (modalEl) return modalEl;
+    modalEl = document.createElement('dialog');
+    modalEl.id = 'bmSettingsDialog';
+    modalEl.className = 'settings-modal';
+    modalEl.setAttribute('aria-labelledby', 'bmSettingsTitle');
+    modalEl.innerHTML = [
+      '<div class="modal-shell">',
+      '  <div class="modal-head">',
+      '    <h2 id="bmSettingsTitle">Pengaturan Studio &amp; Gemini API</h2>',
+      `    <button id="bmCloseModalBtn" class="btn icon-btn" type="button" aria-label="Tutup pengaturan" title="Tutup">${ICON_CLOSE}</button>`,
+      '  </div>',
+      '  <div class="modal-body">',
+      '    <section class="modal-section" aria-labelledby="bmSecKeys">',
+      '      <h3 id="bmSecKeys">A. Manajemen Multi-API Key &amp; Auto-Failover 429</h3>',
+      '      <div class="field-grid">',
+      '        <div class="field-grid cols-2">',
+      '          <div class="field">',
+      '            <label for="bmKeyLabelInput">Label Kunci</label>',
+      '            <input id="bmKeyLabelInput" type="text" placeholder="Contoh: Key Utama atau Key Cadangan">',
+      '          </div>',
+      '          <div class="field">',
+      '            <label for="bmKeyValInput">Gemini API Key (lokal browser)</label>',
+      '            <input id="bmKeyValInput" type="password" autocomplete="off" spellcheck="false" placeholder="Tempel API Key dari Google AI Studio">',
+      '          </div>',
+      '        </div>',
+      '        <div class="input-row-actions">',
+      '          <button id="bmToggleKeyVisBtn" class="btn" type="button" aria-pressed="false">Tampilkan</button>',
+      '          <button id="bmAddKeyBtn" class="btn btn-primary" type="button">Tambah &amp; Aktifkan Key</button>',
+      '        </div>',
+      '        <label class="check-row" for="bmFailoverChk">',
+      '          <input id="bmFailoverChk" type="checkbox">',
+      '          <span>Pindah Otomatis ke Key Berikutnya saat Limit 429</span>',
+      '        </label>',
+      '      </div>',
+      '      <ul id="bmKeyList" class="key-list"></ul>',
+      '      <p id="bmVaultStatus" class="status-banner" role="status" aria-live="polite" hidden></p>',
+      '    </section>',
+      '    <section class="modal-section" aria-labelledby="bmSecModels">',
+      '      <h3 id="bmSecModels">B. Pilihan Model Default &amp; Muat Model</h3>',
+      '      <div class="controls-bar" style="margin-top:0">',
+      '        <button id="bmLoadModelsBtn" class="btn btn-primary" type="button">Muat Daftar Model</button>',
+      '      </div>',
+      '      <div class="field-grid" style="margin-top:12px">',
+      '        <div class="field"><label for="bmModelScript">1. Model Naskah (Langkah A)</label><select id="bmModelScript"></select></div>',
+      '        <div class="field"><label for="bmModelTts">2. Model Audio TTS (Langkah B)</label><select id="bmModelTts"></select></div>',
+      '        <div class="field"><label for="bmModelCode">3. Model Kode Animasi (Langkah C)</label><select id="bmModelCode"></select></div>',
+      '      </div>',
+      '      <p id="bmModelStatus" class="status-banner" role="status" aria-live="polite">Pilih model default yang disimpan ke localStorage perangkat.</p>',
+      '    </section>',
+      '    <section class="modal-section" aria-labelledby="bmSecTokens">',
+      '      <h3 id="bmSecTokens">C. Monitor Pemakaian Token Real (7 Hari)</h3>',
+      '      <div class="token-grid">',
+      '        <div class="token-card">',
+      '          <div class="token-card-title">Pemakaian 1 Jam Terakhir</div>',
+      '          <div id="bmTokHourTotal" class="token-card-val">0 token</div>',
+      '          <div id="bmTokHourSub" class="token-card-sub">0 req · Input 0 / Output 0</div>',
+      '        </div>',
+      '        <div class="token-card">',
+      '          <div class="token-card-title">Pemakaian 7 Hari (Mingguan)</div>',
+      '          <div id="bmTokWeekTotal" class="token-card-val">0 token</div>',
+      '          <div id="bmTokWeekSub" class="token-card-sub">0 req · Input 0 / Output 0</div>',
+      '        </div>',
+      '      </div>',
+      '      <ul id="bmTokByKey" class="token-key-list"></ul>',
+      '      <div class="controls-grid" style="margin-top:12px">',
+      '        <button id="bmResetStatsBtn" class="btn" type="button">Reset Statistik</button>',
+      '        <a class="btn" href="https://aistudio.google.com/usage" target="_blank" rel="noopener">Cek Kuota AI Studio</a>',
+      '      </div>',
+      '    </section>',
+      '  </div>',
+      '</div>'
+    ].join('\n');
+
+    document.body.appendChild(modalEl);
+
+    const closeBtn = $('#bmCloseModalBtn', modalEl);
+    const keyLabelIn = $('#bmKeyLabelInput', modalEl);
+    const keyValIn = $('#bmKeyValInput', modalEl);
+    const toggleVisBtn = $('#bmToggleKeyVisBtn', modalEl);
+    const addKeyBtn = $('#bmAddKeyBtn', modalEl);
+    const failoverChk = $('#bmFailoverChk', modalEl);
+    const vaultStatus = $('#bmVaultStatus', modalEl);
+    const loadModelsBtn = $('#bmLoadModelsBtn', modalEl);
+    const modelScriptSel = $('#bmModelScript', modalEl);
+    const modelTtsSel = $('#bmModelTts', modalEl);
+    const modelCodeSel = $('#bmModelCode', modalEl);
+    const modelStatus = $('#bmModelStatus', modalEl);
+    const resetStatsBtn = $('#bmResetStatsBtn', modalEl);
+
+    closeBtn.onclick = () => closeSettingsModal();
+    modalEl.addEventListener('click', e => {
+      if (e.target === modalEl) closeSettingsModal();
+    });
+    modalEl.addEventListener('cancel', e => {
+      e.preventDefault();
+      closeSettingsModal();
+    });
+
+    toggleVisBtn.onclick = () => {
+      const show = keyValIn.type === 'password';
+      keyValIn.type = show ? 'text' : 'password';
+      toggleVisBtn.setAttribute('aria-pressed', String(show));
+      toggleVisBtn.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+    };
+
+    addKeyBtn.onclick = () => {
+      try {
+        addApiKey(keyLabelIn.value, keyValIn.value);
+        keyLabelIn.value = '';
+        keyValIn.value = '';
+        vaultStatus.hidden = false;
+        setStatus(vaultStatus, 'API Key baru ditambahkan dan diaktifkan.', 'ok');
+      } catch (err) {
+        vaultStatus.hidden = false;
+        setStatus(vaultStatus, err.message, 'err');
+        keyValIn.focus();
+      }
+    };
+
+    failoverChk.addEventListener('change', () => {
+      setAutoFailover(failoverChk.checked);
+      vaultStatus.hidden = false;
+      setStatus(
+        vaultStatus,
+        failoverChk.checked
+          ? 'Auto-failover 429 aktif: pindah otomatis ke key cadangan saat kena limit.'
+          : 'Auto-failover 429 dimatikan.',
+        'ok'
+      );
+    });
+
+    loadModelsBtn.onclick = async () => {
+      if (modalBusy) return;
+      if (!hasUsableKey()) {
+        setStatus(modelStatus, 'Tambahkan minimal 1 Gemini API Key di Bagian A terlebih dahulu.', 'err');
+        keyValIn.focus();
+        return;
+      }
+      modalBusy = true;
+      loadModelsBtn.disabled = true;
+      setStatus(modelStatus, 'Memuat daftar model aktif dari akun Google Gemini...', 'busy');
+      try {
+        const catalog = await fetchGeminiModels();
+        saveModelPrefs({
+          models: catalog.scriptModels.concat(catalog.ttsModels.filter(t => !catalog.scriptModels.some(s => s.id === t.id))),
+          script: catalog.defaults.script,
+          tts: catalog.defaults.tts
+        });
+        setStatus(modelStatus, `Berhasil memuat ${catalog.rawCount} model Gemini. Default Naskah dan TTS diperbarui.`, 'ok');
+      } catch (err) {
+        setStatus(modelStatus, `Gagal memuat model: ${err.message}`, 'err');
+      } finally {
+        modalBusy = false;
+        loadModelsBtn.disabled = false;
+      }
+    };
+
+    [modelScriptSel, modelTtsSel, modelCodeSel].forEach(sel => {
+      sel.addEventListener('change', () => {
+        saveModelPrefs({
+          script: modelScriptSel.value,
+          tts: modelTtsSel.value,
+          code: modelCodeSel.value
+        });
+        setStatus(modelStatus, 'Pilihan model default disimpan.', 'ok');
+      });
+    });
+
+    resetStatsBtn.onclick = () => {
+      resetTokenLedger();
+    };
+
+    document.addEventListener('bm:settings-changed', () => {
+      renderSettingsModalContent();
+    });
+
+    renderSettingsModalContent();
+    return modalEl;
+  }
+
+  function openSettingsModal(triggerEl) {
+    const dlg = ensureSettingsModal();
+    lastTriggerEl = triggerEl || document.activeElement;
+    renderSettingsModalContent();
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+      dlg.open = true;
+    }
+    document.body.classList.add('modal-open');
+    const closeBtn = $('#bmCloseModalBtn', dlg);
+    if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+  }
+
+  function closeSettingsModal() {
+    if (!modalEl) return;
+    if (typeof modalEl.close === 'function' && modalEl.open) {
+      modalEl.close();
+    } else {
+      modalEl.removeAttribute('open');
+      modalEl.open = false;
+    }
+    document.body.classList.remove('modal-open');
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+      lastTriggerEl.focus();
+    }
+    lastTriggerEl = null;
+  }
+
+  /* Navigation, 2-icon header bar, and settings status indicator */
+  function syncSettingsHeaderButton() {
+    const settingsBtn = $('#settingsBtn');
+    if (!settingsBtn) return;
+    if (!settingsBtn.querySelector('svg')) {
+      settingsBtn.insertAdjacentHTML('afterbegin', ICON_GEAR);
+    }
+    const dot = $('#keyDot', settingsBtn);
+    const store = getKeyStore();
+    const active = getActiveKeyEntry(store);
+    const now = Date.now();
+
+    if (!active) {
+      if (dot) {
+        dot.hidden = true;
+        dot.removeAttribute('data-status');
+      }
+      settingsBtn.title = 'Pengaturan Studio (Belum ada API Key)';
+      settingsBtn.setAttribute('aria-label', 'Buka pengaturan studio, belum ada API Key tersimpan');
+      return;
+    }
+
+    const activeLimited = active.rateLimitedUntil > now;
+    const allLimited = store.keys.every(k => k.rateLimitedUntil > now);
+    if (activeLimited || allLimited) {
+      if (dot) {
+        dot.hidden = false;
+        dot.dataset.status = 'warn';
+      }
+      settingsBtn.title = `Pengaturan Studio (Limit 429 pada ${active.label})`;
+      settingsBtn.setAttribute('aria-label', `Buka pengaturan studio, kunci aktif ${active.label} terkena limit 429`);
+    } else {
+      if (dot) {
+        dot.hidden = false;
+        dot.dataset.status = 'ok';
+      }
+      settingsBtn.title = `Pengaturan Studio (Key aktif: ${active.label})`;
+      settingsBtn.setAttribute('aria-label', `Buka pengaturan studio, kunci aktif ${active.label}`);
+    }
+  }
+
+  function initShell(activePage) {
+    const themeBtn = $('#themeBtn');
+    const settingsBtn = $('#settingsBtn');
+    const listeners = [];
+
+    /* Run legacy single-key migration immediately on boot */
+    getKeyStore();
+
+    function applyTheme(theme) {
+      const next = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      if (themeBtn) {
+        const isDark = next === 'dark';
+        themeBtn.setAttribute('aria-pressed', String(isDark));
+        themeBtn.setAttribute('aria-label', isDark ? 'Tema gelap aktif, ketuk untuk mode terang' : 'Tema terang aktif, ketuk untuk mode gelap');
+        themeBtn.title = isDark ? 'Tema Gelap (ketuk untuk Terang)' : 'Tema Terang (ketuk untuk Gelap)';
+        themeBtn.innerHTML = isDark ? ICON_MOON : ICON_SUN;
+      }
+      safeStorageSet('local', KEYS.theme, next);
+      listeners.forEach(fn => {
+        try { fn(next); } catch (_) {}
+      });
+    }
+
+    let savedTheme = safeStorageGet('local', KEYS.theme) || '';
+    if (!savedTheme && global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches) {
+      savedTheme = 'dark';
+    }
+    applyTheme(savedTheme || 'light');
+
+    if (themeBtn) {
+      themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    }
+    if (settingsBtn) {
+      settingsBtn.onclick = () => openSettingsModal(settingsBtn);
+    }
+
+    syncSettingsHeaderButton();
+    document.addEventListener('bm:settings-changed', syncSettingsHeaderButton);
+
+    $$('.nav-link').forEach(a => {
+      if (a.dataset.page === activePage) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+
+    return {
+      onThemeChange(fn) { if (typeof fn === 'function') listeners.push(fn); }
+    };
+  }
+
+  function setFrameActive(frameEl, shouldRun, allowResume = true) {
+    if (!frameEl) return;
+    try {
+      const win = frameEl.contentWindow;
+      if (!win) return;
+      const op = win.OPENER;
+      const tk = win.gsap && win.gsap.ticker;
+      const media = win.document ? [...win.document.querySelectorAll('video,audio')] : [];
+      if (!shouldRun) {
+        if (op && op.tl && !op.tl.paused()) {
+          op.tl.pause();
+          frameEl.dataset.autoPaused = '1';
+        }
+        if (tk && tk.sleep) tk.sleep();
+        for (const m of media) {
+          if (!m.paused) {
+            m.pause();
+            m.dataset.autoPaused = '1';
+          }
+        }
+      } else if (allowResume) {
+        if (tk && tk.wake) tk.wake();
+        if (frameEl.dataset.autoPaused === '1') {
+          delete frameEl.dataset.autoPaused;
+          if (op && op.tl && op.tl.paused()) op.tl.play();
+        }
+        for (const m of media) {
+          if (m.dataset.autoPaused === '1') {
+            delete m.dataset.autoPaused;
+            m.play().catch(() => {});
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function setupStageObserver(frameEl, monitorEl, canRunFn) {
+    let inView = true;
+    const gate = () => {
+      const allow = !document.hidden && inView && canRunFn();
+      setFrameActive(frameEl, allow, allow);
+    };
+    document.addEventListener('visibilitychange', gate);
+    if (typeof IntersectionObserver === 'function' && monitorEl) {
+      const obs = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.target === monitorEl) inView = entry.isIntersecting;
+        }
+        gate();
+      }, { threshold: 0.15 });
+      obs.observe(monitorEl);
+    }
+    return { updateGate: gate };
+  }
+
+  global.BM = {
+    $,
+    $$,
+    STARTERS,
+    VOICES,
+    DEFAULT_MODELS,
+    getStarter,
+    setStatus,
+    copyText,
+    initShell,
+    openSettingsModal,
+    closeSettingsModal,
+    setFrameActive,
+    setupStageObserver,
+    getKeyStore,
+    saveKeyStore,
+    getActiveKeyEntry,
+    hasUsableKey,
+    addApiKey,
+    setActiveKey,
+    removeApiKey,
+    setAutoFailover,
+    maskApiKey,
+    getApiKey,
+    setApiKey,
+    clearApiKey,
+    getModelPrefs,
+    saveModelPrefs,
+    getTokenLedger,
+    recordTokenUsage,
+    getTokenStats,
+    resetTokenLedger,
+    getProjectState,
+    saveProjectState,
+    putPayload,
+    getPayload,
+    deletePayload,
+    pcmBase64ToWav,
+    blobToDataUrl,
+    dataUrlToArrayBuffer,
+    dataUrlToBlob,
+    decodeWavBuffer,
+    decodeAudioArrayBuffer,
+    analyzeAudioBuffer,
+    drawWaveform,
+    fetchGeminiModels,
+    generateScript,
+    generateTtsWav,
+    buildPrompt,
+    extractHtmlCode,
+    injectVoDataUrl,
+    generateVideoHtml
+  };
+})(window);

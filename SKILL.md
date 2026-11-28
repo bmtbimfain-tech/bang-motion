@@ -146,9 +146,11 @@ yang utama.
 Starter dinamai menurut kategorinya: `starter-opener.html` untuk opener, promo,
 bumper, intro, dan kinetic typography; `starter-explainer-*.html` untuk explainer,
 dengan akhiran mode/gaya (`-kartun`, `-jurnalisme`, `-katalog`, `-sketsa` = kolase;
-tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung). Kartun panggung adalah
-mode explainer (gaya 6), bukan kategori sendiri: tujuannya tetap menjelaskan dengan
-VO, yang berbeda hanya cara produksinya.
+tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung); dan
+`starter-canvas-shorts.html` (Paket C) untuk video vertikal/landscape multi-scene
+berbasis HTML5 Canvas 2D `(ctx, s)`. Kartun panggung adalah mode explainer (gaya 6),
+bukan kategori sendiri: tujuannya tetap menjelaskan dengan VO, yang berbeda hanya
+cara produksinya.
 
 | Jenis | Durasi lazim | Ciri | Resep |
 |---|---|---|---|
@@ -158,6 +160,7 @@ VO, yang berbeda hanya cara produksinya.
 | Kinetic typography / lirik | 15–60 dtk | teks adalah subjek; split per kata/huruf; ritme mengikuti audio | `techniques.md` (split + blur berarah, pan 3D per kata) |
 | Title / lower third / bumper segmen | 2–6 dtk | elemen kecil di atas footage, masuk-keluar bersih, latar transparan | `techniques.md` |
 | Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, lima gaya | `references/explainer.md` + starter per gaya |
+| Shorts / klip geometri Canvas 2D | 5–30 dtk | grafis kanvas 2D cepat, audio synth prosedural tanpa aset eksternal, subtitle kata-per-kata, default 9:16 | `assets/starter-canvas-shorts.html` (Paket C di bawah) |
 
 ## Explainer dan karakter: baca sebelum menentukan shot
 
@@ -169,6 +172,33 @@ transform manual, nol caption, palet flat cerah. Bedakan kalimat, beat visual,
 framing, dan pergantian panggung. Untuk membangunnya langsung di After Effects, baca
 `references/ae-bridge-higgsfield.md`. Pedoman khusus explainer ini memperjelas
 aturan opener di bawah; contoh font, jumlah scene, dan efek bukan resep universal.
+
+## Paket C: HTML5 Canvas 2D Multi-Scene (starter-canvas-shorts.html)
+
+Untuk video **Shorts/Reels/TikTok** bergaya grafis prosedural, diagram hidup, atau
+geometri kertas di **HTML5 Canvas 2D** yang ringan di perangkat mobile, mulai dari
+`assets/starter-canvas-shorts.html` (standalone `file://`, default `ASPECT = '9:16'`
+1080x1920 dan mendukung `'16:9'` 1920x1080 atau `?ratio=`). Semua animasi tetap
+didorong oleh GSAP master timeline `tl` dan kontrak penuh `window.OPENER`.
+
+Susun daftar adegan di array `SCENES = [{ id, dur, draw(ctx, s) }]`. Setiap frame,
+runner menghitung waktu adegan aktif dan menyuntikkan `(ctx, s)` ke `draw(ctx, s)`:
+
+- **Waktu & ruang panggung:** `s.t` (waktu lokal adegan dalam detik), `s.dur`
+  (durasi adegan), `s.p` (progres `0..1`), `s.gt` / `s.gdur` (waktu global),
+  serta dimensi (`s.w`, `s.h`, `s.cx`, `s.cy`, `s.portrait`).
+- **PRNG deterministik `s.rand(seed)`:** mengembalikan angka `[0, 1)` yang
+  selalu sama di setiap seek/frame export. Dilarang memakai `Math.random()`.
+- **Efek suara prosedural `s.sfx(type, at, vol, pitch)`:** memicu synthesizer Web
+  Audio bawaan secara otomatis hanya saat timeline berjalan maju (aman saat scrub
+  & render). Tujuh tipe suara yang tersedia: `'tick'`, `'pop'`, `'thud'`,
+  `'paper'`, `'click'`, `'ding'`, dan `'swish'`.
+- **Subtitle otomatis `s.caption(words, opts)`:** menggambar teks kata-per-kata di
+  zona aman panggung. Tiap entri berbentuk `{ text: 'kata', at: 0.35, key: true }`
+  (`key: true` menyorot kata kunci dengan blok aksen kontras tinggi).
+- **Ekspor video langsung:** tombol **Export Video** di panel `?debug=1` langsung
+  menangkap `<canvas id="cv">` via `WebCodecs` / `MediaRecorder` pada resolusi
+  penuh tanpa overhead tangkapan DOM.
 
 ## Hukum #1 — Ini video, bukan slide
 
@@ -579,6 +609,7 @@ dan buat layer dari belakang ke depan. Build 10 panggung ≈ 1 jam, 0 kredit.
 | `assets/starter-explainer-jurnalisme.html` | EXPLAINER jurnalisme visual: hitam + grain, foto asli + tag sumber, Barlow Condensed + Plex Mono, highlighter kuning/merah, anotasi putus |
 | `assets/starter-explainer-katalog.html` | EXPLAINER katalog putih: grid samar, cutout foto, Archivo Black + Caveat + Inter, highlighter kuning |
 | `assets/starter-explainer-sketsa.html` | EXPLAINER sketsa vintage: kertas sepia (tekstur CSS), cutout ukiran multiply, Playfair + Garamond + Cinzel, karat & emas |
+| `assets/starter-canvas-shorts.html` | PAKET C (Canvas 2D Shorts): multi-scene deterministik `(ctx, s)`, dual-rasio `9:16` & `16:9`, PRNG `s.rand`, Web Audio `s.sfx` (7 efek), `s.caption` kata-per-kata, ekspor kanvas langsung |
 | `scripts/serve.py` | dev server no-cache (opsional, butuh Python; hanya bila memakai module lokal) |
 | `scripts/snap.mjs` | VERIFIKASI: potret detik kunci → lembar kontak (opsional, butuh Node + puppeteer) |
 | `scripts/vo-pauses.html` | deteksi jeda VO di browser (pengganti ffmpeg silencedetect, tanpa instal) |

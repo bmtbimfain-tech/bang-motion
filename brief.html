@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bang Motion Studio: Brief AI &amp; Pipeline Gemini</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Langsung ke area kerja</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="30" height="30" fetchpriority="high">
+      <h1>Bang Motion Studio</h1>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeBtn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Ganti ke mode gelap" title="Mode Terang"></button>
+      <button id="settingsBtn" class="btn icon-btn" type="button" aria-label="Buka pengaturan API Key, model, dan pemakaian token" title="Pengaturan Studio">
+        <span id="keyDot" class="status-dot" hidden aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="panel-head">
+    <div>
+      <h2>Brief AI &amp; Pipeline Gemini</h2>
+      <p>Tentukan spesifikasi proyek di atas, jalankan pipeline Naskah, TTS WAV + deteksi jeda otomatis, atau susun prompt siap pakai untuk Antigravity.</p>
+    </div>
+  </div>
+
+  <div class="model-strip" role="region" aria-label="Ringkasan kunci API dan model aktif">
+    <p id="briefModelSummary" class="model-strip-text">Memuat konfigurasi API Key dan model aktif...</p>
+    <button id="openSettingsInlineBtn" class="btn" type="button">Atur di Pengaturan</button>
+  </div>
+
+  <div class="two-col">
+    <!-- Kolom kiri: Spesifikasi Proyek langsung di atas -->
+    <div class="col-stack">
+      <section class="surface-box" aria-labelledby="secSpecHead">
+        <h3 id="secSpecHead">Spesifikasi Proyek Video</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label for="bfTopic">Topik / Nama Produk (wajib diisi)</label>
+            <input id="bfTopic" type="text" placeholder="Contoh: Kopi Susu Gula Aren Nusantara, atau Sejarah Candi Borobudur">
+          </div>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="bfStyle">Gaya &amp; Starter (8 Pilihan)</label>
+              <select id="bfStyle"></select>
+            </div>
+            <div class="field">
+              <label for="bfRatio">Rasio Layar</label>
+              <select id="bfRatio">
+                <option value="16:9">16:9 Landscape (1920x1080)</option>
+                <option value="9:16">9:16 Portrait Shorts/Reels/TikTok (1080x1920)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="bfDur">Target Durasi (detik)</label>
+              <input id="bfDur" type="number" min="3" max="180" value="30">
+            </div>
+            <div class="field">
+              <label for="bfMood">Mood &amp; Warna Brand (opsional)</label>
+              <input id="bfMood" type="text" placeholder="Contoh: kertas hangat, aksen merah bata #C4321E">
+            </div>
+          </div>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="bfAudio">Sumber Timing Suara</label>
+              <select id="bfAudio">
+                <option value="use-vo">Gunakan Audio TTS / Data SEG-PARA-DUR</option>
+                <option value="new-vo">Minta AI membuat naskah baru di prompt</option>
+                <option value="none">Tanpa suara (visual murni)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bfMode">Alur Prompt Manual</label>
+              <select id="bfMode">
+                <option value="build-now">Langsung bangun berkas HTML mandiri</option>
+                <option value="brief-first">Minta Style Brief + Rundown lebih dulu</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bfPoints">Poin Utama / Alur Cerita / Fakta</label>
+            <textarea id="bfPoints" placeholder="Tulis 3 sampai 5 fakta utama, keunggulan produk, atau alur adegan yang ingin ditonjolkan."></textarea>
+          </div>
+        </div>
+        <div class="controls-bar">
+          <button id="bfResetBtn" class="btn" type="button">Reset Spesifikasi</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Kolom kanan: Pipeline 1-Klik, Audio TTS, & Prompt Manual -->
+    <div class="col-stack">
+      <section class="surface-box" aria-labelledby="secPipeHead">
+        <h3 id="secPipeHead">Pipeline Otomatis (Naskah, TTS WAV, Kode Video)</h3>
+        <div class="controls-bar" style="margin-top:0">
+          <button id="runPipelineBtn" class="btn btn-primary" type="button">Jalankan Pipeline 1-Klik</button>
+        </div>
+        <p id="pipelineStatus" class="status-banner" role="status" aria-live="polite">Isi Topik, lalu jalankan seluruh pipeline 1-klik atau eksekusi tiap tahap satu per satu.</p>
+
+        <div class="step-box">
+          <div class="step-head">
+            <h4>Naskah Voice Over</h4>
+            <span class="step-tag">Langkah A</span>
+          </div>
+          <div class="field">
+            <label for="bfScript">Teks narasi VO (bisa disunting sebelum diubah ke suara)</label>
+            <textarea id="bfScript" placeholder="Naskah hasil Gemini akan muncul di sini, atau ketik naskah Anda sendiri..."></textarea>
+          </div>
+          <div class="controls-bar">
+            <button id="genScriptBtn" class="btn" type="button">Buat Naskah via API</button>
+          </div>
+        </div>
+
+        <div class="step-box">
+          <div class="step-head">
+            <h4>Audio TTS Gemini &amp; Auto-Sync Jeda</h4>
+            <span class="step-tag">Langkah B</span>
+          </div>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="bfVoice">Suara Bawaan Gemini</label>
+              <select id="bfVoice"></select>
+            </div>
+            <div class="field">
+              <span class="field-label">Proses Suara &amp; RMS</span>
+              <button id="genTtsBtn" class="btn btn-secondary" type="button">Generate Audio TTS</button>
+            </div>
+          </div>
+
+          <div class="audio-player-wrap">
+            <audio id="bfAudioPlayer" controls preload="metadata" aria-label="Pratinjau audio hasil Gemini TTS"></audio>
+            <p id="bfAudioLabel" class="audio-caption">Belum ada audio TTS dibuat atau dimuat.</p>
+          </div>
+
+          <div class="metrics-row" id="bfVoMetrics">
+            <span>Durasi: <strong>0.00 dtk</strong></span>
+            <span>SEG: <strong>0 potongan</strong></span>
+            <span>PARA: <strong>0 adegan</strong></span>
+          </div>
+
+          <div class="controls-grid">
+            <button id="bfDownloadWavBtn" class="btn" type="button" disabled>Unduh .wav</button>
+            <a class="btn" href="vo.html">Buka Halaman Audio VO</a>
+          </div>
+        </div>
+
+        <div class="step-box">
+          <div class="step-head">
+            <h4>Bangun Video HTML Tersinkronisasi</h4>
+            <span class="step-tag">Langkah C</span>
+          </div>
+          <div class="controls-bar" style="margin-top:0">
+            <button id="genVideoBtn" class="btn btn-primary" type="button" disabled>Generate Video Otomatis (via API)</button>
+          </div>
+          <p id="codeModeNote" class="helper-note">Model Kode Animasi disetel ke Pakai Antigravity Manual. Gunakan Salin Prompt di bawah, atau ubah lewat tombol Atur di Pengaturan.</p>
+        </div>
+      </section>
+
+      <section class="surface-box" aria-labelledby="secPromptHead">
+        <h3 id="secPromptHead">Prompt Lengkap untuk Antigravity</h3>
+        <div class="controls-grid" style="margin-top:0">
+          <button id="bfBuildPromptBtn" class="btn" type="button">Susun / Perbarui Prompt</button>
+          <button id="bfCopyPromptBtn" class="btn btn-primary" type="button" disabled>Salin Prompt untuk Antigravity</button>
+        </div>
+        <pre id="bfOutput" class="code-out">Isi Topik / Nama Produk untuk menyusun prompt lengkap berisi gaya starter, naskah VO, dan array SEG/PARA/DUR.</pre>
+      </section>
+    </div>
+  </div>
+</main>
+
+<nav class="bottom-nav" aria-label="Navigasi utama">
+  <div class="nav-grid">
+    <a class="nav-link" href="index.html" data-page="studio">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Studio</span>
+    </a>
+    <a class="nav-link" href="vo.html" data-page="vo">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Audio VO</span>
+    </a>
+    <a class="nav-link" href="brief.html" data-page="brief" aria-current="page">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Brief AI</span>
+    </a>
+    <a class="nav-link" href="sandbox.html" data-page="sandbox">
+      <i class="diamond" aria-hidden="true"></i>
+      <span>Sandbox</span>
+    </a>
+  </div>
+</nav>
+
+<script src="studio.js"></script>
+<script>
+(function () {
+  'use strict';
+  BM.initShell('brief');
+  const $ = BM.$;
+
+  const briefModelSummary = $('#briefModelSummary');
+  const openSettingsInlineBtn = $('#openSettingsInlineBtn');
+
+  const bfTopicEl = $('#bfTopic');
+  const bfStyleEl = $('#bfStyle');
+  const bfRatioEl = $('#bfRatio');
+  const bfDurEl = $('#bfDur');
+  const bfMoodEl = $('#bfMood');
+  const bfAudioEl = $('#bfAudio');
+  const bfModeEl = $('#bfMode');
+  const bfPointsEl = $('#bfPoints');
+  const bfResetBtn = $('#bfResetBtn');
+
+  const runPipelineBtn = $('#runPipelineBtn');
+  const pipelineStatusEl = $('#pipelineStatus');
+  const bfScriptEl = $('#bfScript');
+  const genScriptBtn = $('#genScriptBtn');
+  const bfVoiceEl = $('#bfVoice');
+  const genTtsBtn = $('#genTtsBtn');
+  const bfAudioPlayer = $('#bfAudioPlayer');
+  const bfAudioLabel = $('#bfAudioLabel');
+  const bfVoMetrics = $('#bfVoMetrics');
+  const bfDownloadWavBtn = $('#bfDownloadWavBtn');
+  const genVideoBtn = $('#genVideoBtn');
+  const codeModeNote = $('#codeModeNote');
+  const bfBuildPromptBtn = $('#bfBuildPromptBtn');
+  const bfCopyPromptBtn = $('#bfCopyPromptBtn');
+  const bfOutputEl = $('#bfOutput');
+
+  let activeAudioPayload = null;
+  let audioObjectUrl = '';
+  let busy = false;
+
+  BM.STARTERS.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = `${s.num} ${s.name} (${s.file})`;
+    bfStyleEl.appendChild(opt);
+  });
+
+  BM.VOICES.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.id;
+    opt.textContent = v.label;
+    bfVoiceEl.appendChild(opt);
+  });
+
+  function refreshConfigSummary() {
+    const prefs = BM.getModelPrefs();
+    const store = BM.getKeyStore();
+    const active = BM.getActiveKeyEntry(store);
+    const now = Date.now();
+    const isManual = !prefs.code || prefs.code === 'manual';
+
+    let keyText = 'Key: Belum diatur';
+    if (active) {
+      const limitTag = active.rateLimitedUntil > now ? ' (Limit 429)' : '';
+      keyText = `Key: ${active.label} (${store.keys.length} tersimpan${store.autoFailover ? ', failover aktif' : ''})${limitTag}`;
+    }
+
+    briefModelSummary.textContent = '';
+    const strongKey = document.createElement('strong');
+    strongKey.textContent = keyText;
+    briefModelSummary.appendChild(strongKey);
+    briefModelSummary.appendChild(document.createTextNode(` · Naskah: ${prefs.script} · TTS: ${prefs.tts} · Kode: ${isManual ? 'Manual Antigravity' : prefs.code}`));
+
+    genVideoBtn.disabled = busy || isManual;
+    codeModeNote.textContent = isManual
+      ? 'Model Kode Animasi disetel ke Pakai Antigravity Manual. Gunakan Salin Prompt di bawah, atau ubah lewat tombol Atur di Pengaturan.'
+      : `Mode API aktif menggunakan ${prefs.code}. Hasil HTML akan otomatis disuntik WAV audio (jika ada) dan dibuka di Sandbox.`;
+  }
+
+  function readSpecFromForm() {
+    return {
+      starterId: bfStyleEl.value,
+      ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
+      dur: Math.max(3, Math.min(180, Number(bfDurEl.value) || 30)),
+      topic: bfTopicEl.value.trim(),
+      mood: bfMoodEl.value.trim(),
+      points: bfPointsEl.value.trim(),
+      audioMode: bfAudioEl.value,
+      execMode: bfModeEl.value,
+      scriptText: bfScriptEl.value,
+      voiceName: bfVoiceEl.value
+    };
+  }
+
+  function persistForm() {
+    return BM.saveProjectState(readSpecFromForm());
+  }
+
+  function updateVoMetricsUI(meta) {
+    if (!meta) {
+      bfVoMetrics.innerHTML = '<span>Durasi: <strong>0.00 dtk</strong></span><span>SEG: <strong>0 potongan</strong></span><span>PARA: <strong>0 adegan</strong></span>';
+      return;
+    }
+    bfVoMetrics.innerHTML =
+      `<span>Durasi: <strong>${Number(meta.dur).toFixed(2)} dtk</strong></span>` +
+      `<span>SEG: <strong>${meta.seg.length} potongan</strong></span>` +
+      `<span>PARA: <strong>${meta.paras.length} adegan</strong></span>`;
+  }
+
+  function attachAudioPreview(payload) {
+    activeAudioPayload = payload;
+    if (audioObjectUrl) {
+      URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = '';
+    }
+    if (!payload || !payload.dataUrl) {
+      bfAudioPlayer.removeAttribute('src');
+      bfAudioPlayer.load();
+      bfAudioLabel.textContent = 'Belum ada audio TTS dibuat atau dimuat.';
+      bfDownloadWavBtn.disabled = true;
+      return;
+    }
+    const blob = BM.dataUrlToBlob(payload.dataUrl, payload.mimeType || 'audio/wav');
+    audioObjectUrl = URL.createObjectURL(blob);
+    bfAudioPlayer.src = audioObjectUrl;
+    bfAudioLabel.textContent = `Audio siap diputar (${payload.fileName || 'vo-tts.wav'})`;
+    bfDownloadWavBtn.disabled = false;
+  }
+
+  function buildAndShowPrompt(focusOnError = false) {
+    const spec = persistForm();
+    if (!spec.topic) {
+      if (focusOnError) {
+        BM.setStatus(pipelineStatusEl, 'Kolom Topik / Nama Produk wajib diisi sebelum menyusun prompt atau memanggil API.', 'err');
+        bfTopicEl.focus();
+      }
+      bfCopyPromptBtn.disabled = true;
+      return '';
+    }
+    const starter = BM.getStarter(spec.starterId);
+    const prompt = BM.buildPrompt({
+      spec,
+      starter,
+      scriptText: bfScriptEl.value,
+      voMeta: BM.getProjectState().voMeta
+    });
+    bfOutputEl.textContent = prompt;
+    bfCopyPromptBtn.disabled = false;
+    return prompt;
+  }
+
+  function setBusyState(flag) {
+    busy = flag;
+    [runPipelineBtn, genScriptBtn, genTtsBtn].forEach(el => { el.disabled = flag; });
+    refreshConfigSummary();
+  }
+
+  function requireApiKeyOrOpenModal() {
+    if (BM.hasUsableKey()) return true;
+    BM.setStatus(pipelineStatusEl, 'Belum ada Gemini API Key tersimpan. Tambahkan key pada Pengaturan Studio.', 'err');
+    BM.openSettingsModal(openSettingsInlineBtn);
+    return false;
+  }
+
+  /* Hydrate saved project state */
+  const initProj = BM.getProjectState();
+  bfStyleEl.value = initProj.starterId || 'kartun';
+  bfRatioEl.value = initProj.ratio === '9:16' ? '9:16' : '16:9';
+  bfDurEl.value = String(initProj.dur || 30);
+  bfTopicEl.value = initProj.topic || '';
+  bfMoodEl.value = initProj.mood || '';
+  bfPointsEl.value = initProj.points || '';
+  bfAudioEl.value = initProj.audioMode || 'use-vo';
+  bfModeEl.value = initProj.execMode || 'build-now';
+  bfScriptEl.value = initProj.scriptText || '';
+  bfVoiceEl.value = initProj.voiceName || 'Kore';
+  updateVoMetricsUI(initProj.voMeta);
+  refreshConfigSummary();
+  if (initProj.topic) buildAndShowPrompt(false);
+
+  BM.getPayload('vo_audio').then(payload => {
+    if (payload && payload.dataUrl) attachAudioPreview(payload);
+  });
+
+  openSettingsInlineBtn.onclick = () => BM.openSettingsModal(openSettingsInlineBtn);
+  document.addEventListener('bm:settings-changed', refreshConfigSummary);
+
+  function maybeAutoPortrait() {
+    const txt = (bfTopicEl.value + ' ' + bfPointsEl.value).toLowerCase();
+    if (/\b(shorts|reels|tiktok|story|vertikal|portrait|9:16)\b/.test(txt) && bfRatioEl.value !== '9:16') {
+      bfRatioEl.value = '9:16';
+      BM.setStatus(pipelineStatusEl, 'Kata kunci video vertikal terdeteksi. Rasio otomatis disesuaikan ke 9:16 (1080x1920).', 'ok');
+    }
+    persistForm();
+  }
+
+  bfTopicEl.addEventListener('input', maybeAutoPortrait);
+  bfPointsEl.addEventListener('input', maybeAutoPortrait);
+  bfStyleEl.addEventListener('change', () => {
+    if (bfStyleEl.value === 'canvas' && bfRatioEl.value !== '9:16') {
+      bfRatioEl.value = '9:16';
+      BM.setStatus(pipelineStatusEl, 'Starter Canvas Shorts memakai default rasio vertikal 9:16 (1080x1920).', 'ok');
+    }
+    persistForm();
+    if (bfTopicEl.value.trim()) buildAndShowPrompt(false);
+  });
+  [bfRatioEl, bfDurEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
+    el.addEventListener('change', persistForm);
+    el.addEventListener('input', persistForm);
+  });
+
+  bfResetBtn.onclick = () => {
+    bfTopicEl.value = '';
+    bfMoodEl.value = '';
+    bfPointsEl.value = '';
+    bfDurEl.value = '30';
+    bfRatioEl.value = '16:9';
+    bfAudioEl.value = 'use-vo';
+    bfModeEl.value = 'build-now';
+    bfScriptEl.value = '';
+    bfOutputEl.textContent = 'Isi Topik / Nama Produk untuk menyusun prompt lengkap berisi gaya starter, naskah VO, dan array SEG/PARA/DUR.';
+    bfCopyPromptBtn.disabled = true;
+    BM.saveProjectState({ topic: '', mood: '', points: '', dur: 30, ratio: '16:9', scriptText: '' });
+    BM.setStatus(pipelineStatusEl, 'Spesifikasi dikembalikan ke awal.');
+  };
+
+  async function runStepScript() {
+    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
+    const spec = persistForm();
+    if (!spec.topic) throw new Error('Topik / Nama Produk wajib diisi lebih dulu.');
+    const prefs = BM.getModelPrefs();
+    BM.setStatus(pipelineStatusEl, `Langkah A: menyusun naskah VO via ${prefs.script}...`, 'busy');
+    const starter = BM.getStarter(spec.starterId);
+    const scriptText = await BM.generateScript({ model: prefs.script, spec, starter });
+    bfScriptEl.value = scriptText;
+    BM.saveProjectState({ scriptText });
+    buildAndShowPrompt(false);
+    return scriptText;
+  }
+
+  async function runStepTts() {
+    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
+    const scriptText = bfScriptEl.value.trim();
+    if (!scriptText) throw new Error('Naskah VO di Langkah A masih kosong.');
+    const prefs = BM.getModelPrefs();
+    BM.setStatus(pipelineStatusEl, `Langkah B: membuat suara (${bfVoiceEl.value}) via ${prefs.tts}...`, 'busy');
+
+    const tts = await BM.generateTtsWav({
+      model: prefs.tts,
+      scriptText,
+      voiceName: bfVoiceEl.value
+    });
+
+    const slug = (bfTopicEl.value.trim() || 'vo-tts').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'vo-tts';
+    const fileName = `${slug}-${bfVoiceEl.value.toLowerCase()}.wav`;
+    const payload = {
+      dataUrl: tts.dataUrl,
+      mimeType: 'audio/wav',
+      fileName,
+      sampleRate: tts.sampleRate,
+      source: 'tts'
+    };
+
+    attachAudioPreview(payload);
+    await BM.putPayload('vo_audio', payload);
+
+    BM.setStatus(pipelineStatusEl, 'Langkah B: menganalisis jeda napas Web Audio RMS (SEG/PARA/DUR)...', 'busy');
+    const curState = BM.getProjectState();
+    const audioBuf = await BM.decodeAudioArrayBuffer(tts.buffer);
+    const voMeta = BM.analyzeAudioBuffer(audioBuf, {
+      th: curState.voTh,
+      minSil: curState.voMin,
+      par: curState.voPar
+    });
+
+    updateVoMetricsUI(voMeta);
+    bfDurEl.value = String(Math.max(3, Math.round(voMeta.dur)));
+    bfAudioEl.value = 'use-vo';
+    BM.saveProjectState({ voMeta, dur: Math.max(3, Math.round(voMeta.dur)), audioMode: 'use-vo', scriptText });
+    buildAndShowPrompt(false);
+    return { payload, voMeta };
+  }
+
+  async function runStepVideo() {
+    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
+    const spec = persistForm();
+    const prefs = BM.getModelPrefs();
+    if (!spec.topic) throw new Error('Topik / Nama Produk wajib diisi.');
+    if (!prefs.code || prefs.code === 'manual') throw new Error('Pilih model Gemini pada pengaturan Model Kode Animasi.');
+
+    BM.setStatus(pipelineStatusEl, `Langkah C: merakit kode video HTML via ${prefs.code}...`, 'busy');
+    const curState = BM.getProjectState();
+    const starter = BM.getStarter(spec.starterId);
+    const wavDataUrl = activeAudioPayload && activeAudioPayload.dataUrl ? activeAudioPayload.dataUrl : '';
+
+    const html = await BM.generateVideoHtml({
+      model: prefs.code,
+      spec,
+      starter,
+      scriptText: bfScriptEl.value.trim(),
+      voMeta: curState.voMeta,
+      wavDataUrl
+    });
+
+    const slug = (spec.topic || starter.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'motion-video';
+    await BM.putPayload('sandbox_html', {
+      html,
+      fileName: `${slug}.html`,
+      ratio: spec.ratio,
+      debug: true
+    });
+    BM.setStatus(pipelineStatusEl, 'Video HTML selesai dirakit dan disinkronkan dengan audio VO. Membuka Sandbox...', 'ok');
+    location.href = 'sandbox.html?autorun=1';
+  }
+
+  genScriptBtn.onclick = async () => {
+    setBusyState(true);
+    try {
+      await runStepScript();
+      BM.setStatus(pipelineStatusEl, 'Langkah A selesai: naskah VO siap disunting atau langsung diubah ke audio TTS.', 'ok');
+    } catch (err) {
+      BM.setStatus(pipelineStatusEl, `Gagal Langkah A: ${err.message}`, 'err');
+    } finally {
+      setBusyState(false);
+    }
+  };
+
+  genTtsBtn.onclick = async () => {
+    setBusyState(true);
+    try {
+      const { voMeta } = await runStepTts();
+      BM.setStatus(pipelineStatusEl, `Langkah B selesai: audio WAV (${voMeta.dur.toFixed(2)} dtk, ${voMeta.seg.length} segmen, ${voMeta.paras.length} adegan) siap diputar.`, 'ok');
+    } catch (err) {
+      BM.setStatus(pipelineStatusEl, `Gagal Langkah B: ${err.message}`, 'err');
+    } finally {
+      setBusyState(false);
+    }
+  };
+
+  genVideoBtn.onclick = async () => {
+    setBusyState(true);
+    try {
+      await runStepVideo();
+    } catch (err) {
+      BM.setStatus(pipelineStatusEl, `Gagal Langkah C: ${err.message}`, 'err');
+    } finally {
+      setBusyState(false);
+    }
+  };
+
+  runPipelineBtn.onclick = async () => {
+    setBusyState(true);
+    try {
+      await runStepScript();
+      const { voMeta } = await runStepTts();
+      const prefs = BM.getModelPrefs();
+      if (prefs.code && prefs.code !== 'manual') {
+        await runStepVideo();
+      } else {
+        buildAndShowPrompt(true);
+        BM.setStatus(pipelineStatusEl, `Pipeline A+B selesai (${voMeta.dur.toFixed(2)} dtk). Salin Prompt untuk Antigravity di bawah agar kode animasi dibangun manual.`, 'ok');
+      }
+    } catch (err) {
+      BM.setStatus(pipelineStatusEl, `Pipeline berhenti: ${err.message}`, 'err');
+    } finally {
+      setBusyState(false);
+    }
+  };
+
+  bfDownloadWavBtn.onclick = () => {
+    if (!activeAudioPayload || !activeAudioPayload.dataUrl) return;
+    const blob = BM.dataUrlToBlob(activeAudioPayload.dataUrl, 'audio/wav');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = activeAudioPayload.fileName || 'vo-tts.wav';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    BM.setStatus(pipelineStatusEl, `Berkas "${a.download}" berhasil diunduh.`, 'ok');
+  };
+
+  bfBuildPromptBtn.onclick = () => {
+    const out = buildAndShowPrompt(true);
+    if (out) BM.setStatus(pipelineStatusEl, 'Prompt lengkap diperbarui dengan naskah VO dan timing SEG/PARA/DUR terbaru.', 'ok');
+  };
+
+  bfCopyPromptBtn.onclick = () => {
+    if (!bfCopyPromptBtn.disabled) {
+      BM.copyText(bfOutputEl.textContent, pipelineStatusEl, 'Prompt lengkap siap tempel berhasil disalin ke clipboard.');
+    }
+  };
+})();
+</script>
+</body>
+</html>
