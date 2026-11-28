@@ -24,36 +24,62 @@ presentasi — patuhi sebelum menulis kode.
 Deliverable (`index.html`) hanya butuh browser modern + internet untuk CDN
 (GSAP, font). Python dan Node **opsional**, dipakai hanya untuk alat kerja:
 `scripts/serve.py` (server no-cache, cuma perlu bila memakai module lokal),
-puppeteer (snapshot/verifikasi otomatis, `scripts/export-frames.mjs` → MP4).
-Kalau user tidak punya keduanya: (1) tetap bangun satu-berkas, buka lewat
-klik dua kali; (2) verifikasi visual lewat `?debug=1` (panel scrub) dan
-screenshot manual per detik kunci; (3) MP4 lewat rekam layar (OBS / rekam
-tab browser) — jelaskan bahwa hasil rekam layar bisa drop frame, dan render
-frame-by-frame butuh Node. Jangan pernah membuat deliverable yang butuh
+puppeteer (snapshot/verifikasi otomatis, `scripts/export-frames.mjs` -> MP4).
+Kalau user tidak punya keduanya (misalnya langsung dari browser HP):
+(1) tetap bangun satu-berkas, buka lewat klik dua kali;
+(2) verifikasi visual lewat `?debug=1` (panel scrub) dan screenshot manual per detik kunci;
+(3) untuk export video langsung tanpa Node/Puppeteer, buka `?debug=1` lalu tekan
+**Export Video** (merekam deterministik per frame memakai `WebCodecs` + `mp4-muxer`
+atau cadangan `MediaRecorder` pada resolusi penuh `1920x1080` / `1080x1920`,
+bebas drop frame walau FPS layar HP turun). Jangan pernah membuat deliverable yang butuh
 `npm install` untuk DITONTON.
 
 **ffmpeg juga opsional.** Cek dulu (`ffmpeg -version`); bila tidak ada:
 
 | Kebutuhan | Dengan ffmpeg | Tanpa ffmpeg |
 |---|---|---|
-| Sinkron VO (batas kalimat/paragraf) | `silencedetect` | `scripts/vo-pauses.html` — buka di browser, pilih audio, salin `SEG`/`PARA`; hasilnya sama persis (Web Audio, tanpa instal) |
+| Sinkron VO (batas kalimat/paragraf) | `silencedetect` | `scripts/vo-pauses.html` (buka di browser, pilih audio, salin `SEG`/`PARA`; hasilnya sama persis berbasis Web Audio, tanpa instal) |
 | Durasi/format audio | `ffprobe` | angka `DUR` dari vo-pauses.html; browser memutar wav/mp3/m4a/ogg langsung |
-| Export MP4 | gabung PNG dari export-frames.mjs | tidak ada MP4 — tawarkan instal satu perintah (`winget install Gyan.FFmpeg` / `brew install ffmpeg`) atau rekam layar |
+| Export MP4 | gabung PNG dari export-frames.mjs | buka `?debug=1` dan tekan tombol **Export Video** langsung di browser/HP (WebCodecs MP4 / MediaRecorder, tanpa instal) |
 | Mempelajari video referensi (ekstrak frame) | `fps=` + `tile=` | minta user mengirim screenshot di detik kunci, atau buka videonya di browser dan potret pada detik tertentu |
 
-Tanpa ffmpeg alur explainer tetap lengkap sampai sinkron VO; hanya MP4 yang
-butuh instalasi.
+Tanpa ffmpeg alur explainer tetap lengkap sampai sinkron VO maupun export video client-side; CLI Node + ffmpeg hanya diperlukan bila ingin render batch headless 60 fps di desktop.
 
 ## Player — tidak ada, autoplay, loop
 
 Default deliverable: **tanpa panel/player apa pun di layar**, langsung
 memutar saat dibuka, dan mengulang dari awal saat selesai (`onComplete →
 play(0)`; bila ada suara, audio ikut diulang). Kontrol tersembunyi: R ulang,
-Space jeda. Panel scrub/jam hanya muncul dengan `?debug=1` (alat review),
+Space jeda. Panel kontrol hanya muncul dengan `?debug=1` (alat review dan
+export di luar `#stage` agar tombol Play/Pause, Reset, Export Video, dan slider
+timeline tetap besar, responsif, dan nyaman digeser jari di layar HP),
 dan `?clean=1` menahan autoplay untuk export. Ada suara? Coba `play()`
 langsung; bila diblokir browser, tahan di frame 0 dan mulai pada klik
-pertama — tanpa teks "ketuk untuk mulai". Ini sudah tertanam di kedua
+pertama — tanpa teks "ketuk untuk mulai". Ini sudah tertanam di semua
 starter.
+
+## Panggung & Rasio Aspek: 16:9 vs 9:16 (Shorts / Reels / TikTok)
+
+Semua starter di `assets/` mendukung dua rasio panggung melalui satu
+konstanta `ASPECT` (`'16:9'` untuk `1920x1080` atau `'9:16'` untuk `1080x1920`)
+serta override URL `?ratio=9:16` / `?ratio=16:9` untuk pratinjau instan:
+
+- **Deteksi otomatis (wajib):** bila user menyebut **Shorts**, **Reels**,
+  **TikTok**, **Story**, atau **video vertikal / portrait**, otomatis setel
+  `ASPECT = '9:16'` (`1080x1920`) tanpa perlu bertanya ulang soal rasio.
+  Untuk topik umum tanpa penyebutan format vertikal, pertahankan default
+  `16:9` (`1920x1080`).
+- **Reflow vertikal, bukan sekadar mengecilkan 16:9:** jangan memeras
+  komposisi horizontal ke lebar `1080`. Susun elemen secara vertikal
+  (atas, tengah, bawah), bungkus baris teks judul menjadi 2 sampai 3 baris
+  pendek (`max-width: 860px` sampai `920px`), gunakan gerak kamera vertikal
+  (`y`) dan kedalaman (`z`) berpusat pada `(CX, CY) = (W/2, H/2)`, serta
+  pastikan gambar latar/kanvas tetap full-bleed `1080x1920`.
+- **Safe zone UI platform (Shorts/Reels/TikTok):** pada `9:16`, jaga teks
+  penting, angka utama, dan subjek agar bebas dari batas atas `>= 190 px`
+  (status bar/judul), batas bawah `>= 260 px` (caption/audio bar), dan
+  tepi kanan `>= 72 px` (ikon aksi sosial). Semua starter menyediakan CSS
+  helper `.safe` (`inset: 190px 72px 260px` saat `data-ratio="9:16"`).
 
 ## Larangan struktural — uji PPT yang bisa diperiksa mekanis
 
@@ -326,12 +352,14 @@ bagian 1 dan 1b. Ringkasnya:
 
 ## Alur kerja
 
-0. **Kenali jenisnya** (tabel "Jenis pekerjaan"). Explainer → buka
-   `references/explainer.md` dan ikuti "Langkah nol" di sana: SATU
-   pertanyaan berisi gaya (lima pilihan + rekomendasi), rasio, durasi,
-   suara, plus pagar durasi. Jenis lain → lanjut; tanya hanya hal yang
-   benar-benar tidak bisa diturunkan dari brief (rasio, durasi, ada
-   musik/VO atau tidak), dalam satu pertanyaan.
+0. **Kenali jenisnya** (tabel "Jenis pekerjaan"). Bila permintaan menyebut
+   **Shorts / Reels / TikTok / Story / vertikal / portrait**, kunci rasio
+   panggung ke `9:16` (`1080x1920`). Explainer → buka `references/explainer.md`
+   dan ikuti "Langkah nol" di sana: SATU pertanyaan berisi gaya (lima pilihan
+   + rekomendasi), rasio (bila belum tersirat), durasi, suara, plus pagar durasi.
+   Jenis lain → lanjut; tanya hanya hal yang benar-benar tidak bisa diturunkan
+   dari brief (rasio bila ambigu, durasi, ada musik/VO atau tidak), dalam satu
+   pertanyaan.
 0b. **Tulis style brief** (Hukum #3) dan tunjukkan bersama rundown. Tanpa
    style brief yang disetujui, jangan menyentuh kode.
 1. **Serap referensi & sumber brand.** Minta screenshot/potongan video
@@ -346,14 +374,17 @@ bagian 1 dan 1b. Ringkasnya:
    logo → CTA. Total 25–40 detik. Minta persetujuan user atas rundown ini
    sebelum menulis kode; merombak rundown murah, merombak kode mahal.
 3. **Scaffold arsitektur.** Opener/promo/bumper/typography: salin
-   `assets/starter-opener.html` (stage 1920×1080, rig kamera `#world`, scene
-   Three.js ber-state, helper timeline) lalu SEGERA ganti token warna, font,
+   `assets/starter-opener.html` (stage `1920x1080` atau `1080x1920`, rig kamera `#world`, scene
+   Three.js ber-state, helper timeline) lalu SEGERA setel `ASPECT` (`'16:9'` atau `'9:16'`), ganti token warna, font,
    dan bahasa latarnya sesuai style brief — starter sengaja abu-abu. Explainer: salin starter sesuai gaya —
    `starter-explainer-kartun/-jurnalisme/-katalog/-sketsa.html` (mode
    kolase: kamera into/settle/look/home di atas cutout/foto, say/unsay per
-   kata, draw anotasi, push-through antar adegan) atau
+   kata, draw anotasi, push-through antar adegan),
    `starter-explainer.html` (aksi kontinu: dunia mengalir, hero, objek
-   dunia, view peta, whip). Semua sudah autoplay + loop tanpa player. Struktur multi-file dan
+   dunia, view peta, whip), atau `starter-explainer-panggung.html` (kartun panggung).
+   Jika format `9:16`, pastikan seluruh adegan, posisi kamera `(CX, CY)`, dan
+   bungkus teks di-reflow vertikal di dalam safe zone. Semua sudah autoplay + loop
+   tanpa player (`?debug=1` untuk kontrol sentuh HP). Struktur multi-file dan
    penjelasan tiap keputusan ada di `references/architecture.md`.
 4. **Bangun adegan satu per satu** dengan resep di
    `references/techniques.md` (split per huruf + motion blur berarah,
@@ -375,10 +406,11 @@ bagian 1 dan 1b. Ringkasnya:
    (ikon/gambar) relatif di folder yang sama. Server no-cache
    (`scripts/serve.py`) hanya alat KERJA saat mengedit, bukan syarat
    menonton. Tanpa player di layar (lihat "Player"); sebutkan `?debug=1`
-   untuk scrub. **Export MP4 hanya bila user memintanya**: `scripts/
-   export-frames.mjs` merender tiap frame (60 fps) ke PNG lalu ffmpeg
-   menggabungkannya — cara ini bebas frame drop, tapi mahal, jadi bukan
-   langkah rutin dan bukan alat pengecekan.
+   untuk scrub dan tombol **Export Video** langsung di browser/HP.
+   **Export MP4 via CLI hanya bila diminta (desktop/headless)**: `scripts/export-frames.mjs`
+   merender tiap frame (60 fps) ke PNG lalu ffmpeg menggabungkannya. Di HP atau tanpa Node,
+   gunakan tombol **Export Video** pada mode `?debug=1` (WebCodecs / MediaRecorder deterministik
+   per frame). Kedua jalur tidak menjadi alat pengecekan rutin saat membangun adegan.
 
 7. **Khusus explainer: naskah VO + ajakan merekam** — pesan penutup wajib
    memuat naskah VO lengkap dan meminta user merekam/generate lalu mengirim
@@ -480,9 +512,11 @@ bagian 1 dan 1b. Ringkasnya:
 - [ ] Explainer: gaya, rasio, durasi, dan suara sudah ditanya dalam SATU
       pertanyaan (kecuali yang sudah disebut user) sebelum menulis kode;
       durasi mengikuti brief/VO; jumlah adegan mengikuti konteks, bukan durasi ÷ 6
-- [ ] Rasio default 16:9 / mengikuti layar; 9:16 hanya bila diminta. Tanpa
-      subtitle/caption kecuali diminta. Tata letak referensi (panel, subtitle)
-      tidak disalin — hanya prinsipnya
+- [ ] Rasio default 16:9 (1920x1080); otomatis `ASPECT = '9:16'` (1080x1920)
+      bila diminta Shorts/Reels/TikTok/vertikal, dengan reflow tata letak
+      vertikal dan subjek/teks berada dalam safe zone (atas >= 190 px, bawah
+      >= 260 px, tepi >= 72 px). Tanpa subtitle/caption kecuali diminta.
+      Tata letak referensi (panel, subtitle) tidak disalin — hanya prinsipnya
 - [ ] Explainer topik aksi/kecepatan: satu subjek hadir dari awal sampai
       akhir, latar terus mengalir, angka hidup di dalam dunia (subjek
       melintas di depannya) — lihat explainer.md "Gaya kelima: aksi kontinu"

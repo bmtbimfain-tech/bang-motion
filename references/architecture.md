@@ -21,19 +21,30 @@ proyek/
 Boleh dipadatkan jadi satu berkas (lihat `assets/starter-opener.html`) untuk
 prototipe; pecah ke struktur di atas begitu adegan > 3.
 
-## Panggung: 1920×1080 dipatok, lalu di-scale
+## Panggung: 1920×1080 (16:9) atau 1080×1920 (9:16), lalu di-scale
 
 ```css
-#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;
-  transform:translate(-50%,-50%) scale(var(--fit));overflow:hidden}
+:root{--w:1920px;--h:1080px}
+#stage{position:fixed;left:50%;top:50%;width:var(--w);height:var(--h);
+  transform:translate(-50%,-50%) scale(1);overflow:hidden}
+.safe{position:absolute;inset:0;pointer-events:none}
+[data-ratio="9:16"] .safe{inset:190px 72px 260px}
 ```
 ```js
-const s = Math.min(innerWidth/1920, innerHeight/1080);
+const Q=new URLSearchParams(location.search);
+const ASPECT='16:9'; // ubah ke '9:16' untuk Shorts/Reels/TikTok, atau uji via ?ratio=9:16
+const RATIO=Q.get('ratio')==='9:16'?'9:16':(Q.get('ratio')==='16:9'?'16:9':ASPECT);
+const PORTRAIT=RATIO==='9:16', W=PORTRAIT?1080:1920, H=PORTRAIT?1920:1080, CX=W/2, CY=H/2;
+const s = Math.min(innerWidth/W, innerHeight/H);
 ```
 
-**Kenapa:** komposisi tidak boleh berubah karena ukuran jendela. Posisi yang
-disetujui di monitor 27" harus identik saat direkam. Ukuran jendela hanya
-mengubah zoom, bukan layout.
+**Kenapa:** komposisi tidak boleh berubah karena ukuran jendela atau rasio layar HP.
+Posisi yang disetujui di monitor desktop maupun ponsel harus identik saat direkam.
+Ukuran jendela hanya mengubah zoom (`scale`), bukan layout. Seluruh starter menurunkan
+titik pusat kamera dari `(CX, CY)` (bukan hardcode `960, 540`) agar kamera dan
+efek WebGL tetap terpusat baik di `1920x1080` maupun `1080x1920`. Pada mode `9:16`,
+elemen penting dijaga masuk di dalam area `.safe` (atas 190 px, bawah 260 px, kanan/kiri
+72 px) supaya tidak tertutup UI Shorts/Reels/TikTok, sementara latar tetap full-bleed.
 
 ## Rig kamera `#world`
 
@@ -134,24 +145,49 @@ memang wajib.
 ## Export ke video
 
 Jangan merekam layar untuk hasil final (frame drop). Karena semuanya
-deterministik: set `tl.time(frame/fps)` → tunggu 2× rAF (satu untuk GSAP
-menulis style, satu untuk render loop menggambar) → screenshot → ulangi.
-`scripts/export-frames.mjs` melakukannya via puppeteer; gabungkan dengan:
+deterministik, tersedia dua jalur ekspor bebas frame drop:
+
+1. **Client-side di browser / HP (`?debug=1` -> Export Video):**
+   Cocok untuk smartphone Android tanpa Node/Puppeteer/ffmpeg. Saat tombol
+   **Export Video** diklik, panel mengunci kontrol, membaca `OPENER.seekFrame(t)`
+   step demi step dari `t = 0` hingga `DURATION` (default `30 fps`, dapat diubah
+   lewat `?fps=60`), meraster `#stage` pada ukuran penuh `W x H` (`1920x1080`
+   atau `1080x1920`) memakai jalur cepat SVG serializer (untuk `starter-explainer-panggung`)
+   atau `modern-screenshot` secara lazy, lalu mengemas frame lewat `WebCodecs`
+   (`VideoEncoder` + `mp4-muxer` ke `.mp4` berbasis timestamp frame eksak) dengan
+   cadangan `MediaRecorder` (`captureStream(0)` + `requestFrame()`). Hasilnya
+   otomatis diunduh dan kebal terhadap naik-turunnya FPS layar perangkat.
+2. **CLI Headless (`scripts/export-frames.mjs` + `ffmpeg`):**
+   Untuk render batch di komputer desktop: set `tl.time(frame/fps)`, tunggu 2x rAF
+   (satu untuk GSAP menulis style, satu untuk render loop menggambar), screenshot PNG
+   pada viewport `W x H` dari `window.OPENER`, lalu gabungkan dengan:
 
 ```
 ffmpeg -framerate 60 -i frames/f%05d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out.mp4
 ```
 
-Ekspos `window.OPENER = { tl, DURATION }` supaya skrip export (dan debugging
-konsol) bisa mengendalikan timeline.
+Ekspos `window.OPENER = { W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }`
+supaya skrip export, `snap.mjs`, dan tombol ekspor browser bisa mengendalikan timeline
+secara konsisten.
 
 ## Panel kontrol developer — tersembunyi
 
 Jangan tampilkan player di deliverable. Default: autoplay saat dibuka, loop
-saat selesai, R ulang, Space jeda. Panel (play/pause, slider scrub, jam
-`t.toFixed(2)`) hanya muncul dengan `?debug=1`; `?clean=1` = tanpa panel dan
-tanpa autoplay untuk skrip export. Scrub tetap alat review utama user —
-mereka berpikir dalam "detik ke-X" — tapi lewat URL debug, bukan di hasil.
+saat selesai, R ulang, Space jeda. Panel (Play/Pause, Reset, slider scrub,
+jam `t.toFixed(2)`, serta Export Video) hanya aktif dengan `?debug=1`; `?clean=1`
+menahan panel dan autoplay untuk skrip export CLI. Scrub tetap alat review utama user:
+mereka berpikir dalam "detik ke-X", lewat URL debug, bukan di hasil akhir.
+
+**Desain mobile Android (`?debug=1`):** panel `#ui` / `#dbg` WAJIB diletakkan
+di luar `#stage` (bukan di dalam kontainer yang terkena `transform: scale(s)`)
+agar ukurannya tetap 1:1 terhadap viewport layar sentuh, ditemani
+`<meta name="viewport" content="width=device-width, initial-scale=1">`.
+Tombol memakai `min-height: 46px` (memenuhi standar sentuh >= 44 px), slider
+memiliki area sentuh tinggi `44px` dengan thumb `26px` serta `touch-action: none`
+agar geseran jari tidak memicu scroll halaman, tombol Export Video menampilkan
+progres persentase pada latar tombol (`--p`) sambil mengunci kontrol lain selama
+proses merekam, dan tata letak responsif membungkus slider ke baris atas pada
+layar sempit (`<= 560px` / `<= 420px`).
 
 ## Verifikasi visual (bukan opsional)
 

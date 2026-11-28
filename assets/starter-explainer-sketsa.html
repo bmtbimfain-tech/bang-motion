@@ -3,6 +3,7 @@
 <!-- Made with the Bang Motion skill v1.0.0 by Bang Tutorial (https://youtube.com/bangtutorial) - MIT - https://github.com/bangtutorial/bang-motion -->
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starter Explainer — Buku Sketsa Vintage (ukiran sepia di kertas tua)</title>
 <!--
   Gaya 4: buku sketsa vintage untuk topik sejarah. Kertas tua (tekstur sepia dari feTurbulence, ganti dengan foto kertas bila ada), ilustrasi gaya ukiran/etsa (generate satu batch prompt sama, hapus latar) dipasang mix-blend-mode:multiply agar tinta meresap; Playfair Display 900 + EB Garamond italic + Cinzel small-caps untuk nama/tahun; anotasi tangan warna karat; highlighter emas transparan.
@@ -19,11 +20,11 @@
 -->
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#2E2115;--ink2:#5B4634;--rust:#9A3B22;--gold:#B8862B;--paper:#EFE4CC;--accent:#9A3B22}
+:root{--w:1920px;--h:1080px;--ink:#2E2115;--ink2:#5B4634;--rust:#9A3B22;--gold:#B8862B;--paper:#EFE4CC;--accent:#9A3B22}
 html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
-#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--paper);font-family:"EB Garamond",Georgia,serif;color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;background:var(--paper);font-family:"EB Garamond",Georgia,serif;color:var(--ink)}
 #world{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
-#filters{position:fixed;width:0;height:0;opacity:0;pointer-events:none}
+#filters{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
 .t{position:absolute;opacity:0}
 .w{display:inline-block;white-space:nowrap;margin:0 .1em;opacity:0;will-change:transform,opacity}
 .paper{position:absolute;inset:-1400px;background:var(--paper);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .25 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");background-size:800px 800px,300px 300px}
@@ -39,13 +40,36 @@ html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
 .ghost{position:absolute;font-family:"Playfair Display",serif;font-weight:900;font-size:320px;line-height:.85;letter-spacing:-.04em;color:rgba(154,59,34,.22);white-space:nowrap;opacity:0}
 .anno *{fill:none;stroke:var(--rust);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 62% at 50% 50%,transparent 55%,rgba(60,40,20,.28) 100%)}
-#dbg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(14,16,22,.9);color:#cfd5e3;font:13px system-ui;z-index:50}
-#dbg input{width:360px}#dbg span{font-variant-numeric:tabular-nums;min-width:6ch}
+.safe{position:absolute;inset:0;pointer-events:none}
+[data-ratio="9:16"] .safe{inset:190px 72px 260px}
+[data-ratio="9:16"] .line{left:84px;right:84px;font-size:78px}
+[data-ratio="9:16"] .line.it{font-size:62px}
+[data-ratio="9:16"] .ghost{font-size:240px}
+#dbg,#dbg *{box-sizing:border-box}
+#dbg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);width:min(94vw,760px);display:none;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.16);font:600 14px/1 system-ui,sans-serif;color:#F2F4F8;z-index:50;touch-action:manipulation;user-select:none}
+#dbg button{min-height:46px;min-width:72px;padding:0 16px;background:#282E3B;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:10px;font:inherit;cursor:pointer;transition:transform .1s,background .15s,opacity .15s}
+#dbg button:not(:disabled):hover{background:#343C4D}
+#dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
+#dbg button:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
+#dbg button:focus-visible,#dScrub:focus-visible{outline:2px solid var(--accent,#6B8BFF);outline-offset:2px}
+#dbg #dExport{min-width:136px;background:#1E3A5F;border-color:rgba(140,185,255,.35);font-variant-numeric:tabular-nums}
+#dbg #dExport:not(:disabled):hover{background:#264A78}
+#dbg #dExport:not(:disabled):active{transform:scale(.96);background:#2E588F}
+#dbg #dExport[data-rec="1"]{opacity:1;cursor:wait;background:linear-gradient(90deg,#2B5B9E var(--p,0%),#182940 var(--p,0%));border-color:#5C9CE6}
+#dbg #dExport[data-err="1"]{opacity:1;background:#6E2323;border-color:#E07A7A}
+#dScrub{flex:1 1 200px;min-width:0;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
+#dScrub::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+#dScrub::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--accent,#6B8BFF);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#dScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+#dScrub::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--accent,#6B8BFF);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#dClock{font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right;font-size:14px;color:#DCE1EC}
+@media(max-width:560px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}}
+@media(max-width:420px){#dbg #dExport{flex:1 1 100%;order:2}}
 </style>
 </head>
 <body>
-<svg id="filters"><defs></defs></svg>
 <div id="stage">
+  <svg id="filters"><defs></defs></svg>
   <div id="world">
     <div class="paper"></div>
     <div class="ghost" id="ghost" style="left:520px;top:120px">1769</div>
@@ -60,14 +84,20 @@ html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
     <div class="line t" id="line2" style="left:2440px;top:880px;right:auto;width:1500px">Lalu datanglah <span class="hl"><i></i>mesin</span>.</div>
   </div>
   <div class="vig"></div>
-  <div id="dbg"><button id="dPlay">Pause</button><input id="dScrub" type="range" min="0" max="1000" value="0"><span id="dClock">0.00s</span></div>
 </div>
+<div id="dbg" role="region" aria-label="Kontrol timeline"><button id="dPlay" type="button">Pause</button><button id="dReset" type="button">Reset</button><input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span id="dClock">0.00s</span><button id="dExport" type="button">Export Video</button></div>
 <audio id="vo" src="" preload="auto"></audio>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const W=1920,H=1080,DUR=18;
+const q=new URLSearchParams(location.search);
+const ASPECT='16:9'; /* ganti ke '9:16' untuk Shorts/Reels/TikTok, atau uji via ?ratio=9:16 */
+const RATIO=q.get('ratio')==='9:16'?'9:16':(q.get('ratio')==='16:9'?'16:9':ASPECT);
+const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2,DUR=18;
+document.documentElement.dataset.ratio=RATIO;
+document.documentElement.style.setProperty('--w',W+'px');
+document.documentElement.style.setProperty('--h',H+'px');
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);$('#stage').style.transform=`translate(-50%,-50%) scale(${s})`;}
 addEventListener('resize',fit);fit();
 
@@ -106,35 +136,49 @@ const label=(sel,at)=>tl.fromTo($(sel),{opacity:0,y:14},{opacity:1,y:0,duration:
 const unlabel=(sel,at)=>tl.to($(sel),{opacity:0,duration:.25},at);
 
 /* ---------- kamera: rig #world, semua gerak adegan lewat sini ---------- */
-const C={x:960,y:540,z:1};
-function applyCam(){rig.style.transform=`translate(${960-C.x*C.z}px,${540-C.y*C.z}px) scale(${C.z})`;}
+const C={x:CX,y:CY,z:1};
+function applyCam(){rig.style.transform=`translate(${CX-C.x*C.z}px,${CY-C.y*C.z}px) scale(${C.z})`;}
 const look=(at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(C,{x,y,z,duration:dur,ease,onUpdate:applyCam},at);   // meluncur ke aset lain
-const home=(at,x=960,y=540,dur=1.2)=>look(at,x,y,1,dur,'power2.inOut');                                       // zoom out ke frame adegan, lalu DIAM
+const home=(at,x=CX,y=CY,dur=1.2)=>look(at,x,y,1,dur,'power2.inOut');                                       // zoom out ke frame adegan, lalu DIAM
 const into=(cutAt,x,y,z)=>tl.to(C,{x,y,z,duration:.9,ease:'power2.in',onUpdate:applyCam},cutAt-.9);          // push-through sebelum cut
 const settle=(cutAt,x,y,z)=>tl.to(C,{x,y,z:z*.94,duration:1.1,ease:'power3.out',onUpdate:applyCam},cutAt);   // mendarat setelah cut
 const breath=(a,b,z)=>tl.to(C,{z,duration:b-a,ease:'sine.inOut',onUpdate:applyCam},a);                       // napas halus saat "diam"
 
+const S2X=PORTRAIT?2200:2800;
+if(PORTRAIT){
+  const setPos=(sel,st)=>Object.assign($(sel).style,st);
+  setPos('#ghost',{left:'140px',top:'200px'});
+  setPos('#cutA',{left:'240px',top:'250px',width:'600px',height:'520px'});
+  setPos('#annoA',{left:'180px',top:'210px',width:'720px',height:'600px'});
+  setPos('#cutB',{left:'220px',top:'830px',width:'640px',height:'420px'});
+  setPos('#nameA',{left:'100px',top:'210px'});
+  setPos('#handA',{left:'100px',top:'1280px'});
+  setPos('#line1',{left:'84px',top:'1380px'});
+  setPos('#cutC',{left:'1860px',top:'380px',width:'680px',height:'600px'});
+  setPos('#line2',{left:'1744px',top:'1120px',width:'912px'});
+}
+
 /* ---------- contoh koreografi (ganti isinya, pertahankan polanya) ---------- */
-tl.set(C,{x:530,y:490,z:1.8,onUpdate:applyCam},0);              // mulai close-up aset A
+tl.set(C,{x:PORTRAIT?540:530,y:PORTRAIT?510:490,z:PORTRAIT?1.5:1.8,onUpdate:applyCam},0);              // mulai close-up aset A
 tl.fromTo('#ghost',{opacity:0,y:40},{opacity:1,y:0,duration:1.2,ease:'power2.out'},.2);
 fly('#cutA',.3);
-look(2.2,1380,520,1.6,1.4);                                     // meluncur ke aset B
-fly('#cutB',2.5,{from:{x:400,y:0,rotate:-6,scale:.9}});
+look(2.2,PORTRAIT?540:1380,PORTRAIT?1040:520,PORTRAIT?1.45:1.6,1.4);                                     // meluncur ke aset B
+fly('#cutB',2.5,{from:{x:PORTRAIT?0:400,y:PORTRAIT?220:0,rotate:-6,scale:.9}});
 home(4.2);                                                      // zoom out SELESAI di 5.4 → baru teks
 say('#line1',5.5);
 draw('#ring',6.8,.8);label('#nameA',7.2);label('#handA',7.8);
 breath(5.4,10.8,1.03);
 unsay('#line1',10.4);unlabel('#nameA',10.4);unlabel('#handA',10.4);tl.to('#ring',{opacity:0,duration:.25},10.4);
 /* adegan 2: push-through kontinu ke area dunia di sebelah kanan (bukan fade) */
-into(11.4,2600,540,1.6);settle(11.4,2820,520,1.7);
+into(11.4,PORTRAIT?2000:2600,CY,1.6);settle(11.4,PORTRAIT?2200:2820,PORTRAIT?680:520,PORTRAIT?1.5:1.7);
 fly('#cutC',11.5,{from:{x:0,y:400,rotate:8,scale:.9}});
-home(13.2,2800,540,1.2);                                        // frame adegan 2 (pusat dunia 2800,540)
+home(13.2,S2X,CY,1.2);                                        // frame adegan 2
 say('#line2',14.5);
 breath(14.4,DUR,1.03);
 tl.to({},{duration:.01},DUR);
 
 /* ---------- kontrol: autoplay + loop tanpa player; ?debug=1 panel; ?clean=1 export ---------- */
-const q=new URLSearchParams(location.search),vo=$('#vo'),hasVO=!!vo.getAttribute('src');let audioOn=false;
+const vo=$('#vo'),hasVO=!!vo.getAttribute('src');let audioOn=false;
 function start(){tl.play(0);if(hasVO){vo.currentTime=0;vo.play().then(()=>audioOn=true).catch(()=>{});}}
 tl.eventCallback('onComplete',()=>start());
 gsap.ticker.add(()=>{if(!audioOn||tl.paused())return;if(Math.abs(vo.currentTime-tl.time())>.12)vo.currentTime=tl.time();});
@@ -171,10 +215,110 @@ gsap.ticker.add(function(){ if (CLIPS.length) syncClips(window.OPENER.tl.time(),
 window.OPENER.clipsReady = function(){ return CLIPS.every(function(c){ return c.el.readyState >= 2; }); };
 window.OPENER.seekFrame = function(t){ window.OPENER.seek(t); return seekClips(t); };   // ekspor/snap: tunggu frame klip
 addEventListener('keydown',e=>{if(/^[rR]$/.test(e.key))start();if(e.code==='Space'){e.preventDefault();tl.paused()?tl.play():tl.pause();}});
-if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),ck=$('#dClock');let drag=false;
-  gsap.ticker.add(()=>{if(!drag)sc.value=String(tl.time()/DUR*1000);ck.textContent=tl.time().toFixed(2)+'s';$('#dPlay').textContent=tl.paused()?'Play':'Pause';});
-  sc.addEventListener('pointerdown',()=>{drag=true;tl.pause();});addEventListener('pointerup',()=>drag=false);
-  sc.addEventListener('input',()=>{tl.pause();tl.time(sc.value/1000*DUR);});$('#dPlay').onclick=()=>tl.paused()?tl.play():tl.pause();}
+if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),ck=$('#dClock'),pl=$('#dPlay'),rst=$('#dReset'),expBtn=$('#dExport');let drag=false,recording=false,resetTm=0;
+  gsap.ticker.add(()=>{if(recording)return;if(!drag)sc.value=String(tl.time()/DUR*1000);ck.textContent=tl.time().toFixed(2)+'s';pl.textContent=tl.paused()?'Play':'Pause';});
+  sc.addEventListener('pointerdown',()=>{if(recording)return;drag=true;tl.pause();if(hasVO)vo.pause();});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  sc.addEventListener('input',()=>{if(recording)return;const t=sc.value/1000*DUR;window.OPENER.seek(t);if(hasVO)vo.currentTime=t;});
+  pl.onclick=()=>{if(recording)return;if(tl.paused()){if(tl.progress()>=1)tl.progress(0);tl.play();if(hasVO){vo.currentTime=tl.time();vo.play().then(()=>audioOn=true).catch(()=>{});}}else{tl.pause();if(hasVO)vo.pause();}};
+  rst.onclick=()=>{if(!recording)start();};
+  expBtn.onclick=async ()=>{
+    if(recording)return;
+    clearTimeout(resetTm); recording=true; tl.pause(); if(hasVO)vo.pause();
+    [pl,rst,sc,expBtn].forEach(el=>el.disabled=true);
+    expBtn.dataset.rec='1'; expBtn.removeAttribute('data-err'); expBtn.setAttribute('aria-busy','true');
+    expBtn.style.setProperty('--p','0%'); expBtn.textContent='Menyiapkan...';
+    let ssCtx=null, destroyCtx=null, ok=false;
+    try{
+      await document.fonts.ready;
+      const stageEl=$('#stage'), fps=Math.max(12,Math.min(60,Number(q.get('fps'))||30));
+      const total=Math.max(1,Math.ceil(DUR*fps));
+      const outCv=document.createElement('canvas'); outCv.width=W; outCv.height=H;
+      const outCtx=outCv.getContext('2d',{alpha:false});
+      const bgCol=getComputedStyle(stageEl).backgroundColor||'#000';
+      const {createContext,destroyContext,domToCanvas}=await import('https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/+esm');
+      destroyCtx=destroyContext;
+      ssCtx=await createContext(stageEl,{width:W,height:H,scale:1,pixelRatio:1,style:{left:'0px',top:'0px',transform:'none',margin:'0px'}});
+      const drawStage=async ()=>{
+        const snap=await domToCanvas(ssCtx);
+        outCtx.fillStyle=bgCol; outCtx.fillRect(0,0,W,H); outCtx.drawImage(snap,0,0,W,H);
+      };
+      let wcCfg=null;
+      if(typeof VideoEncoder==='function'){
+        const codecs=['avc1.64002a','avc1.640028','avc1.4d002a','avc1.4d0028','avc1.42002a','avc1.420028','avc1.640032','avc1.420032'];
+        for(const hw of ['prefer-hardware','no-preference']){
+          for(const codec of codecs){
+            try{
+              const r=await VideoEncoder.isConfigSupported({codec,width:W,height:H,bitrate:8_000_000,framerate:fps,hardwareAcceleration:hw});
+              if(r&&r.supported){wcCfg=r.config;break;}
+            }catch(_){}
+          }
+          if(wcCfg)break;
+        }
+      }
+      let blob, ext='mp4';
+      if(wcCfg){
+        const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
+        const target=new ArrayBufferTarget();
+        const muxer=new Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'});
+        let encErr=null;
+        const encoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encErr=e;}});
+        encoder.configure(wcCfg);
+        for(let i=0;i<total;i++){
+          if(encErr)throw encErr;
+          const t=Math.min(DUR,i/fps);
+          await window.OPENER.seekFrame(t);
+          await new Promise(r=>requestAnimationFrame(r));
+          ck.textContent=t.toFixed(2)+'s'; sc.value=String(t/DUR*1000);
+          await drawStage();
+          while(encoder.encodeQueueSize>4)await new Promise(r=>setTimeout(r,12));
+          const vf=new VideoFrame(outCv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+          encoder.encode(vf,{keyFrame:i%(fps*2)===0}); vf.close();
+          const pct=Math.round(((i+1)/total)*100);
+          expBtn.style.setProperty('--p',pct+'%'); expBtn.textContent='Merekam '+pct+'%';
+        }
+        expBtn.textContent='Menyimpan...';
+        await encoder.flush(); encoder.close(); muxer.finalize();
+        blob=new Blob([target.buffer],{type:'video/mp4'});
+      }else{
+        if(typeof MediaRecorder!=='function'||typeof outCv.captureStream!=='function')throw new Error('Browser tidak mendukung perekaman video');
+        const mimes=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+        const mime=mimes.find(m=>MediaRecorder.isTypeSupported(m))||'';
+        const stream=outCv.captureStream(0), track=stream.getVideoTracks()[0];
+        const chunks=[]; const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8_000_000}:{videoBitsPerSecond:8_000_000});
+        rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+        const done=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=e=>rej(e.error||e);});
+        rec.start();
+        for(let i=0;i<total;i++){
+          const t=Math.min(DUR,i/fps);
+          await window.OPENER.seekFrame(t);
+          await new Promise(r=>requestAnimationFrame(r));
+          ck.textContent=t.toFixed(2)+'s'; sc.value=String(t/DUR*1000);
+          await drawStage();
+          if(track&&track.requestFrame)track.requestFrame();
+          await new Promise(r=>setTimeout(r,Math.round(1000/fps)));
+          const pct=Math.round(((i+1)/total)*100);
+          expBtn.style.setProperty('--p',pct+'%'); expBtn.textContent='Merekam '+pct+'%';
+        }
+        expBtn.textContent='Menyimpan...'; rec.stop(); await done;
+        stream.getTracks().forEach(tr=>tr.stop());
+        ext=mime.includes('mp4')?'mp4':'webm';
+        blob=new Blob(chunks,{type:mime||(ext==='mp4'?'video/mp4':'video/webm')});
+      }
+      const url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download=`bang-motion-${W}x${H}.${ext}`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),10000);
+      ok=true; expBtn.style.setProperty('--p','100%'); expBtn.textContent='Selesai!';
+    }catch(err){
+      console.error(err); expBtn.dataset.err='1'; expBtn.textContent='Gagal ekspor';
+    }finally{
+      if(ssCtx&&destroyCtx)try{destroyCtx(ssCtx);}catch(_){}
+      recording=false; expBtn.removeAttribute('data-rec'); expBtn.removeAttribute('aria-busy');
+      [pl,rst,sc,expBtn].forEach(el=>el.disabled=false);
+      window.OPENER.seek(0); ck.textContent='0.00s'; sc.value='0'; pl.textContent='Play';
+      resetTm=setTimeout(()=>{expBtn.removeAttribute('data-err');expBtn.style.removeProperty('--p');expBtn.textContent='Export Video';},ok?1800:3000);
+    }
+  };}
 document.fonts.ready.then(()=>{applyCam();window.OPENER.ready=true;if(q.has('clean'))return;
   if(!hasVO){start();return;}
   vo.play().then(()=>{audioOn=true;vo.currentTime=0;tl.play(0);}).catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});});
