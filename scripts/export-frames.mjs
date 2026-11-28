@@ -24,11 +24,16 @@ const SCALE = Number(process.env.SCALE || 1);   // 1 = 1920x1080, 0.5 = 960x540
 
 await mkdir(OUT, { recursive: true });
 
+const ciArgs = process.env.CI
+  ? ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader']
+  : [];
+
 const browser = await puppeteer.launch({
   headless: 'new',
-  args: ['--enable-gpu', '--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist'],
+  args: ['--enable-gpu', '--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', ...ciArgs],
 });
 const page = await browser.newPage();
+page.on('pageerror', (err) => console.error('[pageerror]', err.message));
 await page.goto(URL, { waitUntil: 'networkidle0' });
 
 // tunggu sampai modul selesai dimuat dan timeline terpasang

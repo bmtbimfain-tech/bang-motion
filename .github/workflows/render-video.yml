@@ -1,0 +1,245 @@
+name: Render Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      file_name:
+        description: 'Nama file HTML di renders/ (contoh: video.html atau video)'
+        required: true
+        type: string
+      fps:
+        description: 'Frame rate video (FPS)'
+        required: true
+        default: '30'
+        type: choice
+        options:
+          - '30'
+          - '60'
+  push:
+    paths:
+      - 'renders/**'
+      - '!renders/README.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-video-${{ github.ref }}-${{ inputs.file_name || 'push' }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render MP4
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[render]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Resolve target HTML & FPS
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_FILE: ${{ inputs.file_name }}
+          INPUT_FPS: ${{ inputs.fps }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          declare -a STEMS=()
+          add_stem() {
+            local s="$1"
+            [[ -z "$s" ]] && return 0
+            if (( ${#STEMS[@]} > 0 )); then
+              local existing
+              for existing in "${STEMS[@]}"; do
+                [[ "$existing" == "$s" ]] && return 0
+              done
+            fi
+            STEMS+=("$s")
+          }
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            FPS="${INPUT_FPS:-30}"
+            CLEAN="${INPUT_FILE#./}"
+            CLEAN="${CLEAN#renders/}"
+            CLEAN="${CLEAN%.html}"
+            if [[ -z "$CLEAN" || "$CLEAN" == *".."* || "$CLEAN" == /* ]]; then
+              echo "::error::Nama file tidak valid: '$INPUT_FILE'"
+              exit 1
+            fi
+            if [[ ! -f "renders/${CLEAN}.html" ]]; then
+              echo "::error::File tidak ditemukan: renders/${CLEAN}.html"
+              exit 1
+            fi
+            add_stem "$CLEAN"
+          else
+            if [[ "$COMMIT_MSG" == *"[60fps]"* || "$COMMIT_MSG" == *"[fps:60]"* ]]; then
+              FPS="60"
+            else
+              FPS="30"
+            fi
+
+            if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR "$BEFORE_SHA" "$CURRENT_SHA" -- 'renders/')
+            else
+              CHANGED_FILES=$(git show --name-only --pretty="" --diff-filter=ACMR "$CURRENT_SHA" -- 'renders/')
+            fi
+
+            while IFS= read -r file; do
+              [[ -z "$file" || "$file" == "renders/README.md" ]] && continue
+              rel="${file#renders/}"
+              case "$rel" in
+                *.html)
+                  stem="${rel%.html}"
+                  [[ -f "renders/${stem}.html" ]] && add_stem "$stem"
+                  ;;
+                *.mp3|*.wav|*.m4a)
+                  stem="${rel%.*}"
+                  [[ -f "renders/${stem}.html" ]] && add_stem "$stem"
+                  ;;
+              esac
+            done <<< "$CHANGED_FILES"
+
+            if (( ${#STEMS[@]} == 0 )); then
+              LATEST_HTML=$(git log -1 --name-only --pretty="" --diff-filter=ACMR -- 'renders/*.html' | head -n 1 || true)
+              if [[ -n "$LATEST_HTML" && -f "$LATEST_HTML" ]]; then
+                rel="${LATEST_HTML#renders/}"
+                add_stem "${rel%.html}"
+              fi
+            fi
+
+            if (( ${#STEMS[@]} == 0 )); then
+              echo "::error::Tidak ditemukan file HTML target di folder renders/ untuk dirender."
+              exit 1
+            fi
+          fi
+
+          {
+            echo "fps=${FPS}"
+            echo "stems<<EOF"
+            printf '%s\n' "${STEMS[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Target FPS: ${FPS}"
+          printf 'Target HTML: renders/%s.html\n' "${STEMS[@]}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cache Puppeteer & node_modules
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/puppeteer
+            node_modules
+          key: bangmotion-render-${{ runner.os }}-node20-puppeteer24
+
+      - name: Install Puppeteer & FFmpeg
+        env:
+          CACHE_HIT: ${{ steps.cache-deps.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          if [[ "$CACHE_HIT" != "true" ]] || [[ ! -d node_modules/puppeteer ]]; then
+            npm install --no-save --no-audit --no-fund puppeteer@24
+          fi
+          if [[ ! -d "$HOME/.cache/puppeteer/chrome" ]]; then
+            npx puppeteer browsers install chrome
+          fi
+
+      - name: Render frames & encode MP4
+        env:
+          FPS: ${{ steps.target.outputs.fps }}
+          STEMS: ${{ steps.target.outputs.stems }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          python3 scripts/serve.py 5178 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          SERVER_READY=0
+          for _ in {1..30}; do
+            if curl -fsS -o /dev/null "http://127.0.0.1:5178/" 2>/dev/null; then
+              SERVER_READY=1
+              break
+            fi
+            sleep 0.2
+          done
+          if (( SERVER_READY == 0 )); then
+            echo "::error::Gagal menjalankan server statis lokal di port 5178."
+            exit 1
+          fi
+
+          while IFS= read -r stem <&3; do
+            [[ -z "$stem" ]] && continue
+            HTML_REL="renders/${stem}.html"
+            FRAMES_DIR="/tmp/frames-$$"
+            rm -rf "$FRAMES_DIR"
+            mkdir -p "$FRAMES_DIR"
+
+            OUT_MP4="dist/${stem}.mp4"
+            mkdir -p "$(dirname "$OUT_MP4")"
+
+            ENCODED_STEM=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe="/"))' "$stem")
+            TARGET_URL="http://127.0.0.1:5178/renders/${ENCODED_STEM}.html?clean=1"
+
+            echo "=== Rendering ${HTML_REL} @ ${FPS} FPS ==="
+            URL="$TARGET_URL" FPS="$FPS" OUT="$FRAMES_DIR" SCALE=1 node scripts/export-frames.mjs
+
+            AUDIO_FILE=""
+            for ext in mp3 wav m4a; do
+              if [[ -f "renders/${stem}.${ext}" ]]; then
+                AUDIO_FILE="renders/${stem}.${ext}"
+                break
+              fi
+            done
+
+            if [[ -n "$AUDIO_FILE" ]]; then
+              echo "=== Merging frames + audio (${AUDIO_FILE}) -> ${OUT_MP4} ==="
+              ffmpeg -nostdin -y \
+                -framerate "$FPS" -i "${FRAMES_DIR}/f%05d.png" \
+                -i "$AUDIO_FILE" \
+                -map 0:v:0 -map 1:a:0 \
+                -c:v libx264 -pix_fmt yuv420p -crf 18 \
+                -c:a aac -b:a 192k \
+                -movflags +faststart \
+                -shortest \
+                "$OUT_MP4"
+            else
+              echo "=== Encoding video (tanpa audio) -> ${OUT_MP4} ==="
+              ffmpeg -nostdin -y \
+                -framerate "$FPS" -i "${FRAMES_DIR}/f%05d.png" \
+                -c:v libx264 -pix_fmt yuv420p -crf 18 \
+                -movflags +faststart \
+                "$OUT_MP4"
+            fi
+
+            rm -rf "$FRAMES_DIR"
+            ls -lh "$OUT_MP4"
+          done 3<<< "$STEMS"
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video-${{ github.run_number }}
+          path: dist/**/*.mp4
+          retention-days: 3
+          if-no-files-found: error
