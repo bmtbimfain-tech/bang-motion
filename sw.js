@@ -1,0 +1,99 @@
+/* Offline-first Service Worker for Bang Motion Studio app shell and local starters */
+'use strict';
+
+const CACHE_NAME = 'bm-studio-v1';
+
+const APP_SHELL = [
+  './',
+  './index.html',
+  './vo.html',
+  './brief.html',
+  './sandbox.html',
+  './studio.css',
+  './studio.js',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './assets/starter-canvas-shorts.html'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(keys =>
+        Promise.all(
+          keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (
+    url.hostname === 'generativelanguage.googleapis.com' ||
+    url.hostname === 'api.github.com' ||
+    url.origin !== self.location.origin
+  ) {
+    return;
+  }
+
+  const cleanPathKey = url.origin + url.pathname;
+  const isHtmlLike =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('/');
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      let cached = await cache.match(event.request);
+      if (!cached && isHtmlLike && url.search) {
+        cached = await cache.match(cleanPathKey);
+      }
+
+      const netPromise = fetch(event.request)
+        .then(res => {
+          if (res && res.ok && res.type === 'basic') {
+            const storeKey = isHtmlLike && url.search ? cleanPathKey : event.request;
+            cache.put(storeKey, res.clone());
+          }
+          return res;
+        })
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(netPromise);
+        return cached;
+      }
+
+      const netRes = await netPromise;
+      if (netRes) return netRes;
+
+      if (event.request.mode === 'navigate') {
+        const fallback = await cache.match('./index.html');
+        if (fallback) return fallback;
+      }
+
+      return new Response('Offline dan berkas belum tersimpan di cache.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    })()
+  );
+});

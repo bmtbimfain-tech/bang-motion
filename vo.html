@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bang Motion Studio: Audio VO &amp; Deteksi Jeda</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#101216">
+<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';var d=t==='dark';if(d)document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#101216':'#F3F1EB');}catch(_){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -126,10 +129,9 @@
 </nav>
 
 <script src="studio.js"></script>
-<script>
-(function () {
+<script data-bm-page="vo">
+BM.registerPage('vo', function (shell) {
   'use strict';
-  const shell = BM.initShell('vo');
   const $ = BM.$;
 
   const voFileEl = $('#voFile');
@@ -153,13 +155,14 @@
   let currentMeta = null;
   let currentPayload = null;
   let playerObjectUrl = '';
+  let disposed = false;
 
   const proj = BM.getProjectState();
   voThEl.value = String(proj.voTh != null ? proj.voTh : -30);
   voMinEl.value = String(proj.voMin != null ? proj.voMin : 0.45);
   voParEl.value = String(proj.voPar != null ? proj.voPar : 0.80);
 
-  shell.onThemeChange(() => BM.drawWaveform(voCanvas, currentMeta));
+  const offTheme = shell.onThemeChange(() => BM.drawWaveform(voCanvas, currentMeta));
 
   function applyMetaUI(meta) {
     currentMeta = meta;
@@ -271,7 +274,7 @@
         voMeta: currentMeta
       });
     }
-    location.href = 'brief.html';
+    BM.navigate('brief.html');
   };
 
   voClearBtn.onclick = async () => {
@@ -289,10 +292,12 @@
   (async function restore() {
     const savedMeta = proj.voMeta;
     const savedPayload = await BM.getPayload('vo_audio');
+    if (disposed) return;
     if (savedPayload && savedPayload.dataUrl) {
       setPlayerSource(savedPayload);
       try {
         decodedBuffer = await BM.decodeAudioArrayBuffer(BM.dataUrlToArrayBuffer(savedPayload.dataUrl));
+        if (disposed) return;
         voRecalcBtn.disabled = false;
         if (savedMeta && savedMeta.dur) {
           applyMetaUI(savedMeta);
@@ -301,7 +306,7 @@
           runAnalysis();
         }
       } catch (_) {
-        if (savedMeta) applyMetaUI(savedMeta);
+        if (!disposed && savedMeta) applyMetaUI(savedMeta);
       }
     } else if (savedMeta) {
       applyMetaUI(savedMeta);
@@ -310,7 +315,21 @@
       BM.drawWaveform(voCanvas, null);
     }
   })();
-})();
+
+  return () => {
+    disposed = true;
+    offTheme();
+    try {
+      voPlayerEl.pause();
+      voPlayerEl.removeAttribute('src');
+      voPlayerEl.load();
+    } catch (_) {}
+    if (playerObjectUrl) {
+      URL.revokeObjectURL(playerObjectUrl);
+      playerObjectUrl = '';
+    }
+  };
+});
 </script>
 </body>
 </html>

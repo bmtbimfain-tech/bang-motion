@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bang Motion Studio: Brief AI &amp; Pipeline Gemini</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#101216">
+<script>(function(){try{var t=localStorage.getItem('bm_studio_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';var d=t==='dark';if(d)document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#101216':'#F3F1EB');}catch(_){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -206,10 +209,9 @@
 </nav>
 
 <script src="studio.js"></script>
-<script>
-(function () {
+<script data-bm-page="brief">
+BM.registerPage('brief', function () {
   'use strict';
-  BM.initShell('brief');
   const $ = BM.$;
 
   const briefModelSummary = $('#briefModelSummary');
@@ -244,6 +246,7 @@
   let activeAudioPayload = null;
   let audioObjectUrl = '';
   let busy = false;
+  let disposed = false;
 
   BM.STARTERS.forEach(s => {
     const opt = document.createElement('option');
@@ -386,7 +389,7 @@
   if (initProj.topic) buildAndShowPrompt(false);
 
   BM.getPayload('vo_audio').then(payload => {
-    if (payload && payload.dataUrl) attachAudioPreview(payload);
+    if (!disposed && payload && payload.dataUrl) attachAudioPreview(payload);
   });
 
   openSettingsInlineBtn.onclick = () => BM.openSettingsModal(openSettingsInlineBtn);
@@ -517,7 +520,7 @@
       debug: true
     });
     BM.setStatus(pipelineStatusEl, 'Video HTML selesai dirakit dan disinkronkan dengan audio VO. Membuka Sandbox...', 'ok');
-    location.href = 'sandbox.html?autorun=1';
+    BM.navigate('sandbox.html?autorun=1');
   }
 
   genScriptBtn.onclick = async () => {
@@ -596,7 +599,21 @@
       BM.copyText(bfOutputEl.textContent, pipelineStatusEl, 'Prompt lengkap siap tempel berhasil disalin ke clipboard.');
     }
   };
-})();
+
+  return () => {
+    disposed = true;
+    document.removeEventListener('bm:settings-changed', refreshConfigSummary);
+    try {
+      bfAudioPlayer.pause();
+      bfAudioPlayer.removeAttribute('src');
+      bfAudioPlayer.load();
+    } catch (_) {}
+    if (audioObjectUrl) {
+      URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = '';
+    }
+  };
+});
 </script>
 </body>
 </html>

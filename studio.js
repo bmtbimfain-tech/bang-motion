@@ -125,8 +125,35 @@
     modelPrefs: 'bm_gemini_prefs',
     tokenLedger: 'bm_token_ledger',
     projectState: 'bm_project_state',
-    payloadPrefix: 'bm_payload_'
+    payloadPrefix: 'bm_payload_',
+    githubToken: 'bm_github_token',
+    githubRepo: 'bm_github_repo',
+    githubFps: 'bm_github_fps',
+    cloudTracker: 'bm_cloud_render_session'
   };
+
+  const DEFAULT_GITHUB_REPO = 'bmtbimfain-tech/bang-motion';
+  const DEFAULT_GITHUB_FPS = '60';
+  const GITHUB_API_BASE = 'https://api.github.com';
+
+  const PAGE_TO_FILE = {
+    studio: 'index.html',
+    vo: 'vo.html',
+    brief: 'brief.html',
+    sandbox: 'sandbox.html'
+  };
+  const FILE_TO_PAGE = {
+    '': 'studio',
+    'index.html': 'studio',
+    'vo.html': 'vo',
+    'brief.html': 'brief',
+    'sandbox.html': 'sandbox'
+  };
+
+  function isHttpProtocol() {
+    const p = global.location && global.location.protocol;
+    return p === 'http:' || p === 'https:';
+  }
 
   const HOUR_MS = 3600 * 1000;
   const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -524,6 +551,84 @@
     return next;
   }
 
+  /* GitHub Cloud Render configuration (localStorage only) and active tracker session */
+  function normalizeGithubRepo(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return DEFAULT_GITHUB_REPO;
+    s = s
+      .replace(/^https?:\/\/(?:www\.)?github\.com\//i, '')
+      .replace(/^git@github\.com:/i, '')
+      .replace(/^\/+|\/+$/g, '');
+    const parts = s.split('/').filter(Boolean);
+    if (parts.length < 2) {
+      throw new Error('Format repositori tidak valid. Gunakan format owner/repo, contoh: bmtbimfain-tech/bang-motion.');
+    }
+    const owner = parts[0].trim();
+    const repo = parts[1].replace(/\.git$/i, '').trim();
+    const validSeg = /^[A-Za-z0-9_.-]+$/;
+    if (!validSeg.test(owner) || !validSeg.test(repo) || owner === '.' || owner === '..' || repo === '.' || repo === '..') {
+      throw new Error('Nama owner atau repositori GitHub mengandung karakter tidak valid.');
+    }
+    return `${owner}/${repo}`;
+  }
+
+  function getGithubConfig() {
+    const token = (safeStorageGet('local', KEYS.githubToken) || '').trim();
+    const rawRepo = (safeStorageGet('local', KEYS.githubRepo) || '').trim();
+    let repo = DEFAULT_GITHUB_REPO;
+    if (rawRepo) {
+      try { repo = normalizeGithubRepo(rawRepo); } catch (_) { repo = DEFAULT_GITHUB_REPO; }
+    }
+    const rawFps = (safeStorageGet('local', KEYS.githubFps) || '').trim();
+    const fps = rawFps === '30' ? '30' : DEFAULT_GITHUB_FPS;
+    return { token, repo, fps, hasToken: Boolean(token) };
+  }
+
+  function saveGithubConfig({ token, repo, fps } = {}) {
+    const cur = getGithubConfig();
+    const cleanRepo = repo !== undefined ? normalizeGithubRepo(repo) : cur.repo;
+    const nextFps = fps !== undefined ? (String(fps) === '30' ? '30' : '60') : cur.fps;
+    if (token !== undefined) {
+      const cleanToken = String(token).trim();
+      if (cleanToken) safeStorageSet('local', KEYS.githubToken, cleanToken);
+      else safeStorageRemove('local', KEYS.githubToken);
+    }
+    safeStorageSet('local', KEYS.githubRepo, cleanRepo);
+    safeStorageSet('local', KEYS.githubFps, nextFps);
+    emitSettingsChanged({ kind: 'github' });
+    return getGithubConfig();
+  }
+
+  function clearGithubToken() {
+    safeStorageRemove('local', KEYS.githubToken);
+    emitSettingsChanged({ kind: 'github' });
+    return getGithubConfig();
+  }
+
+  function getCloudRenderSession() {
+    const raw = safeStorageGet('session', KEYS.cloudTracker);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveCloudRenderSession(session) {
+    if (!session || typeof session !== 'object') {
+      safeStorageRemove('session', KEYS.cloudTracker);
+      return null;
+    }
+    safeStorageSet('session', KEYS.cloudTracker, JSON.stringify(session));
+    return session;
+  }
+
+  function clearCloudRenderSession() {
+    safeStorageRemove('session', KEYS.cloudTracker);
+  }
+
   /* IndexedDB storage for large payloads (WAV Data URLs & generated HTML) */
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -624,25 +729,7 @@
     for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
   }
 
-  function pcmBase64ToWav(base64Data, mimeType = 'audio/L16;codec=pcm;rate=24000') {
-    const pcmBytes = base64ToBytes(base64Data);
-    const hasRiffHeader = pcmBytes.length >= 44 &&
-      pcmBytes[0] === 0x52 && pcmBytes[1] === 0x49 && pcmBytes[2] === 0x46 && pcmBytes[3] === 0x46;
-
-    if (hasRiffHeader || /audio\/wav/i.test(mimeType)) {
-      const dv = new DataView(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength);
-      const sr = pcmBytes.length >= 28 ? dv.getUint32(24, true) : 24000;
-      return {
-        buffer: pcmBytes.buffer.slice(pcmBytes.byteOffset, pcmBytes.byteOffset + pcmBytes.byteLength),
-        blob: new Blob([pcmBytes], { type: 'audio/wav' }),
-        sampleRate: sr || 24000
-      };
-    }
-
-    const rateMatch = String(mimeType).match(/rate=(\d+)/i);
-    const chMatch = String(mimeType).match(/channels?=(\d+)/i);
-    const sampleRate = rateMatch ? Math.max(8000, Number(rateMatch[1])) : 24000;
-    const channels = chMatch ? Math.max(1, Number(chMatch[1])) : 1;
+  function buildWavBuffer(pcmBytes, sampleRate, channels = 1) {
     const bitsPerSample = 16;
     const dataLen = pcmBytes.byteLength;
     const byteRate = sampleRate * channels * (bitsPerSample / 8);
@@ -664,6 +751,29 @@
     writeAscii(view, 36, 'data');
     view.setUint32(40, dataLen, true);
     new Uint8Array(wavBuffer, 44).set(pcmBytes);
+    return wavBuffer;
+  }
+
+  function pcmBase64ToWav(base64Data, mimeType = 'audio/L16;codec=pcm;rate=24000') {
+    const pcmBytes = base64ToBytes(base64Data);
+    const hasRiffHeader = pcmBytes.length >= 44 &&
+      pcmBytes[0] === 0x52 && pcmBytes[1] === 0x49 && pcmBytes[2] === 0x46 && pcmBytes[3] === 0x46;
+
+    if (hasRiffHeader || /audio\/wav/i.test(mimeType)) {
+      const dv = new DataView(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength);
+      const sr = pcmBytes.length >= 28 ? dv.getUint32(24, true) : 24000;
+      return {
+        buffer: pcmBytes.buffer.slice(pcmBytes.byteOffset, pcmBytes.byteOffset + pcmBytes.byteLength),
+        blob: new Blob([pcmBytes], { type: 'audio/wav' }),
+        sampleRate: sr || 24000
+      };
+    }
+
+    const rateMatch = String(mimeType).match(/rate=(\d+)/i);
+    const chMatch = String(mimeType).match(/channels?=(\d+)/i);
+    const sampleRate = rateMatch ? Math.max(8000, Number(rateMatch[1])) : 24000;
+    const channels = chMatch ? Math.max(1, Number(chMatch[1])) : 1;
+    const wavBuffer = buildWavBuffer(pcmBytes, sampleRate, channels);
 
     return {
       buffer: wavBuffer,
@@ -1243,18 +1353,54 @@
     return text;
   }
 
+  // Scan <audio> tags with indexOf to avoid regex backtracking on multi-MB WAV data URLs.
+  function findVoAudioTag(html) {
+    const src = String(html || '');
+    const openRe = /<audio\b/gi;
+    let m;
+    while ((m = openRe.exec(src)) !== null) {
+      const start = m.index;
+      const end = src.indexOf('>', start);
+      if (end === -1) break;
+      const tag = src.slice(start, end + 1);
+      if (/\bid\s*=\s*["']vo["']/i.test(tag)) {
+        const attrMatch = /\bsrc\s*=\s*(["'])/i.exec(tag);
+        let attrStart = -1;
+        let attrEnd = -1;
+        let srcVal = '';
+        if (attrMatch) {
+          const quote = attrMatch[1];
+          const valStart = attrMatch.index + attrMatch[0].length;
+          const valEnd = tag.indexOf(quote, valStart);
+          if (valEnd !== -1) {
+            attrStart = attrMatch.index;
+            attrEnd = valEnd + 1;
+            srcVal = tag.slice(valStart, valEnd);
+          }
+        }
+        return { start, end: end + 1, tag, attrStart, attrEnd, srcVal };
+      }
+      openRe.lastIndex = end + 1;
+    }
+    return null;
+  }
+
+  function replaceVoTagSrc(html, hit, nextSrc) {
+    const cleanSrc = String(nextSrc || '').trim();
+    let nextTag;
+    if (hit.attrStart !== -1) {
+      nextTag = hit.tag.slice(0, hit.attrStart) + `src="${cleanSrc}"` + hit.tag.slice(hit.attrEnd);
+    } else {
+      nextTag = hit.tag.replace(/>$/, ` src="${cleanSrc}">`);
+    }
+    return html.slice(0, hit.start) + nextTag + html.slice(hit.end);
+  }
+
   function injectVoDataUrl(html, wavDataUrl) {
     const cleanUrl = String(wavDataUrl || '').trim();
     if (!cleanUrl) return html;
-    const voTagRe = /<audio\b[^>]*\bid=["']vo["'][^>]*>/i;
-    if (voTagRe.test(html)) {
-      return html.replace(voTagRe, tag => {
-        if (/\bsrc\s*=\s*["'][^"']*["']/i.test(tag)) {
-          return tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${cleanUrl}"`);
-        }
-        return tag.replace(/>$/, ` src="${cleanUrl}">`);
-      });
-    }
+    const hit = findVoAudioTag(html);
+    if (hit) return replaceVoTagSrc(html, hit, cleanUrl);
     const audioTag = `<audio id="vo" src="${cleanUrl}" preload="auto"></audio>\n`;
     if (/<body[^>]*>/i.test(html)) {
       return html.replace(/<body[^>]*>/i, match => `${match}\n${audioTag}`);
@@ -1331,6 +1477,356 @@
     const raw = extractTextCandidate(json);
     const cleanHtml = extractHtmlCode(raw);
     return injectVoDataUrl(cleanHtml, wavDataUrl);
+  }
+
+  /* GitHub Cloud Render: VO asset extraction, UTF-8 encoding, and Actions API client */
+  function utf8ToBase64(str) {
+    const text = String(str || '');
+    if (typeof TextEncoder === 'function') {
+      return bytesToBase64(new TextEncoder().encode(text));
+    }
+    return btoa(unescape(encodeURIComponent(text)));
+  }
+
+  function buildRenderSlug(rawName, nowDate = new Date()) {
+    const proj = getProjectState();
+    const raw = String(rawName || '').trim() || String(proj.topic || '').trim() || 'video';
+    const noExt = raw.replace(/\.html?$/i, '');
+    const base = noExt
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .replace(/-\d{8}-\d{6}$/, '')
+      .slice(0, 36)
+      .replace(/-+$/g, '') || 'video';
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const d = nowDate && typeof nowDate.getFullYear === 'function' && !Number.isNaN(nowDate.getTime()) ? nowDate : new Date();
+    const stamp =
+      String(d.getFullYear()) +
+      pad2(d.getMonth() + 1) +
+      pad2(d.getDate()) + '-' +
+      pad2(d.getHours()) +
+      pad2(d.getMinutes()) +
+      pad2(d.getSeconds());
+    return `${base}-${stamp}`;
+  }
+
+  function resolveAudioExt(mimeType = '', fileName = '') {
+    const nameMatch = String(fileName || '').trim().match(/\.(mp3|m4a|wav)$/i);
+    if (nameMatch) return nameMatch[1].toLowerCase();
+    const mime = String(mimeType || '').toLowerCase();
+    if (/mpeg|mp3/.test(mime)) return 'mp3';
+    if (/mp4|m4a|x-m4a|aac/.test(mime)) return 'm4a';
+    if (/wav|wave|x-wav|pcm|l16/.test(mime)) return 'wav';
+    return '';
+  }
+
+  function parseEmbeddedVoFromHtml(html) {
+    const hit = findVoAudioTag(html);
+    if (!hit || !hit.srcVal) return null;
+    const m = hit.srcVal.match(/^data:(audio\/[^;,]+)(?:;[^,]*)?;base64,([\s\S]+)$/i);
+    if (!m) return null;
+    return {
+      hit,
+      mimeType: m[1].trim(),
+      base64: m[2].replace(/\s+/g, '')
+    };
+  }
+
+  function audioBufferToWavBase64(audioBuffer) {
+    const channels = Math.max(1, audioBuffer.numberOfChannels || 1);
+    const sampleRate = Math.max(8000, Math.round(audioBuffer.sampleRate || 24000));
+    const len = audioBuffer.length;
+    const pcmBytes = new Uint8Array(len * channels * 2);
+    const pcmView = new DataView(pcmBytes.buffer);
+    const chData = Array.from({ length: channels }, (_, c) => audioBuffer.getChannelData(c));
+    let offset = 0;
+    for (let i = 0; i < len; i++) {
+      for (let c = 0; c < channels; c++) {
+        const sample = Math.max(-1, Math.min(1, chData[c][i] || 0));
+        pcmView.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+        offset += 2;
+      }
+    }
+    return bytesToBase64(new Uint8Array(buildWavBuffer(pcmBytes, sampleRate, channels)));
+  }
+
+  async function inspectSandboxVoSource(html) {
+    const embedded = parseEmbeddedVoFromHtml(html);
+    if (embedded) {
+      const ext = resolveAudioExt(embedded.mimeType) || 'wav';
+      return {
+        hasAudio: true,
+        source: 'embedded',
+        ext,
+        fileName: '',
+        label: `Audio VO tertanam di kode HTML (akan diunggah sebagai .${ext})`
+      };
+    }
+    const proj = getProjectState();
+    if (proj.audioMode === 'no-vo' || proj.audioMode === 'none') {
+      return {
+        hasAudio: false,
+        source: 'muted',
+        ext: '',
+        fileName: '',
+        label: 'Mode visual murni aktif di Brief AI (tanpa audio VO)'
+      };
+    }
+    const payload = (await getPayload('vo_wav')) || (await getPayload('vo_audio'));
+    if (payload && payload.dataUrl && /^data:audio\//i.test(payload.dataUrl)) {
+      const ext = resolveAudioExt(payload.mimeType, payload.fileName) || 'wav';
+      const nameInfo = payload.fileName || `tersimpan .${ext}`;
+      return {
+        hasAudio: true,
+        source: 'idb',
+        ext,
+        fileName: payload.fileName || '',
+        label: `Audio VO Studio siap disertakan (${nameInfo})`
+      };
+    }
+    return {
+      hasAudio: false,
+      source: 'none',
+      ext: '',
+      fileName: '',
+      label: 'Tanpa audio VO (render video visual murni)'
+    };
+  }
+
+  async function extractSandboxVoAsset(html, slug, opts = {}) {
+    let outHtml = String(html || '');
+    if (opts.ratio === '16:9' || opts.ratio === '9:16') {
+      outHtml = outHtml.replace(
+        /\b((?:const|let|var)\s+ASPECT\s*=\s*)(['"])(?:16:9|9:16)\2/,
+        `$1$2${opts.ratio}$2`
+      );
+    }
+
+    async function normalizeAudioBinary(base64Raw, mimeType, fileName) {
+      const cleanBase64 = String(base64Raw || '').replace(/\s+/g, '');
+      const knownExt = resolveAudioExt(mimeType, fileName);
+      if (knownExt) {
+        return { base64: cleanBase64, ext: knownExt, mimeType: mimeType || `audio/${knownExt}` };
+      }
+      // Transcode non-WAV/MP3/M4A browser recordings (e.g. OGG) so render-video.yml can merge them.
+      try {
+        const bytes = base64ToBytes(cleanBase64);
+        const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        const decoded = await decodeAudioArrayBuffer(buf);
+        return { base64: audioBufferToWavBase64(decoded), ext: 'wav', mimeType: 'audio/wav' };
+      } catch (_) {
+        return { base64: cleanBase64, ext: 'wav', mimeType: mimeType || 'audio/wav' };
+      }
+    }
+
+    const embedded = parseEmbeddedVoFromHtml(outHtml);
+    if (embedded) {
+      const audio = await normalizeAudioBinary(embedded.base64, embedded.mimeType, '');
+      const relSrc = `./${slug}.${audio.ext}`;
+      outHtml = replaceVoTagSrc(outHtml, embedded.hit, relSrc);
+      return {
+        html: outHtml,
+        audio: { ...audio, source: 'embedded', fileName: `${slug}.${audio.ext}` }
+      };
+    }
+
+    const proj = getProjectState();
+    if (proj.audioMode !== 'no-vo' && proj.audioMode !== 'none') {
+      const payload = (await getPayload('vo_wav')) || (await getPayload('vo_audio'));
+      if (payload && payload.dataUrl) {
+        const m = String(payload.dataUrl).match(/^data:([^;,]+)(?:;[^,]*)?;base64,([\s\S]+)$/i);
+        if (m) {
+          const audio = await normalizeAudioBinary(m[2], payload.mimeType || m[1], payload.fileName || '');
+          const relSrc = `./${slug}.${audio.ext}`;
+          outHtml = injectVoDataUrl(outHtml, relSrc);
+          return {
+            html: outHtml,
+            audio: { ...audio, source: 'idb', fileName: payload.fileName || `${slug}.${audio.ext}` }
+          };
+        }
+      }
+    }
+
+    return { html: outHtml, audio: null };
+  }
+
+  async function githubApiFetch(path, { token, repo, method = 'GET', body } = {}) {
+    const cleanToken = String(token || '').trim();
+    if (!cleanToken) {
+      throw new Error('Token GitHub belum tersedia. Simpan Personal Access Token di Pengaturan Studio bagian D.');
+    }
+
+    let res;
+    try {
+      res = await fetch(`${GITHUB_API_BASE}${path}`, {
+        method,
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${cleanToken}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(body ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (_) {
+      const netErr = new Error('Gagal terhubung ke api.github.com. Periksa koneksi internet perangkat lalu coba lagi.');
+      netErr.isNetwork = true;
+      throw netErr;
+    }
+
+    const rawText = await res.text();
+    let json = null;
+    try { json = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
+    if (res.ok) return json || {};
+
+    const apiMsg = json && json.message ? String(json.message) : '';
+    const repoLabel = repo || DEFAULT_GITHUB_REPO;
+    let userMsg;
+    if (res.status === 401) {
+      userMsg = 'Token GitHub tidak valid atau kedaluwarsa (HTTP 401). Perbarui Personal Access Token di Pengaturan Studio.';
+    } else if (res.status === 403) {
+      const rem = res.headers && typeof res.headers.get === 'function' ? res.headers.get('x-ratelimit-remaining') : '';
+      if (rem === '0' || /rate limit/i.test(apiMsg)) {
+        userMsg = 'Batas kuota API GitHub tercapai sementara (HTTP 403). Tunggu beberapa menit lalu coba lagi.';
+      } else {
+        userMsg = `Akses ditolak GitHub (HTTP 403). Pastikan token punya izin Contents (Read and write) dan Actions (Read-only) pada ${repoLabel}.`;
+      }
+    } else if (res.status === 404) {
+      userMsg = `Repositori atau workflow tidak ditemukan (HTTP 404). Pastikan repo "${repoLabel}" benar dan .github/workflows/render-video.yml ada di branch utama.`;
+    } else if (res.status === 422) {
+      userMsg = `GitHub menolak muatan berkas (HTTP 422${apiMsg ? ': ' + apiMsg : ''}). Periksa ukuran berkas atau format path.`;
+    } else {
+      userMsg = `Permintaan GitHub API gagal (HTTP ${res.status}${apiMsg ? ': ' + apiMsg : ''}).`;
+    }
+
+    const err = new Error(userMsg);
+    err.status = res.status;
+    err.apiMessage = apiMsg;
+    throw err;
+  }
+
+  async function putGithubContent({ owner, repoName, repoFull, token, filePath, contentBase64, message }) {
+    const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+    const apiPath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/contents/${encodedPath}`;
+    try {
+      return await githubApiFetch(apiPath, {
+        token,
+        repo: repoFull,
+        method: 'PUT',
+        body: { message, content: contentBase64 }
+      });
+    } catch (err) {
+      if (err && err.status === 422) {
+        let existing = null;
+        try {
+          existing = await githubApiFetch(apiPath, { token, repo: repoFull, method: 'GET' });
+        } catch (_) {}
+        if (existing && existing.sha) {
+          return githubApiFetch(apiPath, {
+            token,
+            repo: repoFull,
+            method: 'PUT',
+            body: { message, content: contentBase64, sha: existing.sha }
+          });
+        }
+      }
+      throw err;
+    }
+  }
+
+  async function uploadCloudRender({ html, rawName, ratio, fps, onProgress } = {}) {
+    const cleanHtml = String(html || '');
+    if (!cleanHtml.trim()) {
+      throw new Error('Kode HTML Sandbox masih kosong. Tempel atau muat HTML terlebih dahulu.');
+    }
+    const cfg = getGithubConfig();
+    if (!cfg.token) {
+      throw new Error('Token GitHub belum diatur. Buka Pengaturan Studio bagian D untuk menyimpan Personal Access Token.');
+    }
+
+    const repoFull = normalizeGithubRepo(cfg.repo);
+    const [owner, repoName] = repoFull.split('/');
+    const targetFps = String(fps || cfg.fps) === '30' ? '30' : '60';
+    const targetRatio = ratio === '9:16' ? '9:16' : '16:9';
+    const slug = buildRenderSlug(rawName);
+    const prepared = await extractSandboxVoAsset(cleanHtml, slug, { ratio: targetRatio });
+
+    // Upload audio first without [render] so render-video.yml skips this commit and avoids double runs.
+    if (prepared.audio) {
+      if (typeof onProgress === 'function') {
+        onProgress({
+          phase: 'uploading',
+          step: 'audio',
+          slug,
+          audioExt: prepared.audio.ext,
+          repo: repoFull,
+          fps: targetFps,
+          ratio: targetRatio
+        });
+      }
+      await putGithubContent({
+        owner,
+        repoName,
+        repoFull,
+        token: cfg.token,
+        filePath: `renders/${slug}.${prepared.audio.ext}`,
+        contentBase64: prepared.audio.base64,
+        message: `Upload VO ${slug}.${prepared.audio.ext}`
+      });
+    }
+
+    if (typeof onProgress === 'function') {
+      onProgress({
+        phase: 'uploading',
+        step: 'html',
+        slug,
+        hasAudio: Boolean(prepared.audio),
+        audioExt: prepared.audio ? prepared.audio.ext : '',
+        repo: repoFull,
+        fps: targetFps,
+        ratio: targetRatio
+      });
+    }
+
+    const htmlRes = await putGithubContent({
+      owner,
+      repoName,
+      repoFull,
+      token: cfg.token,
+      filePath: `renders/${slug}.html`,
+      contentBase64: utf8ToBase64(prepared.html),
+      message: `Cloud render ${slug} [render] [${targetFps}fps]`
+    });
+
+    const commitSha = (htmlRes && htmlRes.commit && htmlRes.commit.sha) || '';
+    return {
+      slug,
+      repo: repoFull,
+      fps: targetFps,
+      ratio: targetRatio,
+      hasAudio: Boolean(prepared.audio),
+      audioExt: prepared.audio ? prepared.audio.ext : '',
+      audioSource: prepared.audio ? prepared.audio.source : 'none',
+      commitSha,
+      filePath: `renders/${slug}.html`,
+      actionsUrl: `https://github.com/${repoFull}/actions/workflows/render-video.yml`,
+      startedAt: Date.now()
+    };
+  }
+
+  async function fetchLatestWorkflowRun({ repo, token, headSha } = {}) {
+    const cfg = getGithubConfig();
+    const repoFull = normalizeGithubRepo(repo || cfg.repo);
+    const authToken = String(token || cfg.token).trim();
+    const [owner, repoName] = repoFull.split('/');
+    const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/actions/workflows/render-video.yml/runs?per_page=5`;
+    const json = await githubApiFetch(path, { token: authToken, repo: repoFull, method: 'GET' });
+    const runs = Array.isArray(json && json.workflow_runs) ? json.workflow_runs : [];
+    const matched = headSha ? (runs.find(r => r && r.head_sha === headSha) || null) : (runs[0] || null);
+    return { matched, latest: runs[0] || null, runs };
   }
 
   /* Global injected Settings Dialog (bottom-sheet on mobile, centered modal on desktop) */
@@ -1498,6 +1994,24 @@
     }
     const resetStatsBtn = $('#bmResetStatsBtn', modalEl);
     if (resetStatsBtn) resetStatsBtn.disabled = stats.week.requests === 0;
+
+    const gh = getGithubConfig();
+    const ghTokenIn = $('#bmGhTokenInput', modalEl);
+    const ghRepoIn = $('#bmGhRepoInput', modalEl);
+    const ghFpsSel = $('#bmGhFpsSelect', modalEl);
+    const clearGhBtn = $('#bmClearGhTokenBtn', modalEl);
+    const ghStatusEl = $('#bmGhStatus', modalEl);
+    if (ghTokenIn && document.activeElement !== ghTokenIn) ghTokenIn.value = gh.token;
+    if (ghRepoIn && document.activeElement !== ghRepoIn) ghRepoIn.value = gh.repo;
+    if (ghFpsSel && document.activeElement !== ghFpsSel) ghFpsSel.value = gh.fps;
+    if (clearGhBtn) clearGhBtn.disabled = !gh.hasToken;
+    if (ghStatusEl && !ghStatusEl.dataset.userMsg) {
+      if (gh.hasToken) {
+        setStatus(ghStatusEl, `Token GitHub tersimpan (${maskApiKey(gh.token)}) untuk ${gh.repo} (${gh.fps} FPS).`, 'ok');
+      } else {
+        setStatus(ghStatusEl, 'Belum ada Token GitHub tersimpan. Simpan Personal Access Token untuk mengaktifkan Cloud Render.');
+      }
+    }
   }
 
   function ensureSettingsModal() {
@@ -1509,7 +2023,7 @@
     modalEl.innerHTML = [
       '<div class="modal-shell">',
       '  <div class="modal-head">',
-      '    <h2 id="bmSettingsTitle">Pengaturan Studio &amp; Gemini API</h2>',
+      '    <h2 id="bmSettingsTitle">Pengaturan Studio, Gemini &amp; GitHub</h2>',
       `    <button id="bmCloseModalBtn" class="btn icon-btn" type="button" aria-label="Tutup pengaturan" title="Tutup">${ICON_CLOSE}</button>`,
       '  </div>',
       '  <div class="modal-body">',
@@ -1569,6 +2083,37 @@
       '        <button id="bmResetStatsBtn" class="btn" type="button">Reset Statistik</button>',
       '        <a class="btn" href="https://aistudio.google.com/usage" target="_blank" rel="noopener">Cek Kuota AI Studio</a>',
       '      </div>',
+      '    </section>',
+      '    <section id="bmSecGithubSection" class="modal-section" aria-labelledby="bmSecGithub">',
+      '      <h3 id="bmSecGithub">D. Integrasi Cloud Render (GitHub)</h3>',
+      '      <div class="field-grid">',
+      '        <div class="field">',
+      '          <label for="bmGhTokenInput">GitHub Personal Access Token (lokal perangkat)</label>',
+      '          <div class="input-row">',
+      '            <input id="bmGhTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_... atau github_pat_...">',
+      '            <button id="bmToggleGhVisBtn" class="btn btn-compact" type="button" aria-pressed="false">Tampilkan</button>',
+      '          </div>',
+      '          <p class="helper-note">Disimpan eksklusif di localStorage perangkat Anda. Token membutuhkan izin Contents (Read and write) dan Actions (Read-only).</p>',
+      '        </div>',
+      '        <div class="field-grid cols-2">',
+      '          <div class="field">',
+      '            <label for="bmGhRepoInput">Repositori Target (owner/repo)</label>',
+      '            <input id="bmGhRepoInput" type="text" spellcheck="false" value="bmtbimfain-tech/bang-motion" placeholder="bmtbimfain-tech/bang-motion">',
+      '          </div>',
+      '          <div class="field">',
+      '            <label for="bmGhFpsSelect">FPS Default Cloud Render</label>',
+      '            <select id="bmGhFpsSelect">',
+      '              <option value="60">60 FPS (Halus, Default)</option>',
+      '              <option value="30">30 FPS (Render Lebih Cepat)</option>',
+      '            </select>',
+      '          </div>',
+      '        </div>',
+      '        <div class="controls-grid" style="margin-top:0">',
+      '          <button id="bmSaveGhBtn" class="btn btn-primary" type="button">Simpan Konfigurasi GitHub</button>',
+      '          <button id="bmClearGhTokenBtn" class="btn" type="button">Hapus Token</button>',
+      '        </div>',
+      '      </div>',
+      '      <p id="bmGhStatus" class="status-banner" role="status" aria-live="polite">Belum ada Token GitHub tersimpan.</p>',
       '    </section>',
       '  </div>',
       '</div>'
@@ -1673,6 +2218,53 @@
       resetTokenLedger();
     };
 
+    const ghTokenIn = $('#bmGhTokenInput', modalEl);
+    const toggleGhVisBtn = $('#bmToggleGhVisBtn', modalEl);
+    const ghRepoIn = $('#bmGhRepoInput', modalEl);
+    const ghFpsSel = $('#bmGhFpsSelect', modalEl);
+    const saveGhBtn = $('#bmSaveGhBtn', modalEl);
+    const clearGhTokenBtn = $('#bmClearGhTokenBtn', modalEl);
+    const ghStatus = $('#bmGhStatus', modalEl);
+
+    toggleGhVisBtn.onclick = () => {
+      const show = ghTokenIn.type === 'password';
+      ghTokenIn.type = show ? 'text' : 'password';
+      toggleGhVisBtn.setAttribute('aria-pressed', String(show));
+      toggleGhVisBtn.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+    };
+
+    saveGhBtn.onclick = () => {
+      try {
+        const saved = saveGithubConfig({
+          token: ghTokenIn.value,
+          repo: ghRepoIn.value,
+          fps: ghFpsSel.value
+        });
+        ghRepoIn.value = saved.repo;
+        ghFpsSel.value = saved.fps;
+        ghStatus.dataset.userMsg = '1';
+        if (saved.hasToken) {
+          setStatus(ghStatus, `Konfigurasi GitHub disimpan (${saved.repo}, ${saved.fps} FPS, token ${maskApiKey(saved.token)}).`, 'ok');
+        } else {
+          setStatus(ghStatus, `Target ${saved.repo} (${saved.fps} FPS) disimpan. Token GitHub belum diisi.`, 'err');
+        }
+      } catch (err) {
+        ghStatus.dataset.userMsg = '1';
+        setStatus(ghStatus, err.message, 'err');
+        ghRepoIn.focus();
+      }
+    };
+
+    clearGhTokenBtn.onclick = () => {
+      const after = clearGithubToken();
+      ghTokenIn.value = '';
+      ghTokenIn.type = 'password';
+      toggleGhVisBtn.setAttribute('aria-pressed', 'false');
+      toggleGhVisBtn.textContent = 'Tampilkan';
+      ghStatus.dataset.userMsg = '1';
+      setStatus(ghStatus, `Token GitHub dihapus dari perangkat (${after.repo} tetap tersimpan).`);
+    };
+
     document.addEventListener('bm:settings-changed', () => {
       renderSettingsModalContent();
     });
@@ -1681,9 +2273,11 @@
     return modalEl;
   }
 
-  function openSettingsModal(triggerEl) {
+  function openSettingsModal(triggerEl, focusSection = '') {
     const dlg = ensureSettingsModal();
     lastTriggerEl = triggerEl || document.activeElement;
+    const ghStatus = $('#bmGhStatus', dlg);
+    if (ghStatus) delete ghStatus.dataset.userMsg;
     renderSettingsModalContent();
     if (typeof dlg.showModal === 'function') {
       if (!dlg.open) dlg.showModal();
@@ -1692,6 +2286,13 @@
       dlg.open = true;
     }
     document.body.classList.add('modal-open');
+    if (focusSection === 'github') {
+      const sec = $('#bmSecGithubSection', dlg);
+      const tokenIn = $('#bmGhTokenInput', dlg);
+      if (sec && typeof sec.scrollIntoView === 'function') sec.scrollIntoView({ block: 'start' });
+      if (tokenIn && typeof tokenIn.focus === 'function') tokenIn.focus();
+      return;
+    }
     const closeBtn = $('#bmCloseModalBtn', dlg);
     if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
   }
@@ -1752,54 +2353,294 @@
     }
   }
 
-  function initShell(activePage) {
+  let shellInitialized = false;
+  let routerInitialized = false;
+  const themeListeners = [];
+  const pageRegistry = new Map();
+  const parsedPageCache = new Map();
+  let activePageName = '';
+  let activePageCleanup = null;
+  let routerSwapping = false;
+  let navSeq = 0;
+
+  function applyTheme(theme) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    const metaTheme = $('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#101216' : '#F3F1EB');
     const themeBtn = $('#themeBtn');
-    const settingsBtn = $('#settingsBtn');
-    const listeners = [];
+    if (themeBtn) {
+      const isDark = next === 'dark';
+      themeBtn.setAttribute('aria-pressed', String(isDark));
+      themeBtn.setAttribute('aria-label', isDark ? 'Tema gelap aktif, ketuk untuk mode terang' : 'Tema terang aktif, ketuk untuk mode gelap');
+      themeBtn.title = isDark ? 'Tema Gelap (ketuk untuk Terang)' : 'Tema Terang (ketuk untuk Gelap)';
+      themeBtn.innerHTML = isDark ? ICON_MOON : ICON_SUN;
+    }
+    safeStorageSet('local', KEYS.theme, next);
+    themeListeners.slice().forEach(fn => {
+      try { fn(next); } catch (_) {}
+    });
+  }
 
-    /* Run legacy single-key migration immediately on boot */
-    getKeyStore();
+  const shellApi = {
+    onThemeChange(fn) {
+      if (typeof fn !== 'function') return () => {};
+      themeListeners.push(fn);
+      return () => {
+        const idx = themeListeners.indexOf(fn);
+        if (idx !== -1) themeListeners.splice(idx, 1);
+      };
+    }
+  };
 
-    function applyTheme(theme) {
-      const next = theme === 'dark' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = next;
-      if (themeBtn) {
-        const isDark = next === 'dark';
-        themeBtn.setAttribute('aria-pressed', String(isDark));
-        themeBtn.setAttribute('aria-label', isDark ? 'Tema gelap aktif, ketuk untuk mode terang' : 'Tema terang aktif, ketuk untuk mode gelap');
-        themeBtn.title = isDark ? 'Tema Gelap (ketuk untuk Terang)' : 'Tema Terang (ketuk untuk Gelap)';
-        themeBtn.innerHTML = isDark ? ICON_MOON : ICON_SUN;
-      }
-      safeStorageSet('local', KEYS.theme, next);
-      listeners.forEach(fn => {
-        try { fn(next); } catch (_) {}
+  function registerServiceWorkerIfHttp() {
+    if (!isHttpProtocol()) return;
+    if (global.navigator && 'serviceWorker' in global.navigator && typeof global.navigator.serviceWorker.register === 'function') {
+      global.navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    }
+  }
+
+  function parsePageDocument(htmlText) {
+    const doc = new DOMParser().parseFromString(String(htmlText || ''), 'text/html');
+    const titleEl = doc.querySelector('title');
+    const mainEl = doc.querySelector('main#main') || doc.querySelector('main');
+    const scriptEl = doc.querySelector('script[data-bm-page]');
+    return {
+      title: titleEl ? titleEl.textContent : document.title,
+      mainHtml: mainEl ? mainEl.innerHTML : '',
+      pageScript: scriptEl ? scriptEl.textContent : ''
+    };
+  }
+
+  async function fetchAndCachePage(file) {
+    const existing = parsedPageCache.get(file);
+    const pageName = FILE_TO_PAGE[file];
+    if (existing && (existing.pageScript || pageRegistry.has(pageName))) {
+      return existing;
+    }
+    const res = await fetch(`./${file}`, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const parsed = parsePageDocument(await res.text());
+    parsedPageCache.set(file, parsed);
+    return parsed;
+  }
+
+  function prefetchPagesOnIdle() {
+    if (!isHttpProtocol() || typeof global.fetch !== 'function' || typeof DOMParser !== 'function') return;
+    const files = Object.values(PAGE_TO_FILE);
+    const run = () => {
+      files.forEach(file => {
+        const pageName = FILE_TO_PAGE[file];
+        const cached = parsedPageCache.get(file);
+        if (!cached || (!cached.pageScript && !pageRegistry.has(pageName))) {
+          fetchAndCachePage(file).catch(() => {});
+        }
+      });
+    };
+    if (typeof global.requestIdleCallback === 'function') {
+      global.requestIdleCallback(run, { timeout: 1500 });
+    } else {
+      setTimeout(run, 250);
+    }
+  }
+
+  function destroyStageFrame(frameEl) {
+    if (!frameEl) return;
+    setFrameActive(frameEl, false, false);
+    try {
+      frameEl.src = 'about:blank';
+      frameEl.removeAttribute('src');
+    } catch (_) {}
+  }
+
+  function teardownActivePage() {
+    if (typeof activePageCleanup === 'function') {
+      try { activePageCleanup(); } catch (_) {}
+    }
+    activePageCleanup = null;
+    const mainEl = $('#main');
+    if (!mainEl) return;
+    $$('iframe', mainEl).forEach(destroyStageFrame);
+    $$('audio,video', mainEl).forEach(media => {
+      try {
+        media.pause();
+        media.removeAttribute('src');
+        if (typeof media.load === 'function') media.load();
+      } catch (_) {}
+    });
+  }
+
+  function mountRegisteredPage(pageName) {
+    const file = PAGE_TO_FILE[pageName];
+    const mainEl = $('#main');
+    if (file && mainEl && !parsedPageCache.has(file)) {
+      parsedPageCache.set(file, {
+        title: document.title,
+        mainHtml: mainEl.innerHTML,
+        pageScript: ''
       });
     }
-
-    let savedTheme = safeStorageGet('local', KEYS.theme) || '';
-    if (!savedTheme && global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches) {
-      savedTheme = 'dark';
+    const shell = initShell(pageName);
+    activePageName = pageName;
+    const initFn = pageRegistry.get(pageName);
+    if (typeof initFn === 'function') {
+      const cleanup = initFn(shell);
+      activePageCleanup = typeof cleanup === 'function' ? cleanup : null;
     }
-    applyTheme(savedTheme || 'light');
+  }
 
-    if (themeBtn) {
-      themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  function registerPage(pageName, initFn) {
+    pageRegistry.set(pageName, initFn);
+    if (!routerSwapping && !activePageName) {
+      mountRegisteredPage(pageName);
+      if (isHttpProtocol() && global.history && typeof global.history.replaceState === 'function') {
+        try {
+          const curUrl = (global.location.pathname || '') + (global.location.search || '') + (global.location.hash || '');
+          global.history.replaceState({ bmPage: pageName }, '', curUrl);
+        } catch (_) {}
+      }
     }
-    if (settingsBtn) {
-      settingsBtn.onclick = () => openSettingsModal(settingsBtn);
+  }
+
+  async function navigate(href, opts = {}) {
+    const push = opts.push !== false;
+    if (!isHttpProtocol() || typeof DOMParser !== 'function' || typeof global.fetch !== 'function') {
+      global.location.href = href;
+      return false;
     }
 
-    syncSettingsHeaderButton();
-    document.addEventListener('bm:settings-changed', syncSettingsHeaderButton);
+    let url;
+    try {
+      url = new URL(href, global.location.href);
+    } catch (_) {
+      global.location.href = href;
+      return false;
+    }
+    if (url.origin !== global.location.origin) {
+      global.location.href = href;
+      return false;
+    }
+
+    const file = (url.pathname.split('/').pop() || 'index.html').trim();
+    if (!Object.prototype.hasOwnProperty.call(FILE_TO_PAGE, file)) {
+      global.location.href = href;
+      return false;
+    }
+
+    const targetPage = FILE_TO_PAGE[file];
+    if (push && targetPage === activePageName && url.search === (global.location.search || '')) {
+      if (typeof global.scrollTo === 'function') global.scrollTo(0, 0);
+      return true;
+    }
+
+    const seq = ++navSeq;
+    try {
+      const entry = await fetchAndCachePage(file);
+      if (seq !== navSeq) return true;
+      const mainEl = $('#main');
+      if (!mainEl || !entry.mainHtml) throw new Error('Main element missing');
+
+      teardownActivePage();
+      if (push && global.history && typeof global.history.pushState === 'function') {
+        global.history.pushState({ bmPage: targetPage }, '', url.pathname + url.search + url.hash);
+      }
+
+      document.title = entry.title;
+      mainEl.innerHTML = entry.mainHtml;
+      initShell(targetPage);
+      if (typeof global.scrollTo === 'function') global.scrollTo(0, 0);
+
+      if (!pageRegistry.has(targetPage) && entry.pageScript) {
+        routerSwapping = true;
+        try {
+          const scriptNode = document.createElement('script');
+          scriptNode.textContent = entry.pageScript;
+          document.body.appendChild(scriptNode);
+          scriptNode.remove();
+        } finally {
+          routerSwapping = false;
+        }
+      }
+
+      mountRegisteredPage(targetPage);
+      return true;
+    } catch (_) {
+      global.location.href = href;
+      return false;
+    }
+  }
+
+  function setupInstantRouter() {
+    if (routerInitialized || !isHttpProtocol()) return;
+    routerInitialized = true;
+
+    document.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+
+      const rawHref = link.getAttribute('href');
+      if (!rawHref || rawHref.startsWith('#')) return;
+
+      let url;
+      try {
+        url = new URL(rawHref, global.location.href);
+      } catch (_) {
+        return;
+      }
+      if (url.origin !== global.location.origin) return;
+
+      const curDir = (global.location.pathname || '/').replace(/[^/]*$/, '');
+      const targetDir = url.pathname.replace(/[^/]*$/, '');
+      const file = url.pathname.split('/').pop() || 'index.html';
+      if (targetDir === curDir && Object.prototype.hasOwnProperty.call(FILE_TO_PAGE, file)) {
+        e.preventDefault();
+        navigate(url.pathname + url.search + url.hash, { push: true });
+      }
+    });
+
+    global.addEventListener('popstate', () => {
+      if (!isHttpProtocol()) return;
+      const cur = (global.location.pathname || '') + (global.location.search || '') + (global.location.hash || '');
+      navigate(cur, { push: false });
+    });
+  }
+
+  function initShell(activePage) {
+    if (!shellInitialized) {
+      shellInitialized = true;
+      const themeBtn = $('#themeBtn');
+      const settingsBtn = $('#settingsBtn');
+
+      /* Run legacy single-key migration immediately on boot */
+      getKeyStore();
+
+      let savedTheme = safeStorageGet('local', KEYS.theme) || '';
+      if (!savedTheme && global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches) {
+        savedTheme = 'dark';
+      }
+      applyTheme(savedTheme || 'light');
+
+      if (themeBtn) {
+        themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      }
+      if (settingsBtn) {
+        settingsBtn.onclick = () => openSettingsModal(settingsBtn);
+      }
+
+      syncSettingsHeaderButton();
+      document.addEventListener('bm:settings-changed', syncSettingsHeaderButton);
+      registerServiceWorkerIfHttp();
+      setupInstantRouter();
+      prefetchPagesOnIdle();
+    }
 
     $$('.nav-link').forEach(a => {
       if (a.dataset.page === activePage) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
 
-    return {
-      onThemeChange(fn) { if (typeof fn === 'function') listeners.push(fn); }
-    };
+    return shellApi;
   }
 
   function setFrameActive(frameEl, shouldRun, allowResume = true) {
@@ -1840,13 +2681,14 @@
 
   function setupStageObserver(frameEl, monitorEl, canRunFn) {
     let inView = true;
+    let obs = null;
     const gate = () => {
       const allow = !document.hidden && inView && canRunFn();
       setFrameActive(frameEl, allow, allow);
     };
     document.addEventListener('visibilitychange', gate);
     if (typeof IntersectionObserver === 'function' && monitorEl) {
-      const obs = new IntersectionObserver(entries => {
+      obs = new IntersectionObserver(entries => {
         for (const entry of entries) {
           if (entry.target === monitorEl) inView = entry.isIntersecting;
         }
@@ -1854,7 +2696,17 @@
       }, { threshold: 0.15 });
       obs.observe(monitorEl);
     }
-    return { updateGate: gate };
+    return {
+      updateGate: gate,
+      destroy() {
+        document.removeEventListener('visibilitychange', gate);
+        if (obs) {
+          obs.disconnect();
+          obs = null;
+        }
+        destroyStageFrame(frameEl);
+      }
+    };
   }
 
   global.BM = {
@@ -1867,6 +2719,9 @@
     setStatus,
     copyText,
     initShell,
+    registerPage,
+    navigate,
+    destroyStageFrame,
     openSettingsModal,
     closeSettingsModal,
     setFrameActive,
@@ -1908,6 +2763,19 @@
     buildPrompt,
     extractHtmlCode,
     injectVoDataUrl,
-    generateVideoHtml
+    generateVideoHtml,
+    normalizeGithubRepo,
+    getGithubConfig,
+    saveGithubConfig,
+    clearGithubToken,
+    getCloudRenderSession,
+    saveCloudRenderSession,
+    clearCloudRenderSession,
+    utf8ToBase64,
+    buildRenderSlug,
+    inspectSandboxVoSource,
+    extractSandboxVoAsset,
+    uploadCloudRender,
+    fetchLatestWorkflowRun
   };
 })(window);
