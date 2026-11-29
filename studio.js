@@ -2821,7 +2821,7 @@
       branch: CLOUD_RENDER_BRANCH
     });
 
-    const commitSha = (htmlRes && htmlRes.commit && htmlRes.commit.sha) || '';
+    const renderCommitSha = (htmlRes && htmlRes.commit && htmlRes.commit.sha) || '';
     return {
       slug,
       branch: CLOUD_RENDER_BRANCH,
@@ -2831,24 +2831,43 @@
       hasAudio: Boolean(prepared.audio),
       audioExt: prepared.audio ? prepared.audio.ext : '',
       audioSource: prepared.audio ? prepared.audio.source : 'none',
-      commitSha,
+      commitSha: renderCommitSha,
+      renderCommitSha,
       filePath: `renders/${slug}.html`,
       actionsUrl: `https://github.com/${repoFull}/actions/workflows/render-video.yml`,
       startedAt: Date.now()
     };
   }
 
-  async function fetchLatestWorkflowRun({ repo, token, headSha, commitSha, branch = CLOUD_RENDER_BRANCH } = {}) {
+  function isSkippedWorkflowRun(run) {
+    return String((run && run.conclusion) || '').trim().toLowerCase() === 'skipped';
+  }
+
+  function isRenderWorkflowFile(run) {
+    if (!run || !run.path) return true;
+    return /render-video\.ya?ml$/i.test(String(run.path));
+  }
+
+  function hasRenderCommitMarker(run) {
+    const msg = String((run && run.head_commit && run.head_commit.message) || '').toLowerCase();
+    const title = String((run && run.display_title) || '').toLowerCase();
+    return msg.includes('[render]') || title.includes('[render]');
+  }
+
+  async function fetchLatestWorkflowRun({ repo, token, headSha, commitSha, renderCommitSha, branch = CLOUD_RENDER_BRANCH } = {}) {
     const cfg = getGithubConfig();
     const repoFull = normalizeGithubRepo(repo || cfg.repo);
     const authToken = String(token || cfg.token).trim();
     const [owner, repoName] = repoFull.split('/');
-    const targetSha = String(commitSha || headSha || '').trim();
+    const targetSha = String(renderCommitSha || commitSha || headSha || '').trim();
     const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/actions/workflows/render-video.yml/runs?branch=${encodeURIComponent(branch)}&per_page=10`;
     const json = await githubApiFetch(path, { token: authToken, repo: repoFull, method: 'GET' });
     const runs = Array.isArray(json && json.workflow_runs) ? json.workflow_runs : [];
-    const matched = targetSha ? (runs.find(r => r && r.head_sha === targetSha) || null) : (runs[0] || null);
-    return { matched, latest: runs[0] || null, runs };
+    const validRuns = runs.filter(r => r && !isSkippedWorkflowRun(r) && isRenderWorkflowFile(r));
+    const matched = targetSha
+      ? (validRuns.find(r => r.head_sha === targetSha) || null)
+      : (validRuns.find(r => hasRenderCommitMarker(r) || r.event === 'workflow_dispatch') || null);
+    return { matched, latest: validRuns[0] || runs[0] || null, runs };
   }
 
   let activeCloudWatcher = null;
@@ -3042,10 +3061,18 @@
     return recent || assets[0] || null;
   }
 
-  function matchesExpectedRun(run, { commitSha, expectedSlug, watchStartedAt }) {
+  function matchesExpectedRun(run, { commitSha, renderCommitSha, expectedSlug, watchStartedAt }) {
     if (!run || typeof run !== 'object') return false;
-    const targetSha = String(commitSha || '').trim();
-    if (targetSha && run.head_sha === targetSha) return true;
+    if (isSkippedWorkflowRun(run) || !isRenderWorkflowFile(run)) return false;
+
+    const targetSha = String(renderCommitSha || commitSha || '').trim();
+    if (targetSha) {
+      return run.head_sha === targetSha;
+    }
+
+    if (!hasRenderCommitMarker(run) && run.event !== 'workflow_dispatch') {
+      return false;
+    }
 
     const cleanSlug = String(expectedSlug || '').trim().toLowerCase().replace(/\.mp4$/i, '');
     const commitMsg = String((run.head_commit && run.head_commit.message) || '').toLowerCase();
@@ -3053,8 +3080,6 @@
     if (cleanSlug && (commitMsg.includes(cleanSlug) || title.includes(cleanSlug))) {
       return true;
     }
-
-    if (targetSha) return false;
 
     const createdMs = Date.parse(run.created_at || run.updated_at || 0) || 0;
     if (createdMs && createdMs >= (Number(watchStartedAt) || 0) - 15000) {
@@ -3097,7 +3122,7 @@
     const intervalMs = Math.max(1000, Number(options.intervalMs) || CLOUD_WATCH_INTERVAL_MS);
     const maxWaitMs = Math.max(60000, Number(options.maxWaitMs) || 30 * 60 * 1000);
     const releaseRetryDelayMs = options.releaseRetryDelayMs !== undefined ? Math.max(0, Number(options.releaseRetryDelayMs) || 0) : 3000;
-    const commitSha = String(options.commitSha || '').trim();
+    const renderCommitSha = String(options.renderCommitSha || options.commitSha || '').trim();
     const cleanSlug = String(expectedSlug || '').trim().replace(/\.mp4$/i, '');
 
     let stopped = false;
@@ -3248,7 +3273,7 @@
 
       inTick = true;
       try {
-        const apiPath = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repoName)}/actions/runs?branch=${encodeURIComponent(CLOUD_RENDER_BRANCH)}&per_page=3`;
+        const apiPath = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repoName)}/actions/runs?branch=${encodeURIComponent(CLOUD_RENDER_BRANCH)}&per_page=10`;
         const json = await githubApiFetch(apiPath, {
           token: target.token,
           repo: target.repoFull,
@@ -3258,13 +3283,14 @@
 
         errorCount = 0;
         const runs = Array.isArray(json && json.workflow_runs) ? json.workflow_runs : [];
-        const matched = runs.find(r => matchesExpectedRun(r, { commitSha, expectedSlug: cleanSlug, watchStartedAt })) || null;
+        const candidateRuns = runs.filter(r => r && !isSkippedWorkflowRun(r) && isRenderWorkflowFile(r));
+        const matched = candidateRuns.find(r => matchesExpectedRun(r, { commitSha: renderCommitSha, renderCommitSha, expectedSlug: cleanSlug, watchStartedAt })) || null;
 
         if (!matched) {
           emitUpdate({
             phase: 'queued',
             stageLabel: 'Menunggu runner',
-            message: 'Menunggu runner GitHub Actions mendaftarkan antrean render di cabang render-tmp...'
+            message: 'Menunggu runner GitHub Actions mendaftarkan antrean [render] di cabang render-tmp...'
           });
           scheduleNext(intervalMs);
           return;
@@ -3273,6 +3299,15 @@
         if (matched.status === 'completed') {
           if (matched.conclusion === 'success') {
             await resolveAndDownloadRelease(matched);
+            return;
+          }
+          if (isSkippedWorkflowRun(matched)) {
+            emitUpdate({
+              phase: 'queued',
+              stageLabel: 'Menunggu runner',
+              message: 'Mengabaikan commit non-[render] yang dilewati. Menunggu runner render HTML...'
+            });
+            scheduleNext(intervalMs);
             return;
           }
           const errText = matched.conclusion === 'cancelled'

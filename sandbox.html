@@ -14,6 +14,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="studio.css">
+<style id="bmSandboxTouchStyle">
+.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
+.key-actions .btn{min-height:48px}
+#sbName,#sbRatio,#sbCloudFps,.btn,.btn-compact,.check-row{min-height:48px}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Langsung ke area kerja</a>
@@ -186,6 +191,16 @@
 BM.registerPage('sandbox', function () {
   'use strict';
   const $ = BM.$;
+
+  if (!document.getElementById('bmSandboxTouchStyle')) {
+    const st = document.createElement('style');
+    st.id = 'bmSandboxTouchStyle';
+    st.textContent =
+      '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
+      '.key-actions .btn{min-height:48px}' +
+      '#sbName,#sbRatio,#sbCloudFps,.btn,.btn-compact,.check-row{min-height:48px}';
+    document.head.appendChild(st);
+  }
 
   const sbNameEl = $('#sbName');
   const sbRatioEl = $('#sbRatio');
@@ -362,11 +377,12 @@ BM.registerPage('sandbox', function () {
   }
 
   function buildSessionDetail(session, extraNote = '') {
+    const renderSha = session.renderCommitSha || session.commitSha || '';
     const parts = [
       session.filePath,
       `${session.fps} FPS`,
       session.hasAudio ? `VO .${session.audioExt}` : 'tanpa VO',
-      session.runNumber ? `Run #${session.runNumber}` : (session.commitSha ? `SHA ${session.commitSha.slice(0, 7)}` : '')
+      session.runNumber ? `Run #${session.runNumber}` : (renderSha ? `SHA ${renderSha.slice(0, 7)}` : '')
     ].filter(Boolean);
     if (extraNote) parts.push(extraNote);
     return parts.join(' · ');
@@ -624,8 +640,10 @@ BM.registerPage('sandbox', function () {
 
     const targetRepo = session.repo || gh.repo;
     const [owner, repoName] = targetRepo.split('/');
+    const targetSha = session.renderCommitSha || session.commitSha || '';
     activeWatcher = BM.startCloudRenderWatcher(owner, repoName, gh.token, session.slug, {
-      commitSha: session.commitSha,
+      commitSha: targetSha,
+      renderCommitSha: targetSha,
       startedAt: session.startedAt,
       initialDelayMs: 2500,
       onUpdate(state) {
@@ -697,7 +715,7 @@ BM.registerPage('sandbox', function () {
 
   function restoreCloudSession() {
     const saved = BM.getCloudRenderSession();
-    if (!saved || !saved.commitSha) return;
+    if (!saved || !(saved.renderCommitSha || saved.commitSha)) return;
     if (saved.phase === 'completed' || saved.phase === 'error') {
       activeCloudSession = saved;
       applySessionToTracker(saved);
@@ -1033,8 +1051,11 @@ BM.registerPage('sandbox', function () {
         }
       });
 
+      const renderSha = uploaded.renderCommitSha || uploaded.commitSha || '';
       const session = {
         ...uploaded,
+        commitSha: renderSha,
+        renderCommitSha: renderSha,
         phase: 'queued',
         stageLabel: 'Menunggu runner',
         statusMessage: `Berkas ${uploaded.filePath} terkirim ke cabang render-tmp. Menunggu runner GitHub Actions...`,
