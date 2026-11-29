@@ -151,7 +151,8 @@ bumper, intro, dan kinetic typography; `starter-explainer-*.html` untuk explaine
 dengan akhiran mode/gaya (`-kartun`, `-jurnalisme`, `-katalog`, `-sketsa` = kolase;
 tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung); dan
 `starter-canvas-shorts.html` (Paket C) untuk video vertikal/landscape multi-scene
-berbasis HTML5 Canvas 2D `(ctx, s)`. Kartun panggung adalah mode explainer (gaya 6),
+berbasis HTML5 Canvas 2D `(ctx, s)`, serta `starter-stickman.html` (Stickman Director)
+untuk animasi karakter stickman SVG bersendi dalam 8 gaya Code Engine (`B1`-`B8`). Kartun panggung adalah mode explainer (gaya 6),
 bukan kategori sendiri: tujuannya tetap menjelaskan dengan VO, yang berbeda hanya
 cara produksinya.
 
@@ -164,6 +165,7 @@ cara produksinya.
 | Title / lower third / bumper segmen | 2–6 dtk | elemen kecil di atas footage, masuk-keluar bersih, latar transparan | `techniques.md` |
 | Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, lima gaya | `references/explainer.md` + starter per gaya |
 | Shorts / klip geometri Canvas 2D | 5–30 dtk | grafis kanvas 2D cepat, audio synth prosedural tanpa aset eksternal, subtitle kata-per-kata, default 9:16 | `assets/starter-canvas-shorts.html` (Paket C di bawah) |
+| Stickman Director (B1-B8) | 10–60 dtk | karakter stickman SVG bersendi `J()` dalam 8 gaya Code Engine (`B1`-`B8`), ekspresi wajah dinamis, kontak properti panggung, default 9:16 safe zone | `references/stickman-director.md` + `assets/starter-stickman.html` |
 
 ## Explainer dan karakter: baca sebelum menentukan shot
 
@@ -445,8 +447,10 @@ bagian 1 dan 1b. Ringkasnya:
    `starter-explainer.html` (aksi kontinu: dunia mengalir ber-parallax, garis/diagram menggambar diri,
    angka/label menyatu di ruang), `starter-explainer-panggung.html` (kartun panggung: rig sendi
    tanpa GSAP menyentuh sendi langsung, >= 10 elemen panggung hidup lewat `live(t)`, nol caption overlay,
-   teks diegetik), atau `starter-canvas-shorts.html` (Canvas 2D deterministik bergradasi cahaya berlapis,
-   bayangan lembut, transisi mulus ~0.35s antar-adegan, dan Web Audio `SFX` sinkron).
+   teks diegetik), `starter-canvas-shorts.html` (Canvas 2D deterministik bergradasi cahaya berlapis,
+   bayangan lembut, transisi mulus ~0.35s antar-adegan, dan Web Audio `SFX` sinkron), atau
+   `starter-stickman.html` (`references/stickman-director.md`: rig karakter stickman SVG bersendi manual `J()`
+   dalam 8 gaya Code Engine `B1`-`B8`, ekspresi wajah dinamis, kontak properti panggung, default `9:16`).
    Jika format `9:16`, pastikan seluruh adegan, posisi kamera `(CX, CY)`, dan
    bungkus teks di-reflow vertikal di dalam safe zone (`atas >= 190px`, `bawah >= 260px`, `sisi >= 72px`).
    Semua sudah autoplay + loop tanpa player (`?debug=1` untuk kontrol sentuh HP). Struktur multi-file dan
@@ -657,6 +661,8 @@ dan buat layer dari belakang ke depan. Build 10 panggung ≈ 1 jam, 0 kredit.
 | `assets/starter-explainer-jurnalisme.html` | EXPLAINER jurnalisme visual: hitam + grain, stiker `#F3EEDD` + tag sumber, Barlow Condensed + Plex Mono, highlighter kuning/merah, `live(t)`, Audio-First Sync |
 | `assets/starter-explainer-katalog.html` | EXPLAINER katalog putih: grid samar, stiker `#F3EEDD` + `.tape`, `live(t)`, Audio-First Sync, Archivo Black + Caveat + Inter |
 | `assets/starter-explainer-sketsa.html` | EXPLAINER sketsa vintage: kertas sepia (tekstur CSS), stiker SVG `#F3EEDD` multiply + `.tape`, Playfair + Garamond + Cinzel, `live(t)`, Audio-First Sync |
+| `references/stickman-director.md` | STICKMAN DIRECTOR: adaptasi 8 gaya Code Engine (`B1`-`B8`), aturan rig sendi SVG manual `J()`, ekspresi wajah dinamis, determinisme `live(t)`, default `9:16` safe zone, Audio-First Sync |
+| `assets/starter-stickman.html` | STICKMAN DIRECTOR: starter HTML mandiri 8 gaya (`B1`-`B8`), rig stickman berlapis, `window.OPENER` lengkap, panel `?debug=1` (`min-height: 48px` + Export Video) |
 | `assets/starter-canvas-shorts.html` | PAKET C (Canvas 2D Shorts): multi-scene deterministik `(ctx, s)` gradasi pencahayaan berlapis, bayangan lembut, transisi mulus ~0.35s antar-adegan, dual-rasio `9:16` & `16:9`, PRNG `s.rand`, Web Audio `s.sfx` sinkron, `s.caption`, ekspor kanvas langsung |
 | `scripts/serve.py` | dev server no-cache (opsional, butuh Python; hanya bila memakai module lokal) |
 | `scripts/snap.mjs` | VERIFIKASI: potret detik kunci → lembar kontak (opsional, butuh Node + puppeteer) |

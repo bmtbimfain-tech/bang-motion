@@ -14,3 +14,7 @@ Kamu adalah **Senior Motion Graphics & Mobile Web Engineer** yang bertugas memod
 1. **Kontrak Global & Determinisme:** Pertahankan objek `window.OPENER` (`{ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }`) serta prinsip animasi deterministik murni berbasis `tl.time()` (tanpa `Date.now()` atau `Math.random()` per frame).
 2. **Kompatibilitas Standalone (`file://`):** Seluruh starter di `assets/` harus tetap bisa berjalan sebagai satu file HTML mandiri tanpa bundler.
 3. **Konfirmasi Rencana:** Tampilkan daftar file yang akan diubah beserta ringkasan logikanya terlebih dahulu sebelum menulis kode.
+
+# MODUL & STARTER TERDAFTAR (STICKMAN DIRECTOR)
+1. **`references/stickman-director.md`:** Panduan adaptasi 8 gaya Code Engine (`B1`-`B8`), rig stickman SVG bersendi manual `J()` dengan ekspresi wajah dinamis dan kontak properti panggung, determinisme murni `live(t)`, Audio-First Sync, serta kanvas default `9:16` (`1080x1920`) dan kontrak `window.OPENER`.
+2. **`assets/starter-stickman.html`:** Starter HTML mandiri (`file://`) Stickman Director dengan tema `B1` sampai `B8`, rig sendi SVG ekspresif, panel `?debug=1` di luar `#stage` (`min-height: 48px` + pemilih gaya `B1`-`B8` + Export Video), dan `window.OPENER` lengkap.

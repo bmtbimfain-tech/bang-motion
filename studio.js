@@ -85,6 +85,16 @@
       refs: 'SKILL.md (Paket C), references/techniques.md, references/anti-ppt.md',
       desc: 'Multi-scene Canvas 2D (ctx, s), SFX synth, dan caption.',
       supportsDemo: false
+    },
+    {
+      id: 'stickman',
+      num: '09',
+      name: 'Stickman Director',
+      file: 'assets/starter-stickman.html',
+      engine: 'SVG Rig B1-B8',
+      refs: 'references/stickman-director.md, references/kartun-panggung.md, references/anti-ppt.md',
+      desc: 'Rig stickman bersendi 8 gaya (B1-B8), ekspresif, default 9:16.',
+      supportsDemo: false
     }
   ];
 
@@ -293,6 +303,15 @@
       recommendedStarter: '07 Kartun Panggung (assets/starter-explainer-panggung.html)',
       hint: 'Satu panggung penuh per adegan dengan karakter vektor bersendi, kamera zoom >= 1.08, dan nol teks caption.',
       recipe: 'Kartun Panggung (Karakter Bersendi Tanpa Caption): satu panggung utuh seukuran frame per adegan (zoom kamera 1.08-1.95 hanya di dalam panggung, antar panggung cut atau geser 96px), karakter bersendi dengan transform manual dan minimal 10 benda hidup beraksi tanpa caption.'
+    },
+    {
+      id: 'stickman',
+      label: 'Stickman Director (8 Gaya B1-B8 + Rig Sendi)',
+      shortLabel: 'Stickman Director',
+      prefersOpener: false,
+      recommendedStarter: '09 Stickman Director (assets/starter-stickman.html)',
+      hint: 'Karakter stickman SVG bersendi ekspresif dalam 8 gaya Code Engine (B1-B8), default 9:16 safe zone, gerak 100% deterministik live(t).',
+      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology), gunakan rig sendi SVG manual J() dengan ekspresi wajah dinamis dan kontak properti panggung, minimal 3 lapis kedalaman, default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), serta determinisme penuh di live(t).'
     }
   ];
 
@@ -1013,7 +1032,7 @@
     const starter = getStarter(src.starterId);
     const ratio = src.ratio === '9:16'
       ? '9:16'
-      : (src.ratio === '16:9' ? '16:9' : (starter.id === 'canvas' ? '9:16' : '16:9'));
+      : (src.ratio === '16:9' ? '16:9' : ((starter.id === 'canvas' || starter.id === 'stickman') ? '9:16' : '16:9'));
     const moodRaw = src.moodColor !== undefined ? src.moodColor : (src.mood || '');
     return {
       id: String(src.id || `sp_${idx + 1}`),
@@ -1830,6 +1849,11 @@
         `- Mesin 08 Canvas Shorts Paket C: susun adegan di array SCENES [{ id, dur, draw(ctx, s) }] cocok dengan DUR/PARA, gradasi pencahayaan berlapis, bayangan lembut, transisi mulus +-0.35 dtk, Web Audio s.sfx() sinkron gerakan, s.caption() di safe zone, serta ekspor kanvas langsung.`
       ];
     }
+    if (id === 'stickman') {
+      return [
+        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology), putar rig sendi stickman HANYA lewat proxy manual J(), hadirkan ekspresi wajah dinamis + kontak properti panggung, minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync (say di SEG[i]+0.12, unsay selesai 0.30 dtk sebelum SEG[i+1]), dan gerak 100% deterministik lewat live(t).`
+      ];
+    }
     return [
       `- Mesin Kolase (${starter.num} ${starter.name}, explainer.md): pakai stiker siluet SVG berlapis bertepi kertas (#F3EEDD), selotip bergerigi (.tape), stempel dampak + bump(), kamera close-up -> meluncur -> zoom out paralel dengan say(), tanpa kotak kartu kaku (.cut.card) dan tanpa URL gambar eksternal.`
     ];
@@ -1844,6 +1868,18 @@
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
     const hasScript = String(scriptText || '').trim();
+    const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
+    const refList = starter.refs && starter.refs.includes('references/stickman-director.md')
+      ? `${starter.refs}, references/architecture.md`
+      : (isStickman
+        ? `references/stickman-director.md, ${starter.refs}, references/architecture.md`
+        : `${starter.refs}, references/architecture.md`);
+    const starterGuides = isStickman && starter.id !== 'stickman'
+      ? [...getStarterPromptGuide(starter), ...getStarterPromptGuide(getStarter('stickman'))]
+      : getStarterPromptGuide(starter);
+    const extraStickmanStarterLine = isStickman && starter.id !== 'stickman'
+      ? [`- Starter Referensi Stickman: assets/starter-stickman.html`]
+      : [];
 
     let audioInstr = 'Tanpa suara/VO (visual murni).';
     if (voMeta && voMeta.snippet && hasScript) {
@@ -1879,12 +1915,13 @@
       `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol sentuh >= 46px + Export Video pada mode ?debug=1.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
-      ...getStarterPromptGuide(starter),
+      ...starterGuides,
       ``,
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Wajib: ${starter.file} (${starter.name})`,
-      `- Referensi Wajib Dibaca: ${starter.refs}, references/architecture.md`,
+      ...extraStickmanStarterLine,
+      `- Referensi Wajib Dibaca: ${refList}`,
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
       `- Mood / Warna Brand: ${mood}`,
@@ -1967,15 +2004,19 @@
     return audioTag + html;
   }
 
-  async function loadStarterTemplate(starter) {
+  async function loadLocalTextFile(relPath, maxLen = 120000) {
     try {
-      const res = await fetch(starter.file, { cache: 'no-store' });
+      const res = await fetch(relPath, { cache: 'no-store' });
       if (!res.ok) return '';
       const txt = await res.text();
-      return txt.length > 120000 ? txt.slice(0, 120000) : txt;
+      return txt.length > maxLen ? txt.slice(0, maxLen) : txt;
     } catch (_) {
       return '';
     }
+  }
+
+  async function loadStarterTemplate(starter) {
+    return loadLocalTextFile(starter.file, 120000);
   }
 
   async function generateVideoHtml({ apiKey, model, spec, starter, scriptText, voMeta, wavDataUrl }) {
@@ -1988,7 +2029,12 @@
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(5, Math.min(180, Number(spec.dur) || 30));
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
+    const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const templateCode = await loadStarterTemplate(starter);
+    const stickmanRefDoc = isStickman ? await loadLocalTextFile('references/stickman-director.md', 60000) : '';
+    const stickmanStarterDoc = (isStickman && starter.id !== 'stickman')
+      ? await loadLocalTextFile('assets/starter-stickman.html', 120000)
+      : '';
 
     const canvasRules = starter.id === 'canvas'
       ? [
@@ -1998,7 +2044,14 @@
         `- Suntikkan objek s berisi s.t, s.dur, s.p, s.gt, s.w, s.h, s.cx, s.cy, s.portrait, s.rand(seed), s.sfx(type, at, vol, pitch), dan s.caption(words).`,
         `- Pakai Export Video langsung dari kanvas (<canvas id="cv">) lewat WebCodecs (VideoEncoder + mp4-muxer@5.1.3) dengan fallback MediaRecorder tanpa modern-screenshot.`
       ].join('\n')
-      : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`;
+      : (isStickman
+        ? [
+          `Aturan Khusus Stickman Director (8 Gaya B1-B8, references/stickman-director.md):`,
+          `- Pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
+          `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), lengkapi dengan ekspresi wajah dinamis + kontak properti panggung.`,
+          `- Terapkan Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), deterministik murni di live(t), serta panel #dbg di luar #stage dengan kontrol >= 48px.`
+        ].join('\n')
+        : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`);
 
     const prompt = [
       `Buat SATU berkas HTML5 mandiri (index.html lengkap, siap dibuka langsung lewat file://) untuk video motion graphics profesional.`,
@@ -2022,10 +2075,12 @@
       `2. Video bukan slide & kedalaman 3 lapis: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 3 lapis (latar hidup bergradien/bertekstur, subjek multi-lapis berbayangan, serta elemen latar depan).`,
       `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / back.out / expo.out + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
       `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
-      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol >= 46px + Export Video).`,
+      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol >= 48px + Export Video).`,
       `6. Kontrak Durasi Panjang (> 60 Detik): timeline dan animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> ditulis tuntas.`,
       canvasRules,
+      stickmanRefDoc ? `\nReferensi Wajib Stickman Director (references/stickman-director.md):\n${stickmanRefDoc}` : '',
       templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
+      stickmanStarterDoc ? `\nReferensi Template Stickman Director (assets/starter-stickman.html):\n${stickmanStarterDoc}` : '',
       ``,
       `Keluarannya WAJIB HANYA berupa kode HTML utuh mulai dari <!doctype html> sampai </html> tanpa teks pengantar atau penutup di luar kode.`
     ].filter(Boolean).join('\n');

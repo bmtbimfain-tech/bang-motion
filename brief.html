@@ -76,7 +76,7 @@
           </div>
           <div class="field-grid cols-2">
             <div class="field">
-              <label for="bfStyle">Gaya &amp; Starter (8 Pilihan)</label>
+              <label for="bfStyle">Gaya &amp; Starter (9 Pilihan)</label>
               <select id="bfStyle"></select>
             </div>
             <div class="field">
@@ -118,6 +118,7 @@
                 <option value="visual-journalism">Jurnalisme Visual (Foto Dokumenter + Highlighter)</option>
                 <option value="white-catalog">Katalog Putih (Bedah Objek + Cap Bukti)</option>
                 <option value="cartoon-stage">Kartun Panggung (Karakter Bersendi Tanpa Caption)</option>
+                <option value="stickman">Stickman Director (8 Gaya B1-B8 + Rig Sendi)</option>
               </select>
             </div>
           </div>
@@ -517,6 +518,16 @@ BM.registerPage('brief', function () {
         `- Jalankan renderFrame lewat live(t) pada tl.onUpdate dan pertahankan jalur Export Video kanvas (WebCodecs + mp4-muxer@5.1.3 / fallback MediaRecorder).`
       ];
     }
+    if (id === 'stickman') {
+      return [
+        `Mesin aktif: 09 Stickman Director (SVG Rig B1-B8, merujuk references/stickman-director.md).`,
+        `- Pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
+        `- Putar rig karakter stickman SVG berlapis (mata/alis/mulut dinamis, lengan dan kaki bersendi, serta properti kontak panggung) HANYA lewat proxy manual J() tanpa transformOrigin/rotation GSAP pada sendi.`,
+        `- Gunakan default kanvas 9:16 (1080x1920) dengan safe zone .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
+        `- Terapkan Audio-First Sync: say() di SEG[i] + 0.12, kamera paralel, puncak aksi di [SEG[i], SEG[i+1]], dan unsay() selesai 0.30 dtk sebelum SEG[i+1].`,
+        `- Jalankan seluruh gerak berkala (napas, kedip, mulut bicara, jalan, lompat, partikel, roda gigi, uap) murni secara deterministik di live(t) tanpa repeat: -1, Math.random(), Date.now(), atau requestAnimationFrame mandiri.`
+      ];
+    }
     const collageVariant = {
       kartun: [
         `- Varian 03 Kolase Kartun: kertas krem bertekstur + grain halus, stiker ilustrasi berani, pill warna aksen, dan tipografi display ramah.`
@@ -614,9 +625,47 @@ BM.registerPage('brief', function () {
       starterErrMsg = err && err.message ? err.message : 'fetch lokal diblokir';
     }
 
+    const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
+    let stickmanRefText = '';
+    let stickmanRefIncluded = false;
+    let stickmanRefErr = '';
+    let stickmanStarterExtra = '';
+    if (isStickman) {
+      try {
+        const refRes = await fetch('./references/stickman-director.md', { cache: 'no-store' });
+        if (!refRes.ok) throw new Error(`HTTP ${refRes.status}`);
+        const rawRef = await refRes.text();
+        if (!rawRef.trim()) throw new Error('Berkas referensi kosong');
+        stickmanRefText = rawRef.trimEnd();
+        stickmanRefIncluded = true;
+      } catch (err) {
+        stickmanRefErr = err && err.message ? err.message : 'fetch lokal diblokir';
+      }
+      if (starter.id !== 'stickman') {
+        try {
+          const stRes = await fetch('./assets/starter-stickman.html', { cache: 'no-store' });
+          if (stRes.ok) {
+            const rawExtra = await stRes.text();
+            if (rawExtra.trim()) stickmanStarterExtra = rawExtra.trimEnd();
+          }
+        } catch (_) {}
+      }
+    }
+
     const starterSection = starterIncluded
       ? starterCode
       : `CATATAN: Kode berkas ${starterRel} belum termuat otomatis (${starterErrMsg}). Lampirkan isi berkas ${starterRel} secara manual bersama paket ini.`;
+    const stickmanRefSection = isStickman
+      ? (stickmanRefIncluded
+        ? [``, `=== REFERENSI WAJIB: references/stickman-director.md ===`, stickmanRefText]
+        : [``, `=== REFERENSI WAJIB: references/stickman-director.md ===`, `CATATAN: Berkas references/stickman-director.md belum termuat otomatis (${stickmanRefErr}). Lampirkan manual bersama paket ini.`])
+      : [];
+    const stickmanExtraSection = stickmanStarterExtra
+      ? [``, `=== TEMPLATE STICKMAN DIRECTOR: assets/starter-stickman.html ===`, stickmanStarterExtra]
+      : [];
+    const starterGuideLines = isStickman && starter.id !== 'stickman'
+      ? [...getStarterSpecificGuide(starter), ...getStarterSpecificGuide(BM.getStarter('stickman'))]
+      : getStarterSpecificGuide(starter);
 
     const closingLines = spec.execMode === 'brief-first'
       ? [
@@ -664,11 +713,12 @@ BM.registerPage('brief', function () {
       `   - Pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
-      ...getStarterSpecificGuide(starter),
+      ...starterGuideLines,
       ``,
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Basis: ${starterRel} (${starter.name})`,
+      ...(isStickman ? [`- Referensi Modul Stickman: references/stickman-director.md (dan assets/starter-stickman.html)`] : []),
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
       `- Mood & Warna Brand: ${mood}`,
@@ -696,11 +746,19 @@ BM.registerPage('brief', function () {
       `=== AKHIR PERINTAH ===`
     ];
 
-    const text = [...headerLines, starterSection, ...footerLines].join('\n');
+    const text = [
+      ...headerLines,
+      starterSection,
+      ...stickmanExtraSection,
+      ...stickmanRefSection,
+      ...footerLines
+    ].join('\n');
     return {
       text,
       starterIncluded,
       starterRel,
+      isStickman,
+      stickmanRefIncluded,
       headerLines: headerLines.length + footerLines.length
     };
   }
@@ -848,9 +906,15 @@ BM.registerPage('brief', function () {
   bfTopicEl.addEventListener('input', maybeAutoPortrait);
   bfPointsEl.addEventListener('input', maybeAutoPortrait);
   bfStyleEl.addEventListener('change', () => {
-    if (bfStyleEl.value === 'canvas' && bfRatioEl.value !== '9:16') {
+    if ((bfStyleEl.value === 'canvas' || bfStyleEl.value === 'stickman') && bfRatioEl.value !== '9:16') {
       bfRatioEl.value = '9:16';
-      BM.setStatus(pipelineStatusEl, 'Starter Canvas Shorts memakai default rasio vertikal 9:16 (1080x1920).', 'ok');
+      BM.setStatus(
+        pipelineStatusEl,
+        bfStyleEl.value === 'stickman'
+          ? 'Starter Stickman Director memakai default rasio vertikal 9:16 (1080x1920).'
+          : 'Starter Canvas Shorts memakai default rasio vertikal 9:16 (1080x1920).',
+        'ok'
+      );
     }
     updateStyleHint();
     buildAndShowPrompt(false);
@@ -1130,20 +1194,24 @@ BM.registerPage('brief', function () {
       const charStr = pkg.text.length.toLocaleString('id-ID');
       const kbStr = (new Blob([pkg.text]).size / 1024).toFixed(1);
       const copied = await tryCopyLargeText(pkg.text);
+      const bundleOk = pkg.starterIncluded && (!pkg.isStickman || pkg.stickmanRefIncluded);
+      const includedLabel = pkg.isStickman
+        ? `references/stickman-director.md + ${pkg.starterRel}${starter.id !== 'stickman' ? ' + assets/starter-stickman.html' : ''}`
+        : pkg.starterRel;
       if (copied) {
         BM.setStatus(
           pipelineStatusEl,
-          pkg.starterIncluded
-            ? `Paket AI Luar mandiri disalin (${charStr} karakter / ${kbStr} KB: kontrak inti + panduan starter + ${pkg.starterRel}).`
-            : `Paket AI Luar disalin (${charStr} karakter / ${kbStr} KB). Lampirkan ${pkg.starterRel} secara manual karena browser memblokir fetch lokal.`,
-          pkg.starterIncluded ? 'ok' : 'err'
+          bundleOk
+            ? `Paket AI Luar mandiri disalin (${charStr} karakter / ${kbStr} KB: kontrak inti + panduan starter + ${includedLabel}).`
+            : `Paket AI Luar disalin (${charStr} karakter / ${kbStr} KB). Lampirkan bahan yang belum termuat (${includedLabel}) secara manual.`,
+          bundleOk ? 'ok' : 'err'
         );
       } else {
         downloadBackupTxt(backupName, pkg.text);
         BM.setStatus(
           pipelineStatusEl,
           `Clipboard menolak teks besar (${charStr} karakter / ${kbStr} KB). Berkas cadangan "${backupName}" otomatis diunduh.`,
-          pkg.starterIncluded ? 'ok' : 'err'
+          bundleOk ? 'ok' : 'err'
         );
       }
     } finally {
