@@ -9,6 +9,7 @@
   - Cloud Render Tracker: Uses inset Warm Paper / Darkroom card contrast and status-coded state chips (48px+ touch controls, zero endless animation) to track GitHub Actions progress cleanly on phones.
 */
 :root,[data-theme="light"]{
+  color-scheme:light;
   --bg:#F3F1EB;
   --surface:#FFFFFF;
   --surface-2:#E6E2D8;
@@ -27,7 +28,8 @@
   --wave-sil:rgba(196,50,30,.22);
   --wave-par:#9E2414;
 }
-[data-theme="dark"]{
+html[data-theme="dark"],[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#101216;
   --surface:#181B21;
   --surface-2:#232832;
@@ -63,6 +65,8 @@ button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled=
 #main:focus{outline:none}
 [hidden]{display:none!important}
 img{max-width:100%;height:auto}
+audio{width:100%;min-height:44px;display:block;border-radius:8px;color-scheme:light}
+html[data-theme="dark"] audio{color-scheme:dark}
 code,pre,textarea.code-in,.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace}
 
 .skip-link{
@@ -166,6 +170,7 @@ main{max-width:1360px;margin:0 auto;padding:14px 14px 28px}
 .controls-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .controls-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .controls-grid .btn{width:100%;padding:0 10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls-grid .btn-span-2{grid-column:1 / -1}
 
 .starter-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:0;list-style:none}
 .starter-btn{

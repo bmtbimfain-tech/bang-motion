@@ -37,7 +37,7 @@
   <div class="panel-head">
     <div>
       <h2>Sandbox HTML</h2>
-      <p>Tempel atau terima kode index.html mandiri hasil generate AI, uji rasio 16:9 atau 9:16 lengkap dengan ?debug=1 Export Video, unduh .html, atau render MP4 di Cloud GitHub Actions.</p>
+      <p>Tempel, pilih file .html dari perangkat, atau terima kode HTML mandiri hasil generate AI, uji rasio 16:9 atau 9:16 lengkap dengan ?debug=1 Export Video, unduh .html, atau render MP4 di Cloud GitHub Actions.</p>
     </div>
   </div>
 
@@ -73,13 +73,15 @@
         <span>Kontrak OPENER: <strong>Belum ada kode</strong></span>
       </div>
 
+      <input id="sbFileInput" type="file" accept=".html,.htm,text/html" hidden aria-label="Pilih berkas HTML mandiri">
       <div class="controls-grid" style="margin-top:12px">
-        <button id="sbRunBtn" class="btn btn-primary" type="button">Jalankan Preview</button>
+        <button id="sbRunBtn" class="btn btn-primary btn-span-2" type="button">Jalankan Preview</button>
+        <button id="sbPickFileBtn" class="btn" type="button">Pilih File .html</button>
         <button id="sbLoadBtn" class="btn" type="button">Muat Starter Aktif</button>
         <button id="sbDownloadBtn" class="btn" type="button">Download .html</button>
         <button id="sbClearBtn" class="btn" type="button">Bersihkan</button>
       </div>
-      <p id="sbStatus" class="status-banner" role="status" aria-live="polite">Tempel kode HTML lalu tekan Jalankan Preview, atau terima hasil generate otomatis dari Brief AI.</p>
+      <p id="sbStatus" class="status-banner" role="status" aria-live="polite">Tempel kode HTML, pilih file .html dari penyimpanan perangkat, atau terima hasil generate otomatis dari Brief AI.</p>
 
       <section class="cloud-box" aria-labelledby="sbCloudHead">
         <div class="cloud-head">
@@ -171,6 +173,8 @@ BM.registerPage('sandbox', function () {
   const sbRatioEl = $('#sbRatio');
   const sbDebugChk = $('#sbDebugChk');
   const sbCodeEl = $('#sbCode');
+  const sbFileInput = $('#sbFileInput');
+  const sbPickFileBtn = $('#sbPickFileBtn');
   const sbMetaEl = $('#sbMeta');
   const sbMonitor = $('#sbMonitor');
   const sbFrameBox = $('#sbFrameBox');
@@ -589,6 +593,32 @@ BM.registerPage('sandbox', function () {
   sbRatioEl.addEventListener('change', () => { if (sbCodeEl.value.trim()) runSandbox(); });
   sbDebugChk.addEventListener('change', () => { if (sbCodeEl.value.trim()) runSandbox(); });
 
+  sbPickFileBtn.onclick = () => sbFileInput.click();
+
+  sbFileInput.addEventListener('change', async () => {
+    const file = sbFileInput.files && sbFileInput.files[0];
+    if (!file) return;
+    try {
+      BM.setStatus(sbStatusEl, `Membaca berkas "${file.name}"...`, 'busy');
+      const text = await file.text();
+      if (!text.trim()) {
+        BM.setStatus(sbStatusEl, `Berkas "${file.name}" kosong.`, 'err');
+        return;
+      }
+      sbCodeEl.value = text;
+      sbNameEl.value = file.name || 'motion-baru.html';
+      BM.saveProjectState({ sandboxName: sbNameEl.value });
+      inspectSandboxCode();
+      await refreshVoSourceInfo();
+      runSandbox();
+      BM.setStatus(sbStatusEl, `Berkas "${sbNameEl.value}" dimuat dan dijalankan di Preview Sandbox.`, 'ok');
+    } catch (err) {
+      BM.setStatus(sbStatusEl, `Gagal membaca berkas HTML: ${err.message || err}`, 'err');
+    } finally {
+      sbFileInput.value = '';
+    }
+  });
+
   $('#sbLoadBtn').onclick = async () => {
     const proj = BM.getProjectState();
     const s = BM.getStarter(proj.starterId);
@@ -735,11 +765,21 @@ BM.registerPage('sandbox', function () {
         ratio,
         fps,
         onProgress(info) {
-          if (info.step === 'audio') {
+          if (info.step === 'branch') {
+            renderTrackerState({
+              phase: 'uploading',
+              chipLabel: 'Menyiapkan Cabang Render',
+              msg: `Menyiapkan cabang sementara ${info.branch || 'render-tmp'} dari main...`,
+              detail: `${info.repo} · ${info.fps} FPS · ${info.ratio}`,
+              startedAt,
+              btnDisabled: true,
+              btnLabel: 'Menyiapkan...'
+            });
+          } else if (info.step === 'audio') {
             renderTrackerState({
               phase: 'uploading',
               chipLabel: 'Mengunggah Audio VO',
-              msg: `Mengunggah audio renders/${info.slug}.${info.audioExt} tanpa memicu workflow ganda...`,
+              msg: `Mengunggah audio renders/${info.slug}.${info.audioExt} ke ${info.branch || 'render-tmp'} tanpa memicu workflow ganda...`,
               detail: `${info.repo} · ${info.fps} FPS · ${info.ratio}`,
               startedAt,
               btnDisabled: true,
@@ -749,7 +789,7 @@ BM.registerPage('sandbox', function () {
             renderTrackerState({
               phase: 'uploading',
               chipLabel: 'Mengunggah HTML',
-              msg: `Mengunggah renders/${info.slug}.html dan memicu render ${info.fps} FPS...`,
+              msg: `Mengunggah renders/${info.slug}.html ke ${info.branch || 'render-tmp'} dan memicu render ${info.fps} FPS...`,
               detail: `${info.repo} · ${info.fps} FPS · ${info.ratio}${info.hasAudio ? ' · VO .' + info.audioExt : ''}`,
               startedAt,
               btnDisabled: true,

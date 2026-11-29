@@ -135,6 +135,7 @@
   const DEFAULT_GITHUB_REPO = 'bmtbimfain-tech/bang-motion';
   const DEFAULT_GITHUB_FPS = '60';
   const GITHUB_API_BASE = 'https://api.github.com';
+  const CLOUD_RENDER_BRANCH = 'render-tmp';
 
   const PAGE_TO_FILE = {
     studio: 'index.html',
@@ -1708,7 +1709,61 @@
     throw err;
   }
 
-  async function putGithubContent({ owner, repoName, repoFull, token, filePath, contentBase64, message }) {
+  async function ensureCloudRenderBranch({ owner, repoName, repoFull, token }) {
+    const encOwner = encodeURIComponent(owner);
+    const encRepo = encodeURIComponent(repoName);
+    const mainRef = await githubApiFetch(`/repos/${encOwner}/${encRepo}/git/ref/heads/main`, {
+      token,
+      repo: repoFull,
+      method: 'GET'
+    });
+    const mainObj = Array.isArray(mainRef) ? mainRef.find(r => r && r.ref === 'refs/heads/main') : mainRef;
+    const mainSha = mainObj && mainObj.object && mainObj.object.sha ? String(mainObj.object.sha) : '';
+    if (!mainSha) {
+      throw new Error(`Gagal membaca SHA terbaru cabang main pada ${repoFull}.`);
+    }
+
+    try {
+      await githubApiFetch(`/repos/${encOwner}/${encRepo}/git/ref/heads/${CLOUD_RENDER_BRANCH}`, {
+        token,
+        repo: repoFull,
+        method: 'GET'
+      });
+      await githubApiFetch(`/repos/${encOwner}/${encRepo}/git/refs/heads/${CLOUD_RENDER_BRANCH}`, {
+        token,
+        repo: repoFull,
+        method: 'PATCH',
+        body: { sha: mainSha, force: true }
+      });
+    } catch (refErr) {
+      if (refErr && refErr.status === 404) {
+        try {
+          await githubApiFetch(`/repos/${encOwner}/${encRepo}/git/refs`, {
+            token,
+            repo: repoFull,
+            method: 'POST',
+            body: { ref: `refs/heads/${CLOUD_RENDER_BRANCH}`, sha: mainSha }
+          });
+        } catch (createErr) {
+          if (createErr && createErr.status === 422) {
+            await githubApiFetch(`/repos/${encOwner}/${encRepo}/git/refs/heads/${CLOUD_RENDER_BRANCH}`, {
+              token,
+              repo: repoFull,
+              method: 'PATCH',
+              body: { sha: mainSha, force: true }
+            });
+          } else {
+            throw createErr;
+          }
+        }
+      } else {
+        throw refErr;
+      }
+    }
+    return mainSha;
+  }
+
+  async function putGithubContent({ owner, repoName, repoFull, token, filePath, contentBase64, message, branch = CLOUD_RENDER_BRANCH }) {
     const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
     const apiPath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/contents/${encodedPath}`;
     try {
@@ -1716,20 +1771,20 @@
         token,
         repo: repoFull,
         method: 'PUT',
-        body: { message, content: contentBase64 }
+        body: { message, content: contentBase64, branch }
       });
     } catch (err) {
       if (err && err.status === 422) {
         let existing = null;
         try {
-          existing = await githubApiFetch(apiPath, { token, repo: repoFull, method: 'GET' });
+          existing = await githubApiFetch(`${apiPath}?ref=${encodeURIComponent(branch)}`, { token, repo: repoFull, method: 'GET' });
         } catch (_) {}
         if (existing && existing.sha) {
           return githubApiFetch(apiPath, {
             token,
             repo: repoFull,
             method: 'PUT',
-            body: { message, content: contentBase64, sha: existing.sha }
+            body: { message, content: contentBase64, sha: existing.sha, branch }
           });
         }
       }
@@ -1754,12 +1809,26 @@
     const slug = buildRenderSlug(rawName);
     const prepared = await extractSandboxVoAsset(cleanHtml, slug, { ratio: targetRatio });
 
+    if (typeof onProgress === 'function') {
+      onProgress({
+        phase: 'uploading',
+        step: 'branch',
+        branch: CLOUD_RENDER_BRANCH,
+        slug,
+        repo: repoFull,
+        fps: targetFps,
+        ratio: targetRatio
+      });
+    }
+    await ensureCloudRenderBranch({ owner, repoName, repoFull, token: cfg.token });
+
     // Upload audio first without [render] so render-video.yml skips this commit and avoids double runs.
     if (prepared.audio) {
       if (typeof onProgress === 'function') {
         onProgress({
           phase: 'uploading',
           step: 'audio',
+          branch: CLOUD_RENDER_BRANCH,
           slug,
           audioExt: prepared.audio.ext,
           repo: repoFull,
@@ -1774,7 +1843,8 @@
         token: cfg.token,
         filePath: `renders/${slug}.${prepared.audio.ext}`,
         contentBase64: prepared.audio.base64,
-        message: `Upload VO ${slug}.${prepared.audio.ext}`
+        message: `Upload VO ${slug}.${prepared.audio.ext}`,
+        branch: CLOUD_RENDER_BRANCH
       });
     }
 
@@ -1782,6 +1852,7 @@
       onProgress({
         phase: 'uploading',
         step: 'html',
+        branch: CLOUD_RENDER_BRANCH,
         slug,
         hasAudio: Boolean(prepared.audio),
         audioExt: prepared.audio ? prepared.audio.ext : '',
@@ -1798,12 +1869,14 @@
       token: cfg.token,
       filePath: `renders/${slug}.html`,
       contentBase64: utf8ToBase64(prepared.html),
-      message: `Cloud render ${slug} [render] [${targetFps}fps]`
+      message: `Cloud render ${slug} [render] [${targetFps}fps]`,
+      branch: CLOUD_RENDER_BRANCH
     });
 
     const commitSha = (htmlRes && htmlRes.commit && htmlRes.commit.sha) || '';
     return {
       slug,
+      branch: CLOUD_RENDER_BRANCH,
       repo: repoFull,
       fps: targetFps,
       ratio: targetRatio,
@@ -1817,15 +1890,16 @@
     };
   }
 
-  async function fetchLatestWorkflowRun({ repo, token, headSha } = {}) {
+  async function fetchLatestWorkflowRun({ repo, token, headSha, commitSha, branch = CLOUD_RENDER_BRANCH } = {}) {
     const cfg = getGithubConfig();
     const repoFull = normalizeGithubRepo(repo || cfg.repo);
     const authToken = String(token || cfg.token).trim();
     const [owner, repoName] = repoFull.split('/');
-    const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/actions/workflows/render-video.yml/runs?per_page=5`;
+    const targetSha = String(commitSha || headSha || '').trim();
+    const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/actions/workflows/render-video.yml/runs?branch=${encodeURIComponent(branch)}&per_page=10`;
     const json = await githubApiFetch(path, { token: authToken, repo: repoFull, method: 'GET' });
     const runs = Array.isArray(json && json.workflow_runs) ? json.workflow_runs : [];
-    const matched = headSha ? (runs.find(r => r && r.head_sha === headSha) || null) : (runs[0] || null);
+    const matched = targetSha ? (runs.find(r => r && r.head_sha === targetSha) || null) : (runs[0] || null);
     return { matched, latest: runs[0] || null, runs };
   }
 
