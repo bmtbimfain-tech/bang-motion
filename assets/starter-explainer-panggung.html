@@ -4,16 +4,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starter Explainer — Kartun Panggung</title>
+<title>Starter Explainer: Kartun Panggung</title>
 <!--
   Gaya 6: kartun panggung (references/kartun-panggung.md).
-    - SATU PANGGUNG PER ADEGAN seukuran frame; kamera per panggung, zoom 1,08–1,95, tidak pernah wide.
-    - Kontinu di dalam panggung (isinya beraksi), CUT atau GESER 96/72 px + blur ≤10 di antaranya.
-    - Rig sendi: transform ditulis manual lewat J() — JANGAN pakai transformOrigin/rotation GSAP pada sendi,
-      JANGAN tween x/y GSAP pada grup yang punya translate (grup penempatan ≠ grup yang dianimasikan).
-    - Nol caption; teks hanya diegetik (plat, papan). Palet flat cerah, tanpa kertas/grain.
+    - SATU PANGGUNG PER ADEGAN seukuran frame; kamera per panggung, zoom 1.08 sampai 1.95, tidak pernah wide.
+    - Kontinu di dalam panggung (isinya beraksi), CUT atau GESER 96/72 px + blur <= 10 di antaranya.
+    - Rig sendi: transform ditulis manual lewat J(). JANGAN pakai transformOrigin/rotation GSAP pada sendi,
+      JANGAN tween x/y GSAP pada grup yang punya translate (grup penempatan berbeda dengan grup yang dianimasikan).
+    - Audio-First Sync: aksi karakter, gerak kamera, dan puncak visual (bump(), bukaan panggung, ekspresi) berjalan sinkron di dalam SEG[i] sampai SEG[i+1].
+    - Nol caption overlay; teks hanya diegetik di properti panggung (plat, papan). Palet flat cerah, tanpa kertas/grain.
+    - Deterministik murni: seluruh gerak berulang (napas, kedip, kipas, uap, tetes pipa, lampu) dihitung dari t = tl.time() lewat live(t) pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).
     - character(): tubuh vektor + kepala vektor sederhana; ganti ke kepala raster (HEADS + IMG) bila ada.
-  Contoh: 2 panggung, 12 dtk, tanpa VO. Ganti isi panggung dan koreografinya; pertahankan polanya.
+  Contoh: 2 panggung, 12 dtk. Ganti isi panggung dan koreografinya; pertahankan polanya.
   Autoplay + loop TANPA player; ?debug=1 panel scrub; ?clean=1 tahan untuk export; suara: isi src #vo.
 -->
 <style>
@@ -55,11 +57,12 @@ const $=(s,r=document)=>r.querySelector(s);
 const q=new URLSearchParams(location.search);
 const ASPECT='16:9'; /* ganti ke '9:16' untuk Shorts/Reels/TikTok, atau uji via ?ratio=9:16 */
 const RATIO=q.get('ratio')==='9:16'?'9:16':(q.get('ratio')==='16:9'?'16:9':ASPECT);
-const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2,DUR=12,NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
+const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2,NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
+const SEG=[0,5.8],PARA=[0,5.8],DUR=12;
 document.documentElement.dataset.ratio=RATIO;
 document.documentElement.style.setProperty('--w',W+'px');
 document.documentElement.style.setProperty('--h',H+'px');
-/* palet flat cerah — ganti dari tema, tapi tetap TANPA tekstur */
+/* palet flat cerah: ganti dari tema, tetap TANPA tekstur */
 const C={cream:'#FFF3DC',white:'#FFFDF5',navy:'#345867',deep:'#172E3C',teal:'#237C80',mint:'#8DD3C3',blue:'#5AABB8',gold:'#F4BC52',
   coral:'#E0714F',rust:'#C86545',ink:'#263746',grass:'#B9CD8E',grass2:'#9DB874',sand:'#E6D5AC',sand2:'#D6BF8E',skin:'#CB895F',
   wall:'#EDE6D3',wall2:'#DCD3BE',metal:'#A9B5B3',steam:'#F7F4EA',skyA:'#BFDDE3',skyB:'#F6EFDD',hill:'#CFE0CC'};
@@ -77,14 +80,14 @@ const G=(a={},p=S)=>N('g',a,p),R=(x,y,w,h,f,rx=0,p=S,a={})=>N('rect',{x,y,width:
   IMG=(href,x,y,w,h,p=S,a={})=>{const n=N('image',{x,y,width:w,height:h,...a},p);n.setAttributeNS(XL,'href',href);n.setAttribute('href',href);return n;},
   shadow=(x,y,rx,p=S)=>EL(x,y,rx,16,C.deep,p,{opacity:.13}),
   sh=(hex,f)=>{const n=parseInt(hex.slice(1),16);const r=Math.round(((n>>16)&255)*f),g=Math.round(((n>>8)&255)*f),b=Math.round((n&255)*f);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);};
-/* SENDI: transform manual → sumbu putar = titik asal lokal (bukan bbox) */
-function J(el,tx=0,ty=0){const j={el,tx,ty,x:0,y:0,r:0,sx:1,sy:1,apply(){el.setAttribute('transform',`translate(${j.tx+j.x},${j.ty+j.y}) rotate(${j.r}) scale(${j.sx},${j.sy})`);}};j.apply();return j;}
+/* SENDI: transform manual -> sumbu putar = titik asal lokal (bukan bbox), lr = offset live(t) */
+function J(el,tx=0,ty=0){const j={el,tx,ty,x:0,y:0,r:0,lr:0,sx:1,sy:1,apply(){el.setAttribute('transform',`translate(${j.tx+j.x},${j.ty+j.y}) rotate(${j.r+j.lr}) scale(${j.sx},${j.sy})`);}};j.apply();return j;}
 const defsS=N('defs',{},S),grad=N('linearGradient',{id:'skyG',x1:0,y1:0,x2:0,y2:1},defsS);N('stop',{offset:0,'stop-color':C.skyA},grad);N('stop',{offset:1,'stop-color':C.skyB},grad);
 
 /* ---------- panggung: satu frame per adegan, kamera sendiri ---------- */
 const scenes=[];
-function scene(name){const g=G({'data-name':name},S);g.style.display='none';const sc={name,g,cam:{x:CX,y:CY,z:1.1,ox:0,oy:0},
-  apply(){const c=sc.cam;g.setAttribute('transform',`translate(${CX-(c.x+c.ox)*c.z},${CY-(c.y+c.oy)*c.z}) scale(${c.z})`);}};sc.apply();scenes.push(sc);return sc;}
+function scene(name){const g=G({'data-name':name},S);g.style.display='none';const sc={name,g,cam:{x:CX,y:CY,z:1.1,ox:0,oy:0,bx:0,by:0},
+  apply(){const c=sc.cam;g.setAttribute('transform',`translate(${CX-(c.x+c.ox+c.bx)*c.z},${CY-(c.y+c.oy+c.by)*c.z}) scale(${c.z})`);}};sc.apply();scenes.push(sc);return sc;}
 const skyOf=(p,y0=-1400,y1=H+500)=>R(-600,y0,3200,y1-y0,'url(#skyG)',0,p);
 const hillsOf=(p,b)=>PA(`M-600 ${b} L-200 ${b-140} L300 ${b-60} L800 ${b-200} L1300 ${b-90} L1800 ${b-180} L2500 ${b-70} L2500 ${H+800} L-600 ${H+800} Z`,C.hill,p);
 const groundOf=(p,gy)=>{R(-600,gy+18,3200,1200,C.sand,0,p);R(-600,gy,3200,26,C.grass2,0,p);R(-600,gy-6,3200,14,C.grass,0,p);};
@@ -117,19 +120,27 @@ function character(p,x,ground,scale,{who='vektor',shirt=C.teal,pants=C.cream,sho
     ref.mouth=LN('M -16 -46 C -6 -36 6 -36 16 -46',C.ink,5,hEl);}
   return ref;}
 
-/* ---------- mesin animasi ---------- */
-const tl=gsap.timeline({paused:true}),world=$('#world');
+/* ---------- mesin animasi deterministik (nol repeat:-1, seluruh loop di live(t)) ---------- */
+const tl=gsap.timeline({paused:true,onUpdate(){live(tl.time());}}),world=$('#world');
+const LIVE_LOOPS=[],BUMPS=[];
+const bump=(sc,at,amp=14,dur=.24)=>BUMPS.push({sc,at,amp,dur});
 const show=(t,at,d=.5)=>tl.fromTo(t,{opacity:0},{opacity:1,duration:d,ease:'power2.out',immediateRender:false},at),hide=(t,at,d=.4)=>tl.to(t,{opacity:0,duration:d,ease:'power2.in'},at);
 const rot=(j,at,v,dur,ease='power2.inOut')=>tl.to(j,{r:v,duration:dur,ease,onUpdate:j.apply},at);
-const sway=(j,at,v,dur)=>tl.to(j,{r:v,duration:dur,ease:'sine.inOut',yoyo:true,repeat:-1,onUpdate:j.apply},at);
-const spin=(j,at,period)=>tl.fromTo(j,{r:0},{r:360,duration:period,ease:'none',repeat:-1,onUpdate:j.apply,immediateRender:false},at);
-/* partikel: satu tween gerak + satu tween opacity berkeyframe (dua tween opacity tak-hingga saling menimpa) */
-const drift=(el,at,{y=-200,scale=null,dur=3,peak=.8}={})=>{const to={y,duration:dur,ease:'sine.out',repeat:-1,immediateRender:false};if(scale!=null)to.scale=scale;
-  tl.fromTo(el,{y:0,scale:scale!=null?.5:1,transformOrigin:'50% 50%'},to,at);tl.to(el,{keyframes:{opacity:[0,peak,peak,0],easeEach:'none'},duration:dur,repeat:-1,ease:'none'},at);};
+const sway=(j,at,v,dur)=>LIVE_LOOPS.push(t=>{if(t<at){j.lr=0;j.apply();return;}const u=(t-at)/dur,k=.5-.5*Math.cos(Math.PI*u);j.lr=v*k;j.apply();});
+const spin=(j,at,period)=>LIVE_LOOPS.push(t=>{j.lr=t>=at?(((t-at)/period)*360)%360:0;j.apply();});
+/* partikel uap deterministik berbasis waktu t */
+const drift=(el,at,{y=-200,scale=null,dur=3,peak=.8}={})=>LIVE_LOOPS.push(t=>{
+  if(t<at){gsap.set(el,{y:0,opacity:0,scale:scale!=null?.5:1,transformOrigin:'50% 50%'});return;}
+  const p=((t-at)%dur)/dur,easeOut=Math.sin(p*Math.PI*.5),cy=y*easeOut,cs=scale!=null?(.5+(scale-.5)*easeOut):1;
+  const op=p<.2?(p/.2)*peak:(p>.75?((1-p)/.25)*peak:peak);
+  gsap.set(el,{y:cy,scale:cs,opacity:op,transformOrigin:'50% 50%'});
+});
 /* tetes mengikuti jalur pipa (parametrik) */
-function flowAlong(drops,pathD,at,period){const p=N('path',{d:pathD},defsS),L=p.getTotalLength();drops.forEach((d,i)=>{const o={q:i/drops.length};tl.set(d,{opacity:1},at);
-  tl.to(o,{q:i/drops.length+1,duration:period,ease:'none',repeat:-1,onUpdate(){const pt=p.getPointAtLength((o.q%1)*L);d.setAttribute('cx',pt.x);d.setAttribute('cy',pt.y);}},at);});}
-/* kamera: tahan → satu gerak per beat → tahan; zoom 1,08–1,95 */
+function flowAlong(drops,pathD,at,period){const p=N('path',{d:pathD},defsS),L=p.getTotalLength();
+  LIVE_LOOPS.push(t=>{const on=t>=at;drops.forEach((d,i)=>{if(!on){d.setAttribute('opacity','0');return;}
+    const q=((i/drops.length)+(t-at)/period)%1,pt=p.getPointAtLength(q*L);
+    d.setAttribute('opacity','1');d.setAttribute('cx',pt.x.toFixed(1));d.setAttribute('cy',pt.y.toFixed(1));});});}
+/* kamera: tahan -> satu gerak per beat -> tahan; zoom 1.08 sampai 1.95 */
 const cam=(sc,at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(sc.cam,{x,y,z,duration:dur,ease,onUpdate:sc.apply},at);
 /* pergantian panggung */
 function cut(at,from,to){tl.set(from.g,{display:'none'},at);tl.set(to.g,{display:'block'},at);}
@@ -138,11 +149,12 @@ function slide(at,from,to,axis='x',dist=96){const o=axis==='x'?'ox':'oy';
   tl.to(to.cam,{[o]:0,duration:.42,ease:'power3.out',onUpdate:to.apply},at+.28);
   const b={v:0};tl.to(b,{v:10,duration:.28,ease:'power2.in',onUpdate(){world.style.filter=`blur(${b.v}px)`}},at);
   tl.to(b,{v:0,duration:.42,ease:'power3.out',onUpdate(){world.style.filter=b.v>.05?`blur(${b.v}px)`:'none'}},at+.28);}
-/* karakter: idle (napas, kedip tiap ≈3,5 dtk), ekspresi, jalan */
+/* karakter: idle (napas, kedip tiap +-3.5 dtk), ekspresi, jalan */
 function idle(ch,from){sway(ch.torso,from,1.1,1.7);sway(ch.head,from+.3,-1.7,2.3);sway(ch.Rarm,from+.5,-1.5,1.9);
-  const kf=[{duration:3.3+ch.who.length*.11},{duration:.01},{duration:.13},{duration:.01}];
-  if(ch.eyes)tl.to(ch.eyes,{keyframes:kf.map((k,i)=>({sy:i===1||i===2?.06:1,...k})),repeat:-1,ease:'none',onUpdate:ch.eyes.apply},from);
-  for(const e in ch.faces)tl.to(ch.faces[e].blink,{keyframes:kf.map((k,i)=>({opacity:i===1||i===2?1:0,...k})),repeat:-1,ease:'none'},from);}
+  const blinkPeriod=3.45+ch.who.length*.11;
+  LIVE_LOOPS.push(t=>{const phase=t>=from?((t-from)%blinkPeriod):0,closed=t>=from&&phase>=blinkPeriod-.15;
+    if(ch.eyes){ch.eyes.sy=closed?.06:1;ch.eyes.apply();}
+    for(const e in ch.faces)ch.faces[e].blink.setAttribute('opacity',closed?'1':'0');});}
 const face=(ch,e,at)=>{for(const k in ch.faces)tl.to(ch.faces[k].g,{opacity:k===e?1:0,duration:.08},at);
   if(ch.mouth)tl.to(ch.mouth,{attr:{d:e==='cemas'?'M -16 -36 C -6 -46 6 -46 16 -36':e==='kaget'?'M -8 -46 C -8 -30 8 -30 8 -46 Z':'M -16 -46 C -6 -36 6 -36 16 -46'},duration:.1},at);};
 function walk(ch,at,dur,dx){const n=Math.max(1,Math.round(dur/.39));
@@ -152,7 +164,7 @@ function walk(ch,at,dur,dx){const n=Math.max(1,Math.round(dur/.39));
   tl.fromTo(ch.root,{y:0},{y:-4,duration:.195,ease:'sine.inOut',yoyo:true,repeat:n*2-1,onUpdate:ch.root.apply,immediateRender:false},at);
   [ch.Lthigh,ch.Rthigh,ch.Lshin,ch.Rshin,ch.Larm].forEach(j=>rot(j,at+dur,0,.3));}
 
-/* ================= PANGGUNG 1 — halaman: tokoh menunjuk, jemuran, ayam ================= */
+/* ================= PANGGUNG 1: halaman: tokoh menunjuk, jemuran, ayam ================= */
 const P1=scene('halaman');{const p=P1.g,gy=PORTRAIT?1340:1000;skyOf(p);hillsOf(p,gy-240);groundOf(p,gy);
   const h=G({transform:`translate(${PORTRAIT?-140:-80},${gy})`},p);R(0,-560,900,560,C.wall,0,h);PA('M -34 -560 L 450 -780 L 934 -560 Z',C.coral,h);R(150,-400,210,210,C.blue,6,h);R(560,-390,210,390,C.navy,6,h);
   const lg=G({transform:`translate(${PORTRAIT?1020:1180},${gy})`},p);R(-6,-260,12,262,'#8A6A4A',4,lg);R(214,-260,12,262,'#8A6A4A',4,lg);LN('M0 -250 L220 -250',C.deep,4,lg);
@@ -162,7 +174,7 @@ const P1=scene('halaman');{const p=P1.g,gy=PORTRAIT?1340:1000;skyOf(p);hillsOf(p
   P1.w=character(p,PORTRAIT?620:760,gy,1.0);
   const sg=G({transform:`translate(${PORTRAIT?1080:1300},${gy-300})`},p),sign=G({},sg);R(-6,0,12,300,'#8A6A4A',4,sign);R(-110,-50,220,90,C.cream,10,sign);R(-110,-50,220,90,'none',10,sign,{stroke:C.navy,'stroke-width':6});TX(0,10,'GANTI',40,C.navy,sign,{'letter-spacing':3});}
 
-/* ================= PANGGUNG 2 — ruang mesin: dinding terangkat, lampu, kipas, tetes di pipa ================= */
+/* ================= PANGGUNG 2: ruang mesin: dinding terangkat, lampu, kipas, tetes di pipa ================= */
 const P2=scene('mesin');{const p=P2.g,gy=PORTRAIT?1280:920;skyOf(p);hillsOf(p,gy-180);groundOf(p,gy);
   const b=G({transform:`translate(${PORTRAIT?-160:260},${gy})`},p);shadow(700,4,600,b);R(0,-600,1400,600,C.wall,0,b);R(0,-600,1400,26,C.wall2,0,b);
   P2.racks=G({opacity:0},b);R(20,-570,1360,530,'#DDE4DE',0,P2.racks);P2.lights=[];P2.fans=[];
@@ -175,34 +187,47 @@ const P2=scene('mesin');{const p=P2.g,gy=PORTRAIT?1280:920;skyOf(p);hillsOf(p,gy
   const u=G({transform:'translate(600,-680)'},b);R(0,0,100,70,C.metal,10,u);CI(50,34,26,C.deep,u);const bl=G({},u);P2.roofFan=J(bl,50,34);for(let k=0;k<3;k++)R(-22,-5,44,10,C.cream,5,bl,{transform:`rotate(${k*60})`});
   P2.puffs=[];for(let i=0;i<16;i++)P2.puffs.push(CI(650+((i*67)%100)-50,-720,30+((i*29)%30),C.steam,b,{opacity:0}));}
 
-/* ================= KOREOGRAFI (contoh 12 dtk; saat dipakai, kunci ke jeda VO) ================= */
+/* ================= KOREOGRAFI Audio-First Sync (contoh 12 dtk; kunci puncak aksi ke SEG/PARA) ================= */
 tl.set(P1.g,{display:'block'},0);P1.cam.x=PORTRAIT?680:820;P1.cam.y=PORTRAIT?980:640;P1.cam.z=PORTRAIT?1.55:1.75;P1.apply();
 idle(P1.w,0);P1.clothes.forEach((c,i)=>sway(c,i*.2,6,1.3+i*.15));
-tl.to(P1.chick,{x:180,duration:4,ease:'none',yoyo:true,repeat:-1},0);sway(P1.legs,0,12,.18);tl.to(P1.chick,{y:-3,duration:.18,yoyo:true,repeat:-1,ease:'sine.inOut'},0);
-rot(P1.w.Rarm,.6,-72,.7);rot(P1.w.Rfore,.7,-18,.8);rot(P1.w.head,.6,7,.8);         // menunjuk ke papan
-cam(P1,.5,PORTRAIT?820:900,PORTRAIT?1000:640,PORTRAIT?1.18:1.4,2.2,'power2.inOut');                                              // tahan → satu gerak → tahan
-walk(P1.w,3.2,1.56,220);face(P1.w,'kaget',4.9);
-slide(5.8,P1,P2,'x',96);                                                                 // geser 96 px ke panggung 2
-P2.cam.x=PORTRAIT?540:960;P2.cam.y=PORTRAIT?920:520;P2.cam.z=PORTRAIT?1.12:1.1;P2.apply();spin(P2.roofFan,5.8,1.1);flowAlong(P2.drops,P2.feedPath,5.8,2.2);
-P2.puffs.forEach((p,i)=>drift(p,5.8+((i*.29)%1)*4,{y:-420,scale:1.5,dur:4,peak:.85}));
-cam(P2,6.6,PORTRAIT?540:960,PORTRAIT?980:660,PORTRAIT?1.35:1.42,1.6,'power2.inOut');tl.set(P2.racks,{opacity:1},7.2);tl.to(P2.wall,{y:-560,duration:.9,ease:'power3.inOut'},7.2);
-P2.lights.forEach((l,i)=>{const at=7.8+i*.035;tl.to(l,{opacity:1,duration:.1,ease:'none'},at);tl.to(l,{keyframes:{opacity:[1,.3,1,.55,1],easeEach:'none'},duration:1.5,repeat:-1,ease:'none'},at+.1);});
-P2.fans.forEach((f,i)=>spin(f,8.0+i*.08,.85));
+LIVE_LOOPS.push(t=>{const cyc=(t%8)/4,px=(cyc<=1?cyc:2-cyc)*180,by=-3*(.5-.5*Math.cos((t/.18)*Math.PI));gsap.set(P1.chick,{x:px,y:by});});
+sway(P1.legs,0,12,.18);
+rot(P1.w.Rarm,SEG[0]+.2,-72,.7);rot(P1.w.Rfore,SEG[0]+.3,-18,.8);rot(P1.w.head,SEG[0]+.2,7,.8);   // paralel di awal SEG[0]
+cam(P1,SEG[0]+.25,PORTRAIT?820:900,PORTRAIT?1000:640,PORTRAIT?1.18:1.4,2.2,'power2.inOut');
+walk(P1.w,SEG[0]+3.0,1.56,220);face(P1.w,'kaget',SEG[0]+4.7);
+slide(SEG[1],P1,P2,'x',96);                                                                         // geser 96 px tepat di SEG[1]
+P2.cam.x=PORTRAIT?540:960;P2.cam.y=PORTRAIT?920:520;P2.cam.z=PORTRAIT?1.12:1.1;P2.apply();spin(P2.roofFan,SEG[1],1.1);flowAlong(P2.drops,P2.feedPath,SEG[1],2.2);
+P2.puffs.forEach((p,i)=>drift(p,SEG[1]+((i*.29)%1)*4,{y:-420,scale:1.5,dur:4,peak:.85}));
+cam(P2,SEG[1]+.6,PORTRAIT?540:960,PORTRAIT?980:660,PORTRAIT?1.35:1.42,1.6,'power2.inOut');tl.set(P2.racks,{opacity:1},SEG[1]+1.4);tl.to(P2.wall,{y:-560,duration:.9,ease:'power3.inOut'},SEG[1]+1.4);
+bump(P2,SEG[1]+1.4,12,.24);
+P2.lights.forEach((l,i)=>{const at=SEG[1]+2.0+i*.035;LIVE_LOOPS.push(t=>{if(t<at){l.setAttribute('opacity','0');return;}
+  const dt=t-at;if(dt<.1){l.setAttribute('opacity',String(dt/.1));return;}
+  l.setAttribute('opacity',(.65+.35*Math.sin((dt-.1)*4.2+i*.9)).toFixed(3));});});
+P2.fans.forEach((f,i)=>spin(f,SEG[1]+2.2+i*.08,.85));
 tl.to({},{duration:.01},DUR);
 
 /* ---------- kontrol: autoplay + loop tanpa player; ?debug=1 panel; ?clean=1 export ---------- */
 const vo=$('#vo'),hasVO=!!vo.getAttribute('src');let audioOn=false;
 function applyAll(){scenes.forEach(s=>s.apply());}
+function live(t){
+  for(const sc of scenes){sc.cam.bx=0;sc.cam.by=0;}
+  for(const b of BUMPS){
+    const dt=t-b.at;
+    if(dt>=0&&dt<=b.dur){const k=1-dt/b.dur;b.sc.cam.bx+=k*k*b.amp*Math.sin(dt*52);b.sc.cam.by+=k*k*b.amp*Math.cos(dt*44);}
+  }
+  for(const fn of LIVE_LOOPS)fn(t);
+  applyAll();
+}
 function start(){tl.play(0);if(hasVO){vo.currentTime=0;vo.play().then(()=>audioOn=true).catch(()=>{});}}
 tl.eventCallback('onComplete',()=>start());
 gsap.ticker.add(()=>{if(!audioOn||tl.paused())return;if(Math.abs(vo.currentTime-tl.time())>.12)vo.currentTime=tl.time();});
-window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);applyAll();if(gsap.ticker.tick)gsap.ticker.tick();},play:start};
-/* ================= FOOTAGE — layer video yang terikat timeline (seperti footage di After Effects) =================
+window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);live(t);if(gsap.ticker.tick)gsap.ticker.tick();},play:start};
+/* ================= FOOTAGE: layer video yang terikat timeline (seperti footage di After Effects) =================
    Markup : <div class="clipbox"><video class="clip" src="assets/klip.mp4" muted playsinline preload="auto"></video></div>
    Pasang : const k = clip($('#v1'), {at:4, in:1.5, out:6, rate:1, hold:false});
             at = detik timeline klip mulai · in/out = potongan sumber (dtk) · rate = kecepatan · hold = tahan frame akhir
    Animasi: tween PEMBUNGKUSNYA dengan tl (posisi, skala, mask, opacity, filter). Isi video mengikuti jam timeline,
-            bukan jamnya sendiri — scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
+            bukan jamnya sendiri: scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
    Format : MP4 H.264 (yuv420p, +faststart) atau WebM VP9, tanpa suara, 720p–1080p, 3–8 dtk per klip. */
 var CLIPS = CLIPS || [];
 function clip(el, o){ o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
@@ -351,7 +376,7 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
       resetTm=setTimeout(()=>{expBtn.removeAttribute('data-err');expBtn.style.removeProperty('--p');expBtn.textContent='Export Video';},ok?1800:3000);
     }
   };}
-document.fonts.ready.then(()=>{applyAll();window.OPENER.ready=true;if(q.has('clean'))return;if(!hasVO){start();return;}
+document.fonts.ready.then(()=>{live(0);window.OPENER.ready=true;if(q.has('clean'))return;if(!hasVO){start();return;}
   vo.play().then(()=>{audioOn=true;vo.currentTime=0;tl.play(0);}).catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});});
 </script>
 </body>

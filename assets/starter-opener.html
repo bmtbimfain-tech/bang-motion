@@ -4,16 +4,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bang Motion — Starter Opener</title>
+<title>Bang Motion: Starter Opener</title>
 <!--
-  STARTER OPENER / PROMO / BUMPER / INTRO / TYPOGRAPHY — satu berkas (kategori: opener).
-  Ini ARSITEKTUR + PERKAKAS, bukan gaya dan bukan kerangka: stage 1920x1080, rig kamera
+  STARTER OPENER / PROMO / BUMPER / INTRO / TYPOGRAPHY: satu berkas (kategori: opener).
+  Ini ARSITEKTUR + PERKAKAS, bukan gaya dan bukan kerangka: stage 1920x1080 atau 1080x1920, rig kamera
   #world, scene Three.js ber-state, 8 pintu teks, transisi opsional, autoplay + loop tanpa
   player (?debug=1 = panel scrub, ?demo=1 = peraga pintu teks).
   SENGAJA TANPA URUTAN ADEGAN CONTOH. Kerangka (konsep, jumlah adegan, objek utama,
-  pembuka, penutup) lahir dari references/opener-konsep.md — bukan dari file ini.
+  pembuka, penutup) lahir dari references/opener-konsep.md, bukan dari file ini.
 
-  =====  STYLE BRIEF — isi dulu, baru sentuh kode (SKILL.md Hukum #3)  =====
+  Kontrak Audio-First Sync & Determinisme:
+  - Setiap segmen SEG[i] memicu teks/objek di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai),
+    keluar sekitar 0.30 dtk sebelum SEG[i+1], paralel dengan gerak kamera/3D (tidak menunggu zoom selesai).
+  - Puncak aksi visual (kilau 3D, lonjakan angka/grafik, bump(), transisi) tepat pada kata kunci di dalam [SEG[i], SEG[i+1]].
+  - Seluruh gerak berulang dihitung deterministik dari t = tl.time() lewat live(t) pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).
+
+  =====  STYLE BRIEF: isi dulu, baru sentuh kode (SKILL.md Hukum #3)  =====
   Tema/produk + 3 kata sifat : ____________________
   Konsep (opener-konsep.md)   : kandidat 1 ______ / 2 ______ / 3 ______  -> dipilih: ______
   Sidik jari struktur         : konsep · n adegan · objek tiap adegan · pembuka · penutup
@@ -24,7 +30,7 @@
   Tanda tangan gerak (objek)  : ____________________
   Gerak latar (menu §7c)      : ____________________
   Permukaan latar (menu §7d)  : ____________________   (gradien/cahaya/tekstur, bukan flat)
-  Transisi (menu §4c, ≥2 jenis, ≥1 3D) : ____________________   (tanpa balok/persegi datar menyapu)
+  Transisi (menu §4c, >=2 jenis, >=1 3D) : ____________________   (tanpa balok/persegi datar menyapu)
   Momen istimewa              : ____________________
   ==========================================================================
 
@@ -32,7 +38,7 @@
   terlihat di hasil, gaya belum diturunkan dari tema. Latar WebGL (nebula,
   debu, grid, bloom) hanya SATU bahasa latar; untuk arah lain matikan
   (S.grid/dust/stars = 0, sembunyikan #gl, ganti latar #stage/.bgfx).
-  GERAK LATAR dipilih dari menu techniques.md §7c (isi di style brief) — jangan
+  GERAK LATAR dipilih dari menu techniques.md §7c (isi di style brief): jangan
   otomatis "benda melintas ke samping"; itu sudah dipakai dua proyek berturut.
   Jangan meniru kulit video referensi dan jangan membuka proyek lama.
 -->
@@ -49,7 +55,7 @@
 </script>
 <style>
 :root{
-  /* PLACEHOLDER — wajib diganti dari style brief. Abu-abu = belum diturunkan dari tema. */
+  /* PLACEHOLDER: wajib diganti dari style brief. Abu-abu berarti belum diturunkan dari tema. */
   --w:1920px; --h:1080px;
   --accent:#8A8F98; --accent-lit:#C4C8CF;
   --ink:#F2F3F7; --base:#111318;
@@ -59,7 +65,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;
   font-family:"Sora",system-ui,sans-serif;color:var(--ink)}   /* GANTI: font display dari style brief */
 #filters{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
 
-/* panggung dipatok 1920x1080 (16:9) atau 1080x1920 (9:16), discale ke jendela — komposisi tidak berubah */
+/* panggung dipatok 1920x1080 (16:9) atau 1080x1920 (9:16), discale ke jendela agar komposisi tidak berubah */
 #stage{position:fixed;left:50%;top:50%;width:var(--w);height:var(--h);
   transform:translate(-50%,-50%) scale(1);overflow:hidden;background:var(--base)}
 #world{position:absolute;inset:0;will-change:transform}   /* rig kamera */
@@ -183,6 +189,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;
   <span id="clock">0.00s</span>
   <button id="btn-export" type="button">Export Video</button>
 </div>
+<audio id="vo" src="" preload="auto"></audio>
 
 <script type="module">
 import * as THREE from 'three';
@@ -237,19 +244,27 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(W,H,false
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 /* SEMUA warna WebGL diturunkan dari token CSS (style brief). Tidak ada warna hardcode di lapisan 3D:
    ganti --accent/--accent-lit/--base di :root, seluruh dunia ikut. Bentuk ornamen (bintang 4 sudut) juga
-   placeholder — turunkan dari logo/tema (starShape) atau ganti geometrinya. */
+   placeholder: turunkan dari logo/tema (starShape) atau ganti geometrinya. */
 const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const ACC=new THREE.Color(cssVar('--accent')),ACL=new THREE.Color(cssVar('--accent-lit')),BASE=new THREE.Color(cssVar('--base'));
 const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(BASE.getHex(),.012);
 const camera=new THREE.PerspectiveCamera(PORTRAIT?64:50,W/H,.1,400);
 
 const S={ grid:.3, dust:.5, stars:0, camX:0,camY:0,camZ:16,camRoll:0,
-          bloom:.85, shake:0, heroO:0,heroS:1,heroX:0,heroY:0,heroZ:6 };
+          bloom:.85, shake:0, bumpX:0, bumpY:0, heroO:0,heroS:1,heroX:0,heroY:0,heroZ:6 };
 
-/* debu: kelip via sinus per-seed — bukan random per frame */
+/* PRNG deterministik 32-bit untuk sebaran debu (nol Math.random) */
+function hashRand(seed){
+  const a=Math.imul((seed|0)^0x9e3779b9,0x85ebca6b);
+  const b=Math.imul((seed*37|0)^a,0xc2b2ae35);
+  const h=Math.imul(b^(b>>>13),0x27d4eb2d);
+  return ((h^(h>>>15))>>>0)/4294967296;
+}
+
+/* debu: kelip via sinus per-seed, bukan random per frame */
 {const N=1200,pos=new Float32Array(N*3),seed=new Float32Array(N);
- for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*90;pos[i*3+1]=(Math.random()-.5)*52;
-   pos[i*3+2]=-Math.random()*60+8;seed[i]=Math.random()*6.283;}
+ for(let i=0;i<N;i++){pos[i*3]=(hashRand(i*4+1)-.5)*90;pos[i*3+1]=(hashRand(i*4+2)-.5)*52;
+   pos[i*3+2]=-hashRand(i*4+3)*60+8;seed[i]=hashRand(i*4+4)*6.283;}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  g.setAttribute('aSeed',new THREE.BufferAttribute(seed,1));
@@ -298,7 +313,7 @@ const heroStar=new THREE.Mesh(starGeo,heroMat);scene.add(heroStar);
 
 const composer=new EffectComposer(renderer); composer.setSize(W,H);
 composer.addPass(new RenderPass(scene,camera));
-/* threshold TINGGI — ambang rendah membuat seluruh frame berkabut putih */
+/* threshold TINGGI: ambang rendah membuat seluruh frame berkabut putih */
 const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.8,.7,.52);
 composer.addPass(bloom); composer.addPass(new OutputPass());
 
@@ -315,16 +330,27 @@ function render(t){ // t = tl.time(); TIDAK ADA jam lain di file ini
   heroStar.scale.setScalar(1.6*S.heroS);
   heroStar.rotation.z=t*.45; heroStar.rotation.y=Math.sin(t*.7)*.6;
   const sh=S.shake;
-  camera.position.set(S.camX+Math.sin(t*.41)*.22+Math.sin(t*137.2)*sh, // sinus,
-    S.camY+Math.cos(t*.33)*.16+Math.cos(t*111.7)*sh, S.camZ);          // bukan random
+  camera.position.set(S.camX+S.bumpX+Math.sin(t*.41)*.22+Math.sin(t*137.2)*sh, // sinus,
+    S.camY+S.bumpY+Math.cos(t*.33)*.16+Math.cos(t*111.7)*sh, S.camZ);          // bukan random
   camera.lookAt(S.camX*.35,S.camY*.35,0); camera.rotation.z+=S.camRoll;
   bloom.strength=S.bloom;
   composer.render();
 }
 
-/* ============ TIMELINE — satu-satunya tempat waktu ditulis ============ */
-const DURATION=8.0;                       // GANTI: dari rundown konsep
-const tl=gsap.timeline({paused:true});
+/* ============ TIMELINE: satu-satunya tempat waktu ditulis ============ */
+const SEG=[0,4.0],PARA=[0,4.0],DURATION=8.0;       // GANTI dari SEG/PARA/DUR atau rundown konsep
+const BUMPS=[];
+const bump=(at,amp=.35,dur=.24)=>BUMPS.push({at,amp,dur});
+function live(t){
+  let bx=0,by=0;
+  for(const b of BUMPS){
+    const dt=t-b.at;
+    if(dt>=0&&dt<=b.dur){const k=1-dt/b.dur;bx+=k*k*b.amp*Math.sin(dt*54);by+=k*k*b.amp*Math.cos(dt*46);}
+  }
+  S.bumpX=bx;S.bumpY=by;
+  render(t);
+}
+const tl=gsap.timeline({paused:true,onUpdate(){live(tl.time());}});
 const rig=$('#world'), leak=$('#leak');
 
 /* ---- TRANSISI OPSIONAL (menu techniques.md §4c). SENGAJA tidak dipanggil di starter.
@@ -336,7 +362,7 @@ const sweep=(at,dur=1.0)=>{ const side=(leakSide*=-1);   // light leak bergantia
     {x:side*330,y:130,scale:1.12,duration:dur,ease:'sine.out',immediateRender:false},at);
   tl.fromTo(leak,{opacity:0},{opacity:.85,duration:dur*.4,ease:'sine.in',immediateRender:false},at);
   tl.to(leak,{opacity:0,duration:dur*.6,ease:'sine.out'},at+dur*.4); };
-/* push-through: dorong masuk ke subjek lama, cut, tarik mundur dari subjek baru (jatah ±1, termotivasi) */
+/* push-through: dorong masuk ke subjek lama, cut, tarik mundur dari subjek baru (jatah +-1, termotivasi) */
 const camThrough=(atCut,{push=2,from=1.5,inDur=.5,outDur=.95,
                          oOut='50% 50%',oIn='50% 50%'}={})=>{
   tl.set(rig,{transformOrigin:oOut},atCut-inDur);
@@ -347,7 +373,7 @@ const camThrough=(atCut,{push=2,from=1.5,inDur=.5,outDur=.95,
 const breathe=(from,to,{z0=1,z1=1.045,origin='50% 50%'}={})=>{
   tl.set(rig,{transformOrigin:origin},from);
   tl.fromTo(rig,{scale:z0},{scale:z1,duration:to-from,ease:'sine.inOut',immediateRender:false},from); };
-/* ganti latar di balik transisi (techniques.md §7b) — panggil hanya bila style brief memutuskan segmen berganti mood */
+/* ganti latar di balik transisi (techniques.md §7b): panggil hanya bila style brief memutuskan segmen berganti mood */
 const gantiLatarTerang=at=>{
   tl.set('#paper',{autoAlpha:1},at); tl.to('#gl',{opacity:0,duration:.25},at);
   tl.to('.vignette',{opacity:.35,duration:.4},at); tl.to('.bgfx',{opacity:0,duration:.25},at);
@@ -368,7 +394,7 @@ const inMask =(ch,el,at,{dur=.9,from='left'}={})=>{const c={left:'inset(0% 100% 
 const inWords=(ch,el,at,{dur=.6,st=.14}={})=>{const w=el.querySelectorAll('.wd');
   tl.set(ch,{opacity:1,xPercent:0,yPercent:0,scale:1,scaleY:1},at);
   tl.fromTo(w,{opacity:0,yPercent:40,rotateX:-55},{opacity:1,yPercent:0,rotateX:0,duration:dur,ease:'back.out(1.6)',stagger:st,immediateRender:false},at);};
-/* ketikan: untuk elemen teks BIASA (tidak di-split) yang memang diketik di dunia konsep — bukan kotak input default */
+/* ketikan: untuk elemen teks BIASA (tidak di-split) yang memang diketik di dunia konsep, bukan kotak input default */
 const typeOn =(el,at,{cps=18}={})=>{const str=el.dataset.full||(el.dataset.full=el.textContent);const o={i:0};
   tl.set(el,{autoAlpha:1},at);
   tl.fromTo(o,{i:0},{i:str.length,duration:str.length/cps,ease:'none',immediateRender:false,
@@ -383,22 +409,23 @@ const mark=(hl,at)=>{const i=$('i',hl);if(i)tl.fromTo(i,{scaleX:0},{scaleX:1,dur
   const orn=$('.hl-orn',hl);if(orn)tl.fromTo(orn,{opacity:0,scale:.2,rotate:-40},{opacity:1,scale:1,rotate:0,duration:.5,ease:'back.out(2)',immediateRender:false},at+.22);};
 const popDot=(el,at)=>tl.fromTo(el,{opacity:0,yPercent:60},{opacity:1,yPercent:0,duration:.5,ease:'power4.out',immediateRender:false},at);
 
-/* ---- LATAR: keadaan awal dunia. PLACEHOLDER — turunkan dari style brief, matikan WebGL bila arahnya lain. ---- */
+/* ---- LATAR: keadaan awal dunia. PLACEHOLDER: turunkan dari style brief, matikan WebGL bila arahnya lain. ---- */
 tl.set('#paper',{autoAlpha:0},0); tl.set(['#gl','.vignette','.bgfx'],{opacity:1},0);
 tl.set(S,{grid:.25,dust:.6,stars:.85,heroO:0,camZ:13.2,camRoll:0,bloom:.85},0);
 breathe(0,DURATION);
 
-/* ================= RUNDOWN — tulis adegan dari KONSEP di sini =================
+/* ================= RUNDOWN: tulis adegan dari KONSEP + Audio-First Sync =================
    Tidak ada adegan contoh supaya tidak ada kerangka yang bisa ditiru. Bentuk panggilannya:
      const chN = splitChars($('.txt', elN));
-     tl.set(elN, {autoAlpha:1}, T);  <pintu>(chN, elN, T);
-     popDot(dotN, T+.75) HANYA bila kalimat memang bertanda baca — judul/klaim default tanpa titik.
-     mark(hlN, T+.5) HANYA bila style brief memakai sorotan kata — tidak wajib, tidak di setiap kalimat.
-     Tanpa sorotan, penekanan dari inWords / ukuran / redup → penuh / objek di samping kata.
+     const at = SEG[i] + 0.12;
+     tl.set(elN, {autoAlpha:1}, at);  <pintu>(chN, elN, at);  <pintuKeluar>(chN, elN, SEG[i+1] - 0.30);
+     popDot(dotN, at+.6) HANYA bila kalimat memang bertanda baca (judul/klaim default tanpa titik).
+     mark(hlN, at+.45) HANYA bila style brief memakai sorotan kata (tidak wajib di setiap kalimat).
+     bump(at+.5, .35, .24) pada puncak aksen visual tepat saat kata kunci diucapkan.
    Pembuka, cara menyajikan fitur, penutup: pilih dari menu opener-konsep.md.
-   ============================================================================== */
+   ====================================================================================== */
 
-/* ---- PERAGA ?demo=1 — katalog pintu teks satu per satu. Ini daftar PERKAKAS, bukan urutan adegan. ---- */
+/* ---- PERAGA ?demo=1: katalog pintu teks satu per satu. Ini daftar PERKAKAS, bukan urutan adegan. ---- */
 if(Q.has('demo')){
   const scA=$('#sc-a'), la=$('#line-a'), ch=splitChars($('.txt',la));
   tl.set([scA,la],{autoAlpha:1},0);
@@ -418,43 +445,47 @@ const fit=()=>{const s=Math.min(innerWidth/W,innerHeight/H);
 addEventListener('resize',fit); fit();
 
 const clock=$('#clock'),scrub=$('#scrub'),btn=$('#btn-play'),rst=$('#btn-restart'),expBtn=$('#btn-export');
-let scrubbing=false,recording=false;
-(function frame(){ if(recording){requestAnimationFrame(frame);return;}
-  const t=tl.time(); render(t);
+const vo=$('#vo'),hasVO=!!(vo&&vo.getAttribute('src'));
+let scrubbing=false,recording=false,audioOn=false;
+gsap.ticker.add(()=>{
+  if(recording)return;
+  const t=tl.time();
+  live(t);
   clock.textContent=t.toFixed(2)+'s';
   if(!scrubbing)scrub.value=String(t/DURATION*1000);
   const lb=tl.paused()?'Play':'Pause'; if(btn.textContent!==lb)btn.textContent=lb;
-  requestAnimationFrame(frame); })();
+  if(audioOn&&!tl.paused()&&hasVO&&Math.abs(vo.currentTime-t)>.12)vo.currentTime=t;
+});
 
-const play=()=>{if(recording)return;tl.pause(0);tl.play();btn.textContent='Pause';};
+const play=()=>{if(recording)return;tl.pause(0);tl.play();if(hasVO){vo.currentTime=0;vo.play().then(()=>{audioOn=true;}).catch(()=>{});}btn.textContent='Pause';};
 const toggle=()=>{ if(recording)return;
   if(tl.paused()||tl.progress()>=1){
-    if(tl.progress()>=1)tl.progress(0); tl.play(); btn.textContent='Pause';}
-  else{tl.pause();btn.textContent='Play';} };
+    if(tl.progress()>=1)tl.progress(0); tl.play(); if(hasVO){vo.currentTime=tl.time();vo.play().then(()=>{audioOn=true;}).catch(()=>{});} btn.textContent='Pause';}
+  else{tl.pause();if(hasVO)vo.pause();btn.textContent='Play';} };
 btn.onclick=toggle;
 rst.onclick=play;
-scrub.addEventListener('pointerdown',()=>{if(recording)return;scrubbing=true;tl.pause();btn.textContent='Play';});
+scrub.addEventListener('pointerdown',()=>{if(recording)return;scrubbing=true;tl.pause();if(hasVO)vo.pause();btn.textContent='Play';});
 addEventListener('pointerup',()=>scrubbing=false);
 addEventListener('pointercancel',()=>scrubbing=false);
-scrub.addEventListener('input',()=>{if(recording)return;seek(scrub.value/1000*DURATION);clock.textContent=tl.time().toFixed(2)+'s';btn.textContent='Play';});
+scrub.addEventListener('input',()=>{if(recording)return;const t=scrub.value/1000*DURATION;seek(t);if(hasVO)vo.currentTime=t;clock.textContent=tl.time().toFixed(2)+'s';btn.textContent='Play';});
 addEventListener('keydown',e=>{ if(recording)return;
   if(e.code==='Space'){e.preventDefault();toggle();}
   if(/^[rR]$/.test(e.key))play();
   if(/^[hH]$/.test(e.key))$('#ui').classList.toggle('on'); });
 if(Q.has('debug'))$('#ui').classList.add('on');            // default: TANPA player
 else expBtn.style.display='none';
-tl.eventCallback('onComplete',()=>{tl.play(0);});           // default: loop
+tl.eventCallback('onComplete',()=>{play();});           // default: loop
 
-/* split diukur SETELAH font termuat — fallback memberi lebar salah */
+/* split diukur SETELAH font termuat: fallback memberi lebar salah */
 /* seek sinkron: paksa GSAP menulis gaya + gambar kanvas sekarang (rAF bisa dithrottle) */
-const seek=t=>{tl.pause();tl.time(t,false);if(gsap.ticker.tick)gsap.ticker.tick();render(t);};
+const seek=t=>{tl.pause();tl.time(t,false);if(gsap.ticker.tick)gsap.ticker.tick();live(t);};
 window.OPENER={W,H,DURATION,tl,seek,play,ready:false};   // dipakai konsol & skrip export
-/* ================= FOOTAGE — layer video yang terikat timeline (seperti footage di After Effects) =================
+/* ================= FOOTAGE: layer video yang terikat timeline (seperti footage di After Effects) =================
    Markup : <div class="clipbox"><video class="clip" src="assets/klip.mp4" muted playsinline preload="auto"></video></div>
    Pasang : const k = clip($('#v1'), {at:4, in:1.5, out:6, rate:1, hold:false});
             at = detik timeline klip mulai · in/out = potongan sumber (dtk) · rate = kecepatan · hold = tahan frame akhir
    Animasi: tween PEMBUNGKUSNYA dengan tl (posisi, skala, mask, opacity, filter). Isi video mengikuti jam timeline,
-            bukan jamnya sendiri — scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
+            bukan jamnya sendiri: scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
    Format : MP4 H.264 (yuv420p, +faststart) atau WebM VP9, tanpa suara, 720p–1080p, 3–8 dtk per klip. */
 var CLIPS = CLIPS || [];
 function clip(el, o){ o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
@@ -584,7 +615,8 @@ if(Q.has('debug')){
   }
   expBtn.onclick=exportVideo;
 }
-document.fonts.ready.then(()=>{window.OPENER.ready=true;if(!Q.has('clean'))tl.play(0);});   // autoplay; ?clean=1 (export) tidak autoplay
+document.fonts.ready.then(()=>{live(0);window.OPENER.ready=true;if(Q.has('clean'))return;if(!hasVO){play();return;}
+  vo.play().then(()=>{audioOn=true;vo.currentTime=0;tl.play(0);}).catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);play();};addEventListener('pointerdown',go);addEventListener('keydown',go);});});
 </script>
 </body>
 </html>

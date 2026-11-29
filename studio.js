@@ -1787,6 +1787,33 @@
     return { ...entry, cached };
   }
 
+  function getStarterPromptGuide(starter) {
+    const id = starter && starter.id ? starter.id : 'kartun';
+    if (id === 'opener') {
+      return [
+        `- Mesin 01 Opener 3D (opener-konsep.md): tonjolkan kilau 3D terukur, angka/grafik hidup, serta transisi yang dibawa benda atau whip kamera; hindari kerangka klise hook -> 3 kartu -> CTA serta ganti placeholder abu-abu/nebula.`
+      ];
+    }
+    if (id === 'kontinu') {
+      return [
+        `- Mesin 02 Explainer Kontinu (explainer.md): pertahankan satu subjek utama melaju di dunia parallax yang mengalir, garis/diagram menggambar diri, angka menyatu di ruang dunia, dan sudut pandang berganti.`
+      ];
+    }
+    if (id === 'panggung') {
+      return [
+        `- Mesin 07 Kartun Panggung (kartun-panggung.md): rig sendi ekspresif wajib lewat proxy J() tanpa menyentuh sendi langsung via GSAP, minimal 10 elemen panggung hidup lewat live(t), zoom 1.08 sampai 1.95, nol caption overlay (teks hanya diegetik di panggung).`
+      ];
+    }
+    if (id === 'canvas') {
+      return [
+        `- Mesin 08 Canvas Shorts Paket C: susun adegan di array SCENES [{ id, dur, draw(ctx, s) }] cocok dengan DUR/PARA, gradasi pencahayaan berlapis, bayangan lembut, transisi mulus +-0.35 dtk, Web Audio s.sfx() sinkron gerakan, s.caption() di safe zone, serta ekspor kanvas langsung.`
+      ];
+    }
+    return [
+      `- Mesin Kolase (${starter.num} ${starter.name}, explainer.md): pakai stiker siluet SVG berlapis bertepi kertas (#F3EEDD), selotip bergerigi (.tape), stempel dampak + bump(), kamera close-up -> meluncur -> zoom out paralel dengan say(), tanpa kotak kartu kaku (.cut.card) dan tanpa URL gambar eksternal.`
+    ];
+  }
+
   function buildPrompt({ spec, starter, scriptText, voMeta }) {
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
@@ -1811,12 +1838,8 @@
     }
 
     const portraitNotes = ratio === '9:16'
-      ? `- Setel ASPECT = '9:16' (1080x1920). Wajib me-reflow layout secara vertikal (atas, tengah, bawah), membungkus teks judul max-width 920px, mengutamakan gerak kamera Y dan Z berpusat di (CX, CY), dan menjaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
-      : `- Setel ASPECT = '16:9' (1920x1080).`;
-
-    const canvasInstr = starter.id === 'canvas'
-      ? `\n- Khusus Canvas Shorts (Paket C): susun setiap adegan di array SCENES menggunakan draw(ctx, s) dengan s.t, s.dur, s.p, s.rand(seed), s.sfx(type, at, vol, pitch), dan s.caption(words) berpenanda key: true.`
-      : '';
+      ? `- Kontras & Safe Zone 9:16: latar tunduk pada keterbacaan teks; setel ASPECT = '9:16' (1080x1920), reflow vertikal, bungkus teks judul max-width 920px, dan jaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
+      : `- Kontras & Rasio 16:9: latar tunduk pada keterbacaan teks (luminance kantong teks <= 25% atau >= 80%); setel ASPECT = '16:9' (1920x1080) dan dukung ?ratio=9:16.`;
 
     const workflowStep = spec.execMode === 'brief-first'
       ? 'Ikuti alur SKILL.md: tampilkan Style Brief + rundown detik absolut terlebih dahulu untuk saya setujui sebelum menulis kode.'
@@ -1825,27 +1848,31 @@
     return [
       `Gunakan skill bang-motion (SKILL.md) dan patuhi AGENTS.md untuk membuat motion graphic web.`,
       ``,
-      `Spesifikasi Proyek:`,
+      `=== BAGIAN A: KONTRAK INTI & STANDAR MOTION DESIGNER PROFESIONAL ===`,
+      `- Audio-First Sync: teks dan aksi utama muncul di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerak kamera berjalan paralel (tidak menunda say()), puncak aksi (stempel + bump(), benturan, lonjakan grafik, transisi) tepat pada kata kunci, lalu teks keluar (unsay) ~0.30 dtk sebelum SEG[i+1].`,
+      `- Video Bukan Slide PPT: dilarang memakai <section> statis atau fade antar-kartu; wajib ada gerak kamera aktif (#world) dan kedalaman minimal 3 lapis (latar bergradien/bertekstur hidup, subjek utama multi-lapis berbayangan dan pencahayaan konsisten, serta elemen latar depan).`,
+      `- Fisika Keyframe & Zero Dead Frame (live(t)): gunakan kurva akselerasi alami (power3.out, back.out, expo.out) + stagger 50-90ms; setiap detik wajib punya gerak hidup mikro yang dihitung murni dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).`,
+      portraitNotes,
+      `- Anti-Kartu Kaku & Anti-Label Klise: bangun visual konkret dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
+      `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol sentuh >= 46px + Export Video pada mode ?debug=1.`,
+      ``,
+      `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
+      ...getStarterPromptGuide(starter),
+      ``,
+      `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Wajib: ${starter.file} (${starter.name})`,
       `- Referensi Wajib Dibaca: ${starter.refs}, references/architecture.md`,
       `- Rasio & Resolusi: ${ratio} (${dim})`,
-      `- Target Durasi: ${dur} detik`,
+      `- Target Durasi (DUR): ${dur} detik`,
       `- Mood / Warna Brand: ${mood}`,
       `- Arah Gaya Visual: ${styleDir.label}`,
       `  Resep Arah Gaya: ${styleDir.recipe}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
       `  Resep Kerangka Adegan: ${concept.recipe}`,
       `- Suara / VO: ${audioInstr}`,
-      ``,
-      `Poin Utama / Alur Cerita:`,
+      `- Poin Utama / Alur Cerita:`,
       points,
-      ``,
-      `Aturan Teknis & Anti-PPT:`,
-      `- Patuhi seluruh Larangan Struktural Anti-PPT (bukan slide <section> yang di-fade, <= 2 tingkat teks per adegan, gerak kamera dan latar yang hidup setiap detik).${canvasInstr}`,
-      portraitNotes,
-      `- Pertahankan determinisme murni berbasis tl.time() (nol Date.now() atau Math.random() per frame), kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), dan kompatibilitas file:// satu berkas HTML mandiri.`,
-      `- Sertakan tombol kontrol ramah layar sentuh dan Export Video pada mode ?debug=1.`,
       ``,
       `Langkah Kerja: ${workflowStep}`
     ].join('\n');
@@ -1968,12 +1995,12 @@
       scriptText ? `- Naskah VO:\n${scriptText}` : '- Mode tanpa narasi teks VO.',
       voMeta && voMeta.snippet ? `- Konstanta Timing Audio VO (WAJIB dipakai agar visual mengikuti jeda napas):\n${voMeta.snippet}` : '',
       ``,
-      `Persyaratan Arsitektur & Anti-PPT (WAJIB):`,
-      `1. Larangan Anti-PPT: jangan membuat halaman slide yang sekadar fade in/out; tiap adegan harus memiliki gerak kamera/latar/objek yang kontinu setiap detik.`,
-      `2. Determinisme murni: dorong seluruh animasi dengan GSAP 3.12.5 timeline paused tl dan tl.time(). DILARANG keras memakai Math.random(), Date.now(), atau performance.now().`,
-      `3. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }.`,
-      `4. Sertakan <audio id="vo" src="" preload="auto"></audio> (biarkan src="" kosong, sistem akan menyisipkan Data URL WAV secara otomatis). Sinkronkan vo dengan tl seperti pada starter.`,
-      `5. Sertakan panel ?debug=1 (#dbg di luar #stage, tombol Pause/Play, Reset, slider Timeline, jam #dClock, tombol Export Video minimal tinggi 46px).`,
+      `Persyaratan Arsitektur & Standar Motion Designer Profesional (WAJIB):`,
+      `1. Audio-First Sync: munculkan teks dan aksi utama di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerakkan kamera paralel (jangan tunda say()), taruh klimaks gerak/bump() tepat pada kata kunci, dan keluarkan teks (unsay) ~0.30 dtk sebelum SEG[i+1].`,
+      `2. Video bukan slide & kedalaman 3 lapis: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 3 lapis (latar hidup bergradien/bertekstur, subjek multi-lapis berbayangan, serta elemen latar depan).`,
+      `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / back.out / expo.out + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
+      `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
+      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol >= 46px + Export Video).`,
       canvasRules,
       templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
       ``,

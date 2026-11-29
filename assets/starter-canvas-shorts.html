@@ -49,6 +49,14 @@
 const $ = (s, r = document) => r.querySelector(s);
 const q = new URLSearchParams(location.search);
 
+/* ---------- KONTRAK AUDIO-FIRST SYNC & DETERMINISME PAKET C ----------
+   1. Setiap segmen suara SEG[i] memicu adegan dan caption di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai),
+      lalu caption memudar keluar sekitar 0.30 dtk sebelum SEG[i+1] dimulai agar tidak tumpang tindih.
+   2. Gerak kamera/objek kanvas berjalan paralel dengan s.caption() dan s.sfx(), tidak menunda kemunculan teks.
+   3. Transisi antar-adegan mulus +-0.35 dtk dengan gradasi pencahayaan berlapis dan bayangan lembut.
+   4. Seluruh animasi dijalankan deterministik lewat live(t) pada tl.onUpdate (nol repeat: -1, Math.random(), atau Date.now()).
+   ------------------------------------------------------------------ */
+
 /* ---------- KONFIGURASI RASIO PANGGUNG (Default 9:16 untuk Shorts) ---------- */
 const ASPECT = '9:16'; /* Ubah ke '16:9' untuk landscape, atau uji via ?ratio=16:9 */
 const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
@@ -312,6 +320,10 @@ function renderCaption(ctx, s, words, opts = {}) {
   const totalH = (lines.length - 1) * lineHeight;
   const startY = baseY - totalH / 2;
 
+  const exitWin = Math.max(0.4, s.dur - 0.30);
+  const exitK = s.t > exitWin ? 1 - prog(s.t, exitWin, 0.24) : 1;
+  if (exitK <= 0.01) { ctx.restore(); return; }
+
   lines.forEach((ln, li) => {
     let xCursor = s.cx - ln.width / 2;
     const lineY = startY + li * lineHeight;
@@ -319,7 +331,7 @@ function renderCaption(ctx, s, words, opts = {}) {
       const dt = s.t - it.at;
       if (dt >= 0) {
         const pop = easeOutBack(clamp(dt / 0.18, 0, 1));
-        const alpha = clamp(dt / 0.09, 0, 1);
+        const alpha = clamp(dt / 0.09, 0, 1) * exitK;
         const cxWord = xCursor + it.w / 2;
         const dy = (1 - pop) * 20;
         const sc = 0.82 + 0.18 * pop;
@@ -720,10 +732,13 @@ for (let i = 0; i < SCENES.length; i++) {
   totalDur += d;
 }
 const DURATION = totalDur;
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
 tl.to({}, { duration: DURATION }, 0);
 
 let lastT = 0;
+function live(t) {
+  renderFrame(t);
+}
 function renderFrame(rawTime) {
   const T = clamp(Number(rawTime) || 0, 0, DURATION);
   if (T < lastT - 0.04) firedSfx.clear();
@@ -804,7 +819,6 @@ function start() {
 
 tl.eventCallback('onComplete', () => start());
 gsap.ticker.add(() => {
-  renderFrame(tl.time());
   if (!audioOn || tl.paused()) return;
   if (Math.abs(vo.currentTime - tl.time()) > 0.12) vo.currentTime = tl.time();
 });
@@ -850,7 +864,7 @@ window.OPENER = {
   seek(t) {
     firedSfx.clear();
     tl.pause(t, false);
-    renderFrame(t);
+    live(t);
     if (gsap.ticker.tick) gsap.ticker.tick();
   },
   seekFrame(t) {
@@ -1059,7 +1073,7 @@ if (q.has('debug')) {
 }
 
 document.fonts.ready.then(() => {
-  renderFrame(0);
+  live(0);
   window.OPENER.ready = true;
   if (q.has('clean')) return;
   if (!hasVO) { start(); return; }

@@ -4,23 +4,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bang Motion — Starter Explainer (semua gaya: aliran & kolase)</title>
+<title>Bang Motion: Starter Explainer (aliran kontinu &amp; kolase)</title>
 <!--
-  STARTER EXPLAINER satu-berkas, 16:9 — untuk SEMUA gaya explainer.
-  Gaya (kartun kolase, jurnalisme foto, katalog putih, sketsa vintage, aksi kontinu vektor)
-  hanya mengganti permukaan: tekstur latar, jenis aset (cutout PNG / foto / SVG), font, warna.
-  Rig-nya sama dan ada dua MODE gerak dunia yang bisa dipakai bergantian:
-    - MODE ALIRAN  (view #side): dunia mengalir lewat strip parallax dari profil kecepatan; subjek diam di frame.
-    - MODE KOLASE  (view #collage): dunia diam berisi cutout/foto; KAMERA yang berkoreografi
-      (push-through ke aset -> meluncur ke aset lain -> zoom out, lalu diam; teks baru muncul setelah zoom out).
-  Yang penting di sini adalah RIG-nya, bukan isinya:
-    - dunia yang terus mengalir (strip parallax looping) dari profil kecepatan → jarak D(t)
-    - satu SUBJEK (hero) yang tidak pernah keluar frame
-    - objek dunia (angka/papan/bangunan) yang masuk pada detik tertentu dan bergerak ikut dunia
-    - beberapa VIEW (sudut pandang) berganti lewat whip: samping → peta → samping
-    - kamera bernapas (keyframe zoom/geser) — framing tidak pernah beku
-    - autoplay + loop, TANPA player; panel scrub hanya bila ?debug=1; ?clean=1 untuk export
-  Ganti: hero, strip latar, objek dunia, view tambahan, dan angka-angka di #ui.
+  STARTER EXPLAINER satu-berkas: mendukung gaya aksi kontinu vektor dan mode kolase.
+  Rig mendukung dua MODE gerak dunia yang dapat dipakai bergantian:
+    - MODE ALIRAN  (view #side): dunia mengalir lewat strip parallax dari profil kecepatan; subjek tetap di frame.
+    - MODE KOLASE  (view #collage): dunia diam berisi stiker SVG bertepi kertas; KAMERA bergerak paralel bersama kemunculan teks dan objek.
+  Kontrak Audio-First Sync & Determinisme:
+    - Teks dan angka muncul paling lambat 0.15 dtk setelah segmen suara dimulai (SEG[i] + 0.12), paralel dengan gerak kamera (tidak menunggu zoom out), dan keluar sekitar 0.30 dtk sebelum SEG[i+1].
+    - Puncak aksi visual (angka melonjak, bump(), pindah sudut pandang/whip) terjadi di dalam rentang aktif [SEG[i], SEG[i+1]] tepat saat kata kunci diucapkan.
+    - Seluruh gerak berulang dihitung murni dari t = tl.time() lewat live(t) pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).
+    - Autoplay + loop, TANPA player; panel scrub hanya bila ?debug=1; ?clean=1 untuk export.
+  Ganti: hero, strip latar, objek dunia, view tambahan, dan angka di #ui.
   Buka dengan klik dua kali. Hanya butuh browser + internet (GSAP & font dari CDN).
 -->
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -39,6 +34,10 @@ html,body{margin:0;height:100%;background:#0a0f1e;overflow:hidden}
 .num-big{font-size:210px;color:var(--accent);line-height:1.05}
 .num-unit{font-size:100px;color:var(--ink)}
 .safe{position:absolute;inset:0;pointer-events:none}
+.sticker{overflow:visible;filter:drop-shadow(0 24px 32px rgba(28,42,74,.22))}
+.sticker svg{display:block;width:100%;height:100%;overflow:visible;will-change:transform}
+.sticker .edge{fill:#F3EEDD;stroke:#F3EEDD;stroke-width:22;stroke-linejoin:round;stroke-linecap:round}
+.tape{position:absolute;width:128px;height:36px;background:rgba(243,238,221,.86);box-shadow:0 3px 8px rgba(28,42,74,.16);pointer-events:none;clip-path:polygon(0 0,4% 18%,0 36%,5% 54%,0 72%,4% 88%,0 100%,100% 100%,96% 84%,100% 66%,95% 48%,100% 30%,96% 14%,100% 0)}
 [data-ratio="9:16"] .safe{inset:190px 72px 260px}
 [data-ratio="9:16"] .top{top:200px}
 [data-ratio="9:16"] .kick{font-size:36px}
@@ -71,26 +70,41 @@ html,body{margin:0;height:100%;background:#0a0f1e;overflow:hidden}
 </head>
 <body>
 <div id="stage">
-  <!-- VIEW 1: samping — dunia mengalir, hero diam di frame -->
+  <!-- VIEW 1: samping, dunia mengalir, hero tetap di frame -->
   <div id="side" class="view"><svg viewBox="0 0 1920 1080"><g id="sideCam">
     <rect x="-300" y="-1200" width="2520" height="3200" fill="var(--sky)"/>
     <g id="far"></g><g id="hills"></g><g id="ground"></g><g id="deepObjs"></g>
     <rect x="-200" y="700" width="2320" height="40" fill="#c9d0da"/>
     <g id="hero"></g><g id="frontObjs"></g>
   </g></svg></div>
-  <!-- VIEW 2: MODE KOLASE — dunia diam (kertas/foto/putih), kamera menyusuri aset -->
+  <!-- VIEW 2: MODE KOLASE, dunia kertas + stiker SVG bertepi kertas, kamera menyusuri aset -->
   <div id="collage" class="view off"><div id="colWorld" style="position:absolute;inset:0;transform-origin:0 0">
     <div class="paper" style="position:absolute;inset:-1400px;background:#f1ead8"></div>
-    <!-- aset kolase: cutout PNG / foto / SVG, posisi absolut di panggung 1920x1080; boleh lebih besar dari frame -->
-    <div class="cut" id="cutA" style="position:absolute;left:260px;top:220px;width:520px;height:520px;border-radius:24px;background:#c9d0da;opacity:0"></div>
-    <div class="cut" id="cutB" style="position:absolute;left:1100px;top:300px;width:600px;height:440px;border-radius:24px;background:#b9d386;opacity:0"></div>
-    <div class="hand" id="noteA" style="position:absolute;left:300px;top:790px;font-size:52px;font-weight:800;color:var(--accent);opacity:0">anotasi tangan &ge; 48 px</div>
+    <div class="cut sticker" id="cutA" style="position:absolute;left:260px;top:220px;width:520px;height:520px;opacity:0">
+      <div class="tape" style="left:36%;top:-14px;transform:rotate(-4deg)"></div>
+      <svg viewBox="0 0 420 420" aria-hidden="true">
+        <path class="edge" d="M68 82 L352 62 L368 346 L52 358 Z"/>
+        <path d="M68 82 L352 62 L368 346 L52 358 Z" fill="#1C2A4A"/>
+        <circle cx="210" cy="208" r="92" fill="#CFE0F5"/>
+        <path d="M160 250 L210 144 L262 250 Z" fill="#D7262C"/>
+      </svg>
+    </div>
+    <div class="cut sticker" id="cutB" style="position:absolute;left:1100px;top:300px;width:600px;height:440px;opacity:0">
+      <div class="tape" style="left:38%;top:-14px;transform:rotate(5deg)"></div>
+      <svg viewBox="0 0 460 340" aria-hidden="true">
+        <path class="edge" d="M44 64 L416 48 L398 286 L58 298 Z"/>
+        <path d="M44 64 L416 48 L398 286 L58 298 Z" fill="#9CC27E"/>
+        <path d="M92 232 L176 164 L254 196 L354 114" fill="none" stroke="#1C2A4A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="354" cy="114" r="16" fill="#D7262C"/>
+      </svg>
+    </div>
+    <div class="hand" id="noteA" style="position:absolute;left:300px;top:790px;font-size:52px;font-weight:800;color:var(--accent);opacity:0">anotasi tangan &gt;= 48 px</div>
   </div></div>
-  <!-- VIEW 3: peta simulasi rute — pemecah monotoni -->
+  <!-- VIEW 3: peta simulasi rute, pemecah monotoni -->
   <div id="map" class="view off"><svg viewBox="0 0 1920 1080"><g id="mapCam"><rect x="-1500" y="-1500" width="5000" height="4000" fill="#bcd9ee"/><g id="mapArt"></g></g></svg></div>
   <div id="vig"></div>
   <div id="ui">
-    <!-- angka besar yang menempel kamera: satu blok per fakta, muncul SETELAH kamera selesai bergerak -->
+    <!-- angka besar yang menempel kamera: masuk di SEG[i] + 0.12 paralel dengan gerak peta -->
     <div class="top" id="numA"><div class="kick">JARAK</div><div class="big num-big">142<span class="num-unit"> km</span></div></div>
   </div>
 </div>
@@ -103,7 +117,8 @@ html,body{margin:0;height:100%;background:#0a0f1e;overflow:hidden}
 const q=new URLSearchParams(location.search);
 const ASPECT='16:9'; /* ganti ke '9:16' untuk Shorts/Reels/TikTok, atau uji via ?ratio=9:16 */
 const RATIO=q.get('ratio')==='9:16'?'9:16':(q.get('ratio')==='16:9'?'16:9':ASPECT);
-const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2,DUR=22;
+const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2;
+const SEG=[0,8.6,15.0],PARA=[0,8.6,15.0],DUR=22;
 document.documentElement.dataset.ratio=RATIO;
 document.documentElement.style.setProperty('--w',W+'px');
 document.documentElement.style.setProperty('--h',H+'px');
@@ -154,17 +169,19 @@ function renderMap(t){const q=smooth((t-MAP_T0)/3.2),e=smooth((t-MAP_T0)/3.4);ro
   const cx=pt.x+((PORTRAIT?980:1000)-pt.x)*e,cy=pt.y+(560-pt.y)*e,z=(PORTRAIT?1.65:2.3)+((PORTRAIT?.68:1)-(PORTRAIT?1.65:2.3))*e;
   mapCam.setAttribute('transform',`translate(${CX} ${CY}) scale(${z}) translate(${-cx} ${-cy})`);}
 
-/* ---------- MODE KOLASE: kamera berkoreografi di atas dunia diam ---------- */
-const C={x:CX,y:CY,z:1};const colWorld=$('#colWorld');
-function applyCam(){colWorld.style.transform=`translate(${CX-C.x*C.z}px,${CY-C.y*C.z}px) scale(${C.z})`;}
-const look=(at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(C,{x,y,z,duration:dur,ease,onUpdate:applyCam},at);   // meluncur ke aset lain
-const home=(at,dur=1.2)=>look(at,CX,CY,1,dur,'power2.inOut');                                              // zoom out, lalu DIAM
-const into=(cutAt,x,y,z)=>tl.to(C,{x,y,z,duration:.9,ease:'power2.in',onUpdate:applyCam},cutAt-.9);          // push-through sebelum cut
-const settle=(cutAt,x,y,z)=>tl.to(C,{x,y,z:z*.94,duration:1.1,ease:'power3.out',onUpdate:applyCam},cutAt);   // mendarat setelah cut
-/* aset masuk dengan blur berarah lalu TETAP hidup (ayunan +-25 px / 1,5 dtk + putaran) */
-function fly(at,sel,{from='left',dur=.7}={}){const dx=from==='left'?-260:from==='right'?260:0,dy=from==='top'?-220:from==='bottom'?220:0;
-  tl.fromTo(sel,{opacity:0,x:dx,y:dy,filter:'blur(14px)',rotation:from==='left'?-6:6},{opacity:1,x:0,y:0,filter:'blur(0px)',rotation:0,duration:dur,ease:'power4.out'},at);
-  tl.to(sel,{y:'+=25',rotation:'+=1.5',duration:1.5,yoyo:true,repeat:-1,ease:'sine.inOut'},at+dur);}
+/* ---------- MODE KOLASE: kamera berkoreografi paralel bersama teks & stiker SVG ---------- */
+const C={x:CX,y:CY,z:1,bx:0,by:0};const colWorld=$('#colWorld');
+const FLOATERS=[],BUMPS=[];
+const bump=(at,amp=14,dur=.26)=>BUMPS.push({at,amp,dur});
+function applyCam(){colWorld.style.transform=`translate(${CX-(C.x+C.bx)*C.z}px,${CY-(C.y+C.by)*C.z}px) scale(${C.z})`;}
+const look=(at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(C,{x,y,z,duration:dur,ease,onUpdate:applyCam},at);
+const home=(at,dur=1.2)=>look(at,CX,CY,1,dur,'power2.inOut');
+const into=(cutAt,x,y,z)=>tl.to(C,{x,y,z,duration:.9,ease:'power2.in',onUpdate:applyCam},cutAt-.9);
+const settle=(cutAt,x,y,z)=>tl.to(C,{x,y,z:z*.94,duration:1.1,ease:'power3.out',onUpdate:applyCam},cutAt);
+/* aset masuk dengan blur berarah lalu mengambang deterministik di live(t) tanpa repeat:-1 */
+function fly(at,sel,{from='left',dur=.7,float=true}={}){const dx=from==='left'?-260:from==='right'?260:0,dy=from==='top'?-220:from==='bottom'?220:0;
+  tl.fromTo(sel,{opacity:0,x:dx,y:dy,filter:'blur(14px)',rotation:from==='left'?-6:6},{opacity:1,x:0,y:0,filter:'blur(0px)',rotation:0,duration:dur,ease:'power3.out',immediateRender:false},at);
+  if(float){const el=$(sel),target=el?(el.querySelector('svg')||el):null;if(target)FLOATERS.push({el:target,start:at+dur,amp:12,freq:1.9+((at*7)%1)*.4,phase:at*2.1});}}
 const flyOut=(at,sel)=>tl.to(sel,{opacity:0,y:-120,filter:'blur(12px)',duration:.4,ease:'power2.in'},at);
 
 /* ---------- kamera samping bernapas: [detik, zoom, cx, cy] ---------- */
@@ -177,26 +194,27 @@ if(PORTRAIT){
   Object.assign($('#noteA').style,{left:'120px',top:'1360px'});
 }
 
-/* ---------- timeline: hanya hal-hal diskrit (ganti view, teks kamera) ---------- */
-const tl=gsap.timeline({paused:true});
+/* ---------- timeline Audio-First Sync ---------- */
+const tl=gsap.timeline({paused:true,onUpdate(){live(tl.time());}});
 const view={side:$('#side'),map:$('#map'),collage:$('#collage')};
 function whip(t,from,to,dir=1){tl.to(from,{y:-120*dir,filter:'blur(18px)',duration:.28,ease:'power2.in'},t);
   tl.set(from,{className:'view off'},t+.28);tl.set(to,{className:'view',y:120*dir,filter:'blur(18px)'},t+.28);tl.to(to,{y:0,filter:'blur(0px)',duration:.36,ease:'power3.out'},t+.28);}
-const fadeUp=(t,sel)=>tl.fromTo(sel,{opacity:0,y:30,filter:'blur(6px)'},{opacity:1,y:0,filter:'blur(0px)',duration:.5,ease:'power3.out'},t);
-const fadeOut=(t,sel)=>tl.to(sel,{opacity:0,y:-30,filter:'blur(8px)',duration:.35,ease:'power2.in'},t);
-whip(8.6,view.side,view.map,1);
-fadeUp(12.6,'#numA');fadeOut(14.6,'#numA');     // angka muncul SETELAH zoom-out peta selesai
-whip(15,view.map,view.collage,1);
-/* contoh MODE KOLASE: close-up aset A -> meluncur ke aset B -> zoom out -> baru anotasi */
-tl.set(C,{x:PORTRAIT?540:520,y:PORTRAIT?540:480,z:PORTRAIT?1.5:1.9,onUpdate:applyCam},15.3);
-fly(15.4,'#cutA',{from:'left'});
-look(16.6,PORTRAIT?540:1400,PORTRAIT?1070:520,PORTRAIT?1.45:1.7,1.4);fly(16.9,'#cutB',{from:'right'});
-home(18.2,1.2);
-tl.fromTo('#noteA',{opacity:0,y:20},{opacity:1,y:0,duration:.4},19.5);   // teks setelah zoom out SELESAI
+const fadeUp=(t,sel)=>tl.fromTo(sel,{opacity:0,y:30,filter:'blur(6px)'},{opacity:1,y:0,filter:'blur(0px)',duration:.45,ease:'power3.out',immediateRender:false},t);
+const fadeOut=(t,sel)=>tl.to(sel,{opacity:0,y:-30,filter:'blur(8px)',duration:.28,ease:'power2.in'},t);
+whip(SEG[1],view.side,view.map,1);
+fadeUp(SEG[1]+.12,'#numA');fadeOut(SEG[2]-.30,'#numA');       // angka masuk di SEG[1] + 0.12 paralel dengan gerak peta
+whip(SEG[2],view.map,view.collage,1);
+/* contoh MODE KOLASE Audio-First Sync: anotasi & stiker muncul paralel bersama kamera */
+tl.set(C,{x:PORTRAIT?540:520,y:PORTRAIT?540:480,z:PORTRAIT?1.45:1.8,onUpdate:applyCam},SEG[2]);
+fly(SEG[2]+.08,'#cutA',{from:'left'});
+fadeUp(SEG[2]+.12,'#noteA');                                    // teks muncul <= 0.15 dtk setelah SEG[2]
+look(SEG[2]+.4,PORTRAIT?540:1400,PORTRAIT?1070:520,PORTRAIT?1.4:1.6,1.4);fly(SEG[2]+1.2,'#cutB',{from:'right'});
+home(SEG[2]+2.6,1.2);bump(SEG[2]+2.8,12,.24);
+fadeOut(DUR-.30,'#noteA');
 tl.to({},{duration:.01},DUR);
 
-/* ---------- render: fungsi murni dari tl.time() ---------- */
-function render(){const t=tl.time(),d=D(t);
+/* ---------- render & live(t): fungsi murni dari tl.time() ---------- */
+function render(t){const d=D(t);
   for(const s of strips)gsap.set(s.el,{x:-mod(d*s.f,P)});
   for(const o of objs){if(t<o.t0||t>o.t1){o.el.setAttribute('visibility','hidden');continue;}const x=o.x0-(d-o.d0)*o.f;
     if(x+o.w<-100||x>W+240){o.el.setAttribute('visibility','hidden');continue;}o.el.removeAttribute('visibility');gsap.set(o.el,{x});}   // removeAttribute, bukan 'visible' (menembus view yang disembunyikan)
@@ -204,20 +222,37 @@ function render(){const t=tl.time(),d=D(t);
   const rot=(d/18)*57.3;wheels.forEach(w=>{if(!w.__b)w.__b=w.getAttribute('transform');w.setAttribute('transform',`${w.__b} rotate(${rot%360})`);});
   const [z,cx,cy]=camAt(t);$('#sideCam').setAttribute('transform',`translate(${CX} ${CY}) scale(${z*(1+Math.sin(t*.9)*.006)}) translate(${-cx} ${-cy})`);
   renderMap(t);}
-gsap.ticker.add(render);
+
+function live(t){
+  let bx=0,by=0;
+  for(const b of BUMPS){
+    const dt=t-b.at;
+    if(dt>=0&&dt<=b.dur){const k=1-dt/b.dur;bx+=k*k*b.amp*Math.sin(dt*52);by+=k*k*b.amp*Math.cos(dt*44);}
+  }
+  C.bx=bx;C.by=by;
+  applyCam();
+  for(const f of FLOATERS){
+    if(t<f.start){f.el.style.transform='';continue;}
+    const dt=t-f.start,w=Math.min(1,dt/.35);
+    const fy=Math.sin(dt*f.freq+f.phase)*f.amp*w;
+    const fr=Math.cos(dt*f.freq*.7+f.phase)*1.2*w;
+    f.el.style.transform=`translate3d(0,${fy.toFixed(2)}px,0) rotate(${fr.toFixed(2)}deg)`;
+  }
+  render(t);
+}
 
 /* ---------- kontrol: autoplay + loop, tanpa player. ?debug=1 = panel scrub, ?clean=1 = untuk export (tidak autoplay) ---------- */
 const vo=$('#vo'),hasVO=!!vo.getAttribute('src');let audioOn=false;
 function start(){tl.play(0);if(hasVO){vo.currentTime=0;vo.play().then(()=>audioOn=true).catch(()=>{});}}
 tl.eventCallback('onComplete',()=>start());                 // loop
 gsap.ticker.add(()=>{if(!audioOn||tl.paused())return;if(Math.abs(vo.currentTime-tl.time())>.12)vo.currentTime=tl.time();});
-window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);applyCam();render();},play:start};
-/* ================= FOOTAGE — layer video yang terikat timeline (seperti footage di After Effects) =================
+window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);live(t);if(gsap.ticker.tick)gsap.ticker.tick();},play:start};
+/* ================= FOOTAGE: layer video yang terikat timeline (seperti footage di After Effects) =================
    Markup : <div class="clipbox"><video class="clip" src="assets/klip.mp4" muted playsinline preload="auto"></video></div>
    Pasang : const k = clip($('#v1'), {at:4, in:1.5, out:6, rate:1, hold:false});
             at = detik timeline klip mulai · in/out = potongan sumber (dtk) · rate = kecepatan · hold = tahan frame akhir
    Animasi: tween PEMBUNGKUSNYA dengan tl (posisi, skala, mask, opacity, filter). Isi video mengikuti jam timeline,
-            bukan jamnya sendiri — scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
+            bukan jamnya sendiri: scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
    Format : MP4 H.264 (yuv420p, +faststart) atau WebM VP9, tanpa suara, 720p–1080p, 3–8 dtk per klip. */
 var CLIPS = CLIPS || [];
 function clip(el, o){ o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
@@ -348,7 +383,7 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
       resetTm=setTimeout(()=>{expBtn.removeAttribute('data-err');expBtn.style.removeProperty('--p');expBtn.textContent='Export Video';},ok?1800:3000);
     }
   };}
-document.fonts.ready.then(()=>{render();window.OPENER.ready=true;if(q.has('clean'))return;
+document.fonts.ready.then(()=>{live(0);window.OPENER.ready=true;if(q.has('clean'))return;
   if(!hasVO){start();return;}
   /* ada suara: coba mulai langsung; bila autoplay diblokir, tahan frame 0 dan mulai pada klik/tombol pertama (tanpa teks petunjuk) */
   vo.play().then(()=>{audioOn=true;vo.currentTime=0;tl.play(0);}).catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});});

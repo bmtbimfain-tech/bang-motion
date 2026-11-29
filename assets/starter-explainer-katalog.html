@@ -4,21 +4,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starter Explainer — Katalog Putih (cutout foto di latar putih)</title>
+<title>Starter Explainer: Katalog Putih (stiker SVG &amp; dokumen di latar putih)</title>
 <!--
-  Gaya 3: katalog putih. Latar putih dengan grid samar, cutout FOTO produk/orang/tempat (latar dihapus) dengan bayangan tipis, tipografi campur: Archivo Black untuk klaim, Caveat untuk coretan, Inter spasi lebar untuk label; highlighter kuning; bar hitam untuk angka.
+  Gaya 3: katalog putih. Latar putih dengan grid samar, stiker siluet SVG berlapis bertepi kertas (#F3EEDD) dan selotip bergerigi (.tape), tipografi campur: Archivo Black untuk klaim, Caveat untuk coretan, Inter spasi lebar untuk label; highlighter kuning; bar hitam untuk angka.
 
-  Rig (sama untuk semua starter explainer, lihat explainer.md "Mulai dari starter yang benar"):
-    - MODE KOLASE: dunia diam (#world, lebih besar dari frame) berisi cutout/foto; KAMERA yang berkoreografi
-      (into → settle → look → home lalu DIAM; teks baru muncul SETELAH zoom out selesai).
-    - aset masuk dengan fly (blur berarah) dan tetap bergoyang (±25 px / 1,5 dtk + putaran).
-    - teks per kata (say/unsay) dengan highlighter yang menyapu; anotasi digambar (draw).
-    - push-through antar adegan (into 0,9 dtk sebelum cut, settle sesudahnya) — bukan section yang di-fade.
-    - autoplay + loop TANPA player; ?debug=1 = panel scrub; ?clean=1 = untuk export; suara opsional (isi src #vo).
-    - 16:9 default. Untuk 9:16 bila diminta: W=1080,H=1920 + wrapper .safe scale(.78).
-  Ganti: aset (.cut), kalimat (.line dengan span.w per kata), label (.name), anotasi (.hand, svg.anno), tahun hantu (.ghost).
-  TIAP ADEGAN 3–5 ELEMEN yang masuk bertahap per frasa VO (bukan satu gambar): cutout + bukti (.doc dokumen + .stamp, .stampblk blok tanggal,
-    .pnote catatan tangan, .cut.card kartu foto) + skala (.grid pengulangan) + label + coretan. Lihat explainer.md "Satu adegan = 3–5 elemen".
+  Rig & Kontrak Audio-First Sync (lihat explainer.md):
+    - MODE KOLASE: dunia diam (#world, lebih besar dari frame) berisi stiker SVG/cutout; KAMERA bergerak paralel bersama kemunculan teks dan objek.
+    - Audio-First Sync:
+      1. Setiap potongan ucapan SEG[i] memunculkan teks say('#l...', SEG[i] + 0.12) paling lambat 0.15 dtk setelah suara mulai, lalu unsay sekitar 0.30 dtk sebelum SEG[i+1] dimulai.
+      2. Gerak kamera (look, home, into, settle) berjalan paralel dengan kemunculan teks dan objek, tidak pernah menunda say().
+      3. Puncak aksi visual (stempel dibanting + bump(), draw anotasi, transisi) terjadi di dalam rentang aktif [SEG[i], SEG[i+1]] tepat saat kata kunci diucapkan.
+    - Seluruh animasi berulang dihitung deterministik dari t = tl.time() di dalam live(t) pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).
+    - Push-through antar adegan (into 0.9 dtk sebelum cut, settle sesudahnya), bukan section yang di-fade.
+    - Autoplay + loop TANPA player; ?debug=1 = panel scrub; ?clean=1 = untuk export; suara opsional (isi src #vo).
+    - 16:9 default. Untuk 9:16: ASPECT='9:16' (W=1080, H=1920) + zona aman .safe (atas>=190, bawah>=260, sisi>=72).
+  Ganti: stiker (.cut.sticker), kalimat (.line dengan span.w per kata), label (.name), anotasi (.hand, svg.anno), angka latar (.ghost).
+  TIAP ADEGAN 3-5 ELEMEN yang masuk bertahap per frasa VO: stiker SVG + pelengkap (.doc dokumen + .stamp, .stampblk blok tanggal, .pnote catatan tangan) + skala (.grid pengulangan) + label + coretan.
 -->
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Caveat:wght@600;700&family=Inter:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +33,10 @@ html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
 .paper{position:absolute;inset:-1400px;background:#fff;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px}
 .cut{position:absolute;opacity:0;will-change:transform,filter;filter:drop-shadow(0 24px 30px rgba(20,20,20,.18))}
 .cut img{display:block;width:100%}
-.ph{display:grid;place-items:center;width:100%;height:100%;border-radius:20px;background:#ececec;color:var(--mute);font-family:"Inter",sans-serif;font-size:28px;letter-spacing:.08em;text-align:center;line-height:1.6}
+.sticker{overflow:visible}
+.sticker svg{display:block;width:100%;height:100%;overflow:visible;will-change:transform}
+.sticker .edge{fill:#F3EEDD;stroke:#F3EEDD;stroke-width:22;stroke-linejoin:round;stroke-linecap:round}
+.tape{position:absolute;width:128px;height:36px;background:rgba(243,238,221,.84);box-shadow:0 3px 8px rgba(20,20,20,.16);pointer-events:none;clip-path:polygon(0 0,4% 18%,0 36%,5% 54%,0 72%,4% 88%,0 100%,100% 100%,96% 84%,100% 66%,95% 48%,100% 30%,96% 14%,100% 0)}
 .line{position:absolute;left:120px;right:120px;font-weight:900;font-size:96px;line-height:1;letter-spacing:-.02em;color:var(--ink);opacity:0}
 .hl{position:relative;display:inline-block;padding:0 .1em}
 .hl i{position:absolute;left:0;right:0;top:.55em;bottom:.02em;background:var(--yel);transform:scaleX(0);transform-origin:0 50%;z-index:-1}
@@ -41,7 +45,6 @@ html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
 .ghost{position:absolute;font-weight:900;font-size:380px;line-height:.85;letter-spacing:-.04em;color:rgba(20,20,20,.06);white-space:nowrap;opacity:0}
 .anno *{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .cut.mul{filter:none;mix-blend-mode:multiply}                 /* properti fotoreal di latar putih: tanpa hapus latar, tanpa drop-shadow */
-.cut.card img{border:16px solid #fff;box-sizing:border-box;filter:grayscale(.2) contrast(1.06)}   /* kartu foto arsip */
 .doc{position:absolute;width:470px;padding:24px 28px 26px;background:#fff;border:2px solid rgba(20,20,20,.3);box-shadow:0 30px 34px rgba(20,20,20,.16),0 6px 8px rgba(20,20,20,.14);opacity:0;box-sizing:border-box;will-change:transform,filter}
 .doc h6{margin:0 0 10px;font:600 18px/1.3 "Inter",sans-serif;letter-spacing:.18em;color:var(--mute)}
 .doc pre{margin:0;font:500 30px/1.4 ui-monospace,monospace;letter-spacing:.12em;white-space:pre;color:var(--ink)}
@@ -84,18 +87,47 @@ html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
   <div id="world">
     <div class="paper"></div>
     <div class="ghost" id="ghost" style="left:520px;top:120px">1972</div>
-    <div class="cut" id="cutA" style="left:240px;top:160px;width:600px;height:660px"><div class="ph">GANTI: cutout foto<br>produk / orang / tempat</div></div>
-    <div class="cut" id="cutB" style="left:1080px;top:300px;width:620px;height:460px"><div class="ph">GANTI: cutout kedua</div></div>
+    <div class="cut sticker" id="cutA" style="left:240px;top:160px;width:600px;height:660px">
+      <div class="tape" style="left:36%;top:-14px;transform:rotate(-4deg)"></div>
+      <svg viewBox="0 0 420 460" aria-hidden="true">
+        <path class="edge" d="M84 82 L336 62 L358 386 L62 404 Z"/>
+        <path d="M84 82 L336 62 L358 386 L62 404 Z" fill="#141414"/>
+        <circle cx="210" cy="212" r="96" fill="#F7C500"/>
+        <rect x="134" y="188" width="152" height="48" rx="10" fill="#141414"/>
+        <rect x="112" y="336" width="196" height="22" rx="6" fill="#E1251B"/>
+      </svg>
+    </div>
+    <div class="cut sticker" id="cutB" style="left:1080px;top:300px;width:620px;height:460px">
+      <div class="tape" style="left:38%;top:-14px;transform:rotate(5deg)"></div>
+      <svg viewBox="0 0 440 320" aria-hidden="true">
+        <path class="edge" d="M46 66 L392 48 L382 266 L54 278 Z"/>
+        <path d="M46 66 L392 48 L382 266 L54 278 Z" fill="#E1251B"/>
+        <rect x="86" y="96" width="268" height="140" rx="16" fill="#FFFFFF"/>
+        <rect x="114" y="132" width="110" height="72" rx="8" fill="#141414"/>
+        <rect x="246" y="132" width="84" height="20" rx="6" fill="#F7C500"/>
+        <rect x="246" y="168" width="66" height="16" rx="5" fill="#7A7A7A"/>
+      </svg>
+    </div>
     <svg class="anno" id="annoA" style="position:absolute;left:180px;top:140px;width:720px;height:720px;overflow:visible" viewBox="0 0 720 720"><path id="ring" d="M60 380 C40 200 200 60 380 60 C560 60 680 200 660 380 C640 560 500 660 340 660 C180 660 80 540 60 380 Z"/></svg>
     <div class="line t" id="line1" style="left:120px;top:860px">Klaim tegas, <span class="hl"><i></i>dua kata</span>.</div>
-    <div class="name" id="nameA" style="left:250px;top:820px">LABEL · NAMA PRODUK</div>
+    <div class="name" id="nameA" style="left:250px;top:820px">SPESIFIKASI PRODUK</div>
     <div class="hand" id="handA" style="left:1100px;top:820px">coretan 64 px</div>
-    <!-- elemen BUKTI (adegan yang sama, masuk setelah kalimat): dokumen + stempel, blok tanggal -->
+    <!-- elemen pelengkap (adegan yang sama, masuk seirama frasa): dokumen + stempel, blok tanggal -->
     <div class="doc" id="docA" style="left:1240px;top:560px"><h6>SUMBER · TANGGAL · TEMPAT</h6><pre>BARIS KETIK 1
-BARIS KETIK 2</pre><span class="stamp" id="stA">STEMPEL</span></div>
+BARIS KETIK 2</pre><span class="stamp" id="stA">TERUJI</span></div>
     <div class="stampblk" id="sbA" style="left:1240px;top:800px">1972 · satu frasa</div>
     <!-- adegan 2: di luar frame, dicapai lewat push-through kamera -->
-    <div class="cut" id="cutC" style="left:2500px;top:200px;width:700px;height:640px"><div class="ph">GANTI: cutout adegan 2</div></div>
+    <div class="cut sticker" id="cutC" style="left:2500px;top:200px;width:700px;height:640px">
+      <div class="tape" style="left:40%;top:-14px;transform:rotate(-3deg)"></div>
+      <svg viewBox="0 0 460 420" aria-hidden="true">
+        <path class="edge" d="M62 72 L398 56 L382 360 L48 346 Z"/>
+        <path d="M62 72 L398 56 L382 360 L48 346 Z" fill="#F7C500"/>
+        <rect x="96" y="108" width="264" height="206" rx="18" fill="#141414"/>
+        <rect x="132" y="232" width="44" height="54" rx="6" fill="#FFFFFF"/>
+        <rect x="198" y="188" width="44" height="98" rx="6" fill="#F7C500"/>
+        <rect x="264" y="142" width="44" height="144" rx="6" fill="#E1251B"/>
+      </svg>
+    </div>
     <div class="line t" id="line2" style="left:2440px;top:880px;right:auto;width:1500px">Angka bicara: <span class="hl"><i></i>17 pabrik</span>.</div>
   </div>
   <div class="vig"></div>
@@ -109,7 +141,8 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const q=new URLSearchParams(location.search);
 const ASPECT='16:9'; /* ganti ke '9:16' untuk Shorts/Reels/TikTok, atau uji via ?ratio=9:16 */
 const RATIO=q.get('ratio')==='9:16'?'9:16':(q.get('ratio')==='16:9'?'16:9':ASPECT);
-const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2,DUR=18;
+const PORTRAIT=RATIO==='9:16',W=PORTRAIT?1080:1920,H=PORTRAIT?1920:1080,CX=W/2,CY=H/2;
+const SEG=[0,9.6],PARA=[0,9.6],DUR=18;
 document.documentElement.dataset.ratio=RATIO;
 document.documentElement.style.setProperty('--w',W+'px');
 document.documentElement.style.setProperty('--h',H+'px');
@@ -129,39 +162,61 @@ const VERT={ax:.1,ay:1},HORZ={ax:1,ay:.1};
 $$('.line').forEach(el=>{const out=[];el.childNodes.forEach(n=>{if(n.nodeType===3){n.textContent.split(/\s+/).filter(Boolean).forEach(w=>{const s=document.createElement('span');s.className='w';s.textContent=w;out.push(s);});}
   else{const s=document.createElement('span');s.className='w';s.appendChild(n.cloneNode(true));out.push(s);}});el.textContent='';out.forEach(s=>el.appendChild(s));});
 
-const tl=gsap.timeline({paused:true});const rig=$('#world');
+const tl=gsap.timeline({paused:true,onUpdate(){live(tl.time());}});const rig=$('#world');
 const words=el=>$$('.w',el);
-const say=(sel,at,{dur=.55,st=.08,mode='scale'}={})=>{const el=$(sel),ws=words(el);tl.set(el,{opacity:1},at);
+const FLOATERS=[],BUMPS=[];
+const bump=(at,amp=14,dur=.26)=>BUMPS.push({at,amp,dur});
+const say=(sel,at,{dur=.55,st=.07,mode='scale'}={})=>{const el=$(sel),ws=words(el);tl.set(el,{opacity:1},at);
   if(mode==='scale')tl.fromTo(ws,{opacity:0,scale:.7,rotate:-3},{opacity:1,scale:1,rotate:0,duration:dur,ease:'back.out(1.6)',stagger:st,immediateRender:false},at);
-  else tl.fromTo(ws,{opacity:0,yPercent:60,scaleY:1.25},{opacity:1,yPercent:0,scaleY:1,duration:dur,ease:'power4.out',stagger:st,immediateRender:false},at);
+  else tl.fromTo(ws,{opacity:0,yPercent:60,scaleY:1.25},{opacity:1,yPercent:0,scaleY:1,duration:dur,ease:'power3.out',stagger:st,immediateRender:false},at);
   blurTween(tl,el,at,22,0,dur+st*ws.length,VERT);
-  $$('.hl i',el).forEach((h,i)=>tl.fromTo(h,{scaleX:0},{scaleX:1,duration:.4,ease:'power3.out',immediateRender:false},at+st*ws.length+.2+i*.2));};
-const unsay=(sel,at,{dur=.3}={})=>{const el=$(sel),ws=words(el);tl.to(ws,{opacity:0,yPercent:-50,duration:dur,ease:'power2.in',stagger:.02},at);
-  blurTween(tl,el,at,0,30,dur+.1,{ease:'power2.in',...VERT});tl.set(el,{opacity:0},at+dur+.15);};
-/* aset: masuk dengan kabut searah + TETAP hidup (ayunan ±25 px / 1,5 dtk + putaran) */
-const fly=(sel,at,{from={x:0,y:500,rotate:10,scale:.9},dur=.9,ease='power4.out',float=true,rot=0}={})=>{const el=$(sel);   /* rot = kemiringan akhir (dokumen miring 2–5°) */
+  $$('.hl i',el).forEach((h,i)=>tl.fromTo(h,{scaleX:0},{scaleX:1,duration:.4,ease:'power3.out',immediateRender:false},at+st*ws.length+.18+i*.18));};
+const unsay=(sel,at,{dur=.28}={})=>{const el=$(sel),ws=words(el);tl.to(ws,{opacity:0,yPercent:-50,duration:dur,ease:'power2.in',stagger:.02},at);
+  blurTween(tl,el,at,0,30,dur+.08,{ease:'power2.in',...VERT});tl.set(el,{opacity:0},at+dur+.12);};
+/* aset: masuk dengan blur searah lalu tetap mengambang deterministik lewat live(t) tanpa repeat:-1 */
+const fly=(sel,at,{from={x:0,y:500,rotate:10,scale:.9},dur=.85,ease='back.out(1.25)',float=true,rot=0}={})=>{const el=$(sel);   /* rot = kemiringan akhir (dokumen miring 2-5 deg) */
   tl.fromTo(el,{opacity:0,...from},{opacity:1,x:0,y:0,rotate:rot,scale:1,duration:dur,ease,immediateRender:false},at);
   blurTween(tl,el,at,34,0,dur*.7,Math.abs(from.x||0)>Math.abs(from.y||0)?HORZ:VERT);
-  if(float)tl.to(el,{y:-25,rotate:rot+1.5,scale:1.03,duration:1.5+((at*7)%1)*.3,ease:'sine.inOut',yoyo:true,repeat:-1},at+dur);};
+  if(float){const target=el.querySelector('svg')||el;FLOATERS.push({el:target,start:at+dur,amp:12,freq:1.9+((at*7)%1)*.4,phase:at*2.1});}};
 const flyOut=(sel,at,{to={x:0,y:-700,rotate:-8,scale:1.1},dur=.45}={})=>{const el=$(sel);tl.to(el,{opacity:0,...to,duration:dur,ease:'power2.in'},at);blurTween(tl,el,at,0,50,dur+.1,{ease:'power2.in',...VERT});};
-/* anotasi: garis digambar (clip-path) — bervariasi: utuh/putus/ganda, jangan selalu lingkaran putus */
+/* anotasi: garis digambar (clip-path), bervariasi: utuh/putus/ganda, jangan selalu lingkaran putus */
 const draw=(sel,at,dur=.7)=>{const p=$(sel);tl.set(p,{opacity:0},0);tl.set(p,{opacity:1},at);const o={v:0};
   tl.to(o,{v:1,duration:dur,ease:'power2.inOut',onUpdate(){p.style.clipPath=`inset(-300px ${(1-o.v)*100}% -300px -300px)`;}},at);};
 const label=(sel,at)=>tl.fromTo($(sel),{opacity:0,y:14},{opacity:1,y:0,duration:.4,ease:'power3.out',immediateRender:false},at);
 const unlabel=(sel,at)=>tl.to($(sel),{opacity:0,duration:.25},at);
-/* bukti: stempel dihentak, blok tanggal disingkap dari kiri, satu gambar jadi banyak (skala) */
-const slam=(sel,at)=>tl.fromTo($(sel),{opacity:0,scale:2.2},{opacity:.92,scale:1,duration:.26,ease:'power4.in',immediateRender:false},at);
+/* stempel & skala: stempel dihentak + bump, blok tanggal disingkap dari kiri, satu gambar jadi banyak */
+const slam=(sel,at)=>{tl.fromTo($(sel),{opacity:0,scale:2.2},{opacity:.92,scale:1,duration:.26,ease:'power4.in',immediateRender:false},at);bump(at+.22,16,.26);};
 const block=(sel,at)=>{tl.set($(sel),{opacity:1},at);tl.fromTo($(sel),{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)',duration:.5,ease:'power3.out',immediateRender:false},at);};
 const multiply=(sel,at,st=.06)=>tl.fromTo($$(sel+' img'),{opacity:0,scale:.4,rotate:-30},{opacity:1,scale:1,rotate:0,duration:.4,ease:'back.out(2)',stagger:st,immediateRender:false},at);
 
-/* ---------- kamera: rig #world, semua gerak adegan lewat sini ---------- */
-const C={x:CX,y:CY,z:1};
-function applyCam(){rig.style.transform=`translate(${CX-C.x*C.z}px,${CY-C.y*C.z}px) scale(${C.z})`;}
-const look=(at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(C,{x,y,z,duration:dur,ease,onUpdate:applyCam},at);   // meluncur ke aset lain
-const home=(at,x=CX,y=CY,dur=1.2)=>look(at,x,y,1,dur,'power2.inOut');                                       // zoom out ke frame adegan, lalu DIAM
+/* ---------- kamera: rig #world + live(t) deterministik murni ---------- */
+const C={x:CX,y:CY,z:1,bx:0,by:0};
+function applyCam(){rig.style.transform=`translate(${CX-(C.x+C.bx)*C.z}px,${CY-(C.y+C.by)*C.z}px) scale(${C.z})`;}
+const look=(at,x,y,z,dur=1.6,ease='sine.inOut')=>tl.to(C,{x,y,z,duration:dur,ease,onUpdate:applyCam},at);   // meluncur paralel
+const home=(at,x=CX,y=CY,dur=1.2)=>look(at,x,y,1,dur,'power2.inOut');                                       // zoom out ke frame adegan sambil tetap hidup
 const into=(cutAt,x,y,z)=>tl.to(C,{x,y,z,duration:.9,ease:'power2.in',onUpdate:applyCam},cutAt-.9);          // push-through sebelum cut
 const settle=(cutAt,x,y,z)=>tl.to(C,{x,y,z:z*.94,duration:1.1,ease:'power3.out',onUpdate:applyCam},cutAt);   // mendarat setelah cut
-const breath=(a,b,z)=>tl.to(C,{z,duration:b-a,ease:'sine.inOut',onUpdate:applyCam},a);                       // napas halus saat "diam"
+const breath=(a,b,z)=>tl.to(C,{z,duration:b-a,ease:'sine.inOut',onUpdate:applyCam},a);
+
+const paperEl=$('.paper'),ghostEl=$('#ghost');
+function live(t){
+  let bx=0,by=0;
+  for(const b of BUMPS){
+    const dt=t-b.at;
+    if(dt>=0&&dt<=b.dur){const k=1-dt/b.dur;bx+=k*k*b.amp*Math.sin(dt*52);by+=k*k*b.amp*Math.cos(dt*44);}
+  }
+  C.bx=bx;C.by=by;
+  applyCam();
+  for(const f of FLOATERS){
+    if(t<f.start){f.el.style.transform='';continue;}
+    const dt=t-f.start,w=Math.min(1,dt/.35);
+    const fy=Math.sin(dt*f.freq+f.phase)*f.amp*w;
+    const fr=Math.cos(dt*f.freq*.7+f.phase)*1.2*w;
+    f.el.style.transform=`translate3d(0,${fy.toFixed(2)}px,0) rotate(${fr.toFixed(2)}deg)`;
+  }
+  if(paperEl)paperEl.style.backgroundPosition=`${(t*6).toFixed(1)}px ${(t*4).toFixed(1)}px`;
+  if(ghostEl)ghostEl.style.transform=`translate3d(${(Math.sin(t*.4)*10).toFixed(1)}px,0,0)`;
+}
 
 const S2X=PORTRAIT?2200:2800;
 if(PORTRAIT){
@@ -179,24 +234,27 @@ if(PORTRAIT){
   setPos('#line2',{left:'1744px',top:'1120px',width:'912px'});
 }
 
-/* ---------- contoh koreografi (ganti isinya, pertahankan polanya) ---------- */
-tl.set(C,{x:PORTRAIT?540:530,y:PORTRAIT?510:490,z:PORTRAIT?1.5:1.8,onUpdate:applyCam},0);              // mulai close-up aset A
-tl.fromTo('#ghost',{opacity:0,y:40},{opacity:1,y:0,duration:1.2,ease:'power2.out'},.2);
-fly('#cutA',.3);
-look(2.2,PORTRAIT?540:1380,PORTRAIT?1000:520,PORTRAIT?1.4:1.6,1.4);                                     // meluncur ke aset B
-fly('#cutB',2.5,{from:{x:PORTRAIT?0:400,y:PORTRAIT?220:0,rotate:-6,scale:.9}});
-home(4.2);                                                      // zoom out SELESAI di 5.4 → baru teks
-say('#line1',5.5);
-draw('#ring',6.8,.8);label('#nameA',7.2);label('#handA',7.8);
-fly('#docA',8.2,{from:{x:0,y:400,rotate:6,scale:.9},dur:.8,rot:-2});slam('#stA',9.1);block('#sbA',9.5);   /* akresi: bukti menumpuk setelah kalimat */
-breath(5.4,10.8,1.03);
-unsay('#line1',10.4);unlabel('#nameA',10.4);unlabel('#handA',10.4);tl.to('#ring',{opacity:0,duration:.25},10.4);tl.to('#docA,#sbA',{opacity:0,duration:.25},10.4);
-/* adegan 2: push-through kontinu ke area dunia di sebelah kanan (bukan fade) */
-into(11.4,PORTRAIT?2000:2600,CY,1.6);settle(11.4,PORTRAIT?2200:2820,PORTRAIT?680:520,PORTRAIT?1.5:1.7);
-fly('#cutC',11.5,{from:{x:0,y:400,rotate:8,scale:.9}});
-home(13.2,S2X,CY,1.2);                                        // frame adegan 2
-say('#line2',14.5);
-breath(14.4,DUR,1.03);
+/* ---------- contoh koreografi Audio-First Sync (teks & kamera bergerak paralel) ---------- */
+tl.set(C,{x:PORTRAIT?540:530,y:PORTRAIT?510:490,z:PORTRAIT?1.45:1.75,onUpdate:applyCam},0);
+tl.fromTo('#ghost',{opacity:0,y:40},{opacity:1,y:0,duration:1.1,ease:'power2.out'},.15);
+fly('#cutA',SEG[0]+.08);
+say('#line1',SEG[0]+.12);                                      // wajib muncul <= 0.15 dtk setelah SEG[0], paralel dengan kamera
+look(SEG[0]+.15,PORTRAIT?540:1380,PORTRAIT?1000:520,PORTRAIT?1.35:1.5,1.5);
+fly('#cutB',SEG[0]+1.8,{from:{x:PORTRAIT?0:400,y:PORTRAIT?220:0,rotate:-6,scale:.9}});
+home(SEG[0]+3.2);
+draw('#ring',SEG[0]+3.8,.75);label('#nameA',SEG[0]+3.9);label('#handA',SEG[0]+4.3);
+fly('#docA',SEG[0]+4.6,{from:{x:0,y:400,rotate:6,scale:.9},dur:.75,float:false,rot:-2});
+slam('#stA',SEG[0]+5.3);block('#sbA',SEG[0]+5.7);              // puncak stempel + bump() di dalam segmen aktif
+breath(SEG[0]+4.4,SEG[1]-.4,1.03);
+unsay('#line1',SEG[1]-.30);unlabel('#nameA',SEG[1]-.30);unlabel('#handA',SEG[1]-.30);tl.to('#ring',{opacity:0,duration:.25},SEG[1]-.30);tl.to('#docA,#sbA',{opacity:0,duration:.25},SEG[1]-.30);
+/* adegan 2: push-through kontinu ke area dunia sebelah kanan + say() langsung di SEG[1] + 0.12 */
+into(SEG[1],PORTRAIT?2000:2600,CY,1.55);settle(SEG[1],PORTRAIT?2200:2820,PORTRAIT?680:520,PORTRAIT?1.42:1.62);
+fly('#cutC',SEG[1]+.08,{from:{x:0,y:400,rotate:8,scale:.9}});
+say('#line2',SEG[1]+.12);
+home(SEG[1]+1.5,S2X,CY,1.3);
+bump(SEG[1]+2.2,12,.24);
+breath(SEG[1]+2.8,DUR-.4,1.03);
+unsay('#line2',DUR-.30);
 tl.to({},{duration:.01},DUR);
 
 /* ---------- kontrol: autoplay + loop tanpa player; ?debug=1 panel; ?clean=1 export ---------- */
@@ -204,13 +262,13 @@ const vo=$('#vo'),hasVO=!!vo.getAttribute('src');let audioOn=false;
 function start(){tl.play(0);if(hasVO){vo.currentTime=0;vo.play().then(()=>audioOn=true).catch(()=>{});}}
 tl.eventCallback('onComplete',()=>start());
 gsap.ticker.add(()=>{if(!audioOn||tl.paused())return;if(Math.abs(vo.currentTime-tl.time())>.12)vo.currentTime=tl.time();});
-window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);applyCam();if(gsap.ticker.tick)gsap.ticker.tick();}   /* pause(t,false): callback onUpdate ikut jalan saat scrub/snapshot */,play:start};
-/* ================= FOOTAGE — layer video yang terikat timeline (seperti footage di After Effects) =================
+window.OPENER={W,H,DURATION:DUR,tl,ready:false,seek(t){tl.pause(t,false);live(t);if(gsap.ticker.tick)gsap.ticker.tick();}   /* pause(t,false): callback onUpdate ikut jalan saat scrub/snapshot */,play:start};
+/* ================= FOOTAGE: layer video yang terikat timeline (seperti footage di After Effects) =================
    Markup : <div class="clipbox"><video class="clip" src="assets/klip.mp4" muted playsinline preload="auto"></video></div>
    Pasang : const k = clip($('#v1'), {at:4, in:1.5, out:6, rate:1, hold:false});
             at = detik timeline klip mulai · in/out = potongan sumber (dtk) · rate = kecepatan · hold = tahan frame akhir
    Animasi: tween PEMBUNGKUSNYA dengan tl (posisi, skala, mask, opacity, filter). Isi video mengikuti jam timeline,
-            bukan jamnya sendiri — scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
+            bukan jamnya sendiri: scrub ?debug=1, snap.mjs, dan export-frames.mjs (OPENER.seekFrame) tetap presisi.
    Format : MP4 H.264 (yuv420p, +faststart) atau WebM VP9, tanpa suara, 720p–1080p, 3–8 dtk per klip. */
 var CLIPS = CLIPS || [];
 function clip(el, o){ o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
@@ -341,7 +399,7 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
       resetTm=setTimeout(()=>{expBtn.removeAttribute('data-err');expBtn.style.removeProperty('--p');expBtn.textContent='Export Video';},ok?1800:3000);
     }
   };}
-document.fonts.ready.then(()=>{applyCam();window.OPENER.ready=true;if(q.has('clean'))return;
+document.fonts.ready.then(()=>{live(0);window.OPENER.ready=true;if(q.has('clean'))return;
   if(!hasVO){start();return;}
   vo.play().then(()=>{audioOn=true;vo.currentTime=0;tl.play(0);}).catch(()=>{const go=()=>{removeEventListener('pointerdown',go);removeEventListener('keydown',go);start();};addEventListener('pointerdown',go);addEventListener('keydown',go);});});
 </script>

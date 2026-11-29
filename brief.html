@@ -478,85 +478,65 @@ BM.registerPage('brief', function () {
     if (id === 'opener') {
       return [
         `Mesin aktif: 01 Opener 3D (WebGL + DOM, merujuk opener-konsep.md).`,
-        `- Pilih 1 konsep yang lahir langsung dari karakter produk:`,
-        `  misalnya tur UI produk hidup, klaim -> cara -> hasil, portal push-through,`,
-        `  estafet benda antar-babak, atau pamer sistem brand.`,
-        `- DILARANG memakai kerangka klise template:`,
-        `  (teks zoom keluar kiri -> 3 kartu fitur sejajar -> input diketik -> logo + CTA di tengah).`,
-        `- Transisi antar-adegan wajib dibawa pergerakan benda, whip kamera, atau aksi UI,`,
-        `  bukan sekadar cross-fade atau light leak di setiap batas.`,
-        `- Segera ganti seluruh warna abu-abu, font sistem, dan latar nebula placeholder:`,
-        `  matikan latar WebGL bila arah gaya terpilih bukan gelap atau nebula.`,
-        `- Pertahankan 8 pintu teks deterministik hanya bila selaras dengan tanda tangan gerak.`
+        `- Tampilkan kilau 3D terukur (Three.js + UnrealBloomPass berambang tinggi) serta angka/grafik hidup yang terikat tl.time().`,
+        `- Pilih 1 konsep yang lahir langsung dari karakter produk (tur UI produk hidup, klaim -> cara -> hasil, portal push-through, estafet benda, atau pamer sistem brand).`,
+        `- DILARANG memakai kerangka klise template (hook zoom keluar kiri -> 3 kartu fitur sejajar -> input diketik -> logo + CTA di tengah).`,
+        `- Transisi antar-adegan wajib dibawa pergerakan benda, whip kamera, atau aksi UI, bukan sekadar cross-fade.`,
+        `- Ganti seluruh warna abu-abu, font sistem, dan latar nebula placeholder bila arah gaya tidak memakai WebGL.`,
+        `- Pertahankan 8 pintu teks deterministik dan jalur live(t) + bump() sinkron terhadap SEG[i].`
       ];
     }
     if (id === 'kontinu') {
       return [
         `Mesin aktif: 02 Explainer Kontinu (SVG Aliran, merujuk explainer.md).`,
-        `- Pertahankan satu subjek utama yang hadir dan melaju/berubah kontinu dari awal`,
-        `  sampai akhir melintasi dunia parallax yang terus mengalir.`,
-        `- Angka, label fakta, dan penanda jarak wajib menyatu di dalam ruang dunia:`,
-        `  biarkan subjek melintas di depan atau melewati fakta tersebut.`,
-        `- Ganti sudut pandang antar-fakta (tampak samping, peta rute, instrumen speedometer/grafik,`,
-        `  interior, tampak depan) agar tidak terjadi 3 adegan beruntun bersudut identik.`
+        `- Pertahankan satu subjek utama yang hadir dan melaju/berubah kontinu di atas dunia parallax yang terus mengalir.`,
+        `- Garis rute/diagram menggambar diri secara progresif dan angka/label fakta menyatu di dalam ruang dunia (subjek melintas di depannya).`,
+        `- Ganti sudut pandang antar-fakta (samping, peta rute, instrumen ukur/grafik, tampak depan) lewat whip yang mulus.`,
+        `- Jalankan animasi looping dunia, roda, dan stiker pelengkap secara deterministik lewat live(t) tanpa repeat: -1.`
       ];
     }
     if (id === 'panggung') {
       return [
         `Mesin aktif: 07 Kartun Panggung (SVG Sendi, merujuk kartun-panggung.md).`,
-        `- Bangun satu panggung penuh seukuran frame per adegan.`,
-        `- Zoom kamera di dalam panggung wajib 1.08 sampai 1.95 (dilarang zoom miniatur < 1.08).`,
+        `- Bangun satu panggung penuh seukuran frame per adegan dengan zoom kamera 1.08 sampai 1.95 (dilarang zoom miniatur < 1.08).`,
         `- Perpindahan antar-panggung memakai cut tajam atau geser whoosh 96px, bukan fade.`,
-        `- Putar rig karakter bersendi HANYA lewat proxy transform manual J():`,
-        `  DILARANG menyentuh sendi langsung dengan transformOrigin/rotation GSAP atau tween x/y`,
-        `  pada grup SVG ber-translate.`,
-        `- NOL caption atau subtitle overlay di layar; seluruh teks hanya tampil diegetik`,
-        `  di dalam properti panggung (papan nama, layar, poster, dokumen).`,
-        `- Isi setiap panggung dengan minimal 10 benda hidup yang beraksi bersamaan.`
+        `- Putar rig karakter bersendi ekspresif HANYA lewat proxy transform manual J() (dilarang menyentuh sendi langsung dengan transformOrigin/rotation GSAP atau tween x/y pada grup ber-translate).`,
+        `- Isi tiap panggung dengan minimal 10 elemen hidup yang digerakkan deterministik lewat live(t) tanpa repeat: -1.`,
+        `- NOL caption atau subtitle overlay di layar; seluruh teks hanya tampil diegetik di dalam properti panggung (papan nama, layar, poster, dokumen).`
       ];
     }
     if (id === 'canvas') {
       return [
         `Mesin aktif: 08 Canvas Shorts Paket C (Canvas 2D + SFX prosedural).`,
-        `- Susun seluruh adegan pada array SCENES = [{ id, dur, draw(ctx, s) }]`,
-        `  dengan jumlah durasi seluruh scene persis sama dengan DUR (dan cocok dengan PARA).`,
-        `- Gambar seluruh visual deterministik di <canvas id="cv"> memakai s.t, s.dur, s.p,`,
-        `  s.gt, s.w, s.h, s.cx, s.cy, s.portrait, dan PRNG s.rand(seed) (nol Math.random()).`,
-        `- Jadwalkan efek suara Web Audio prosedural s.sfx(type, at, vol, pitch)`,
-        `  ('tick', 'pop', 'thud', 'paper', 'click', 'ding', 'swish') tepat pada ketukan segmen.`,
-        `- Gunakan s.caption(words) berpenanda key: true hanya di dalam zona aman panggung.`,
-        `- Pertahankan jalur Export Video langsung dari kanvas (<canvas id="cv">)`,
-        `  lewat WebCodecs (VideoEncoder + mp4-muxer@5.1.3) dengan fallback MediaRecorder.`
+        `- Susun seluruh adegan pada array SCENES = [{ id, dur, draw(ctx, s) }] dengan total durasi persis sama dengan DUR (dan selaras dengan SEG/PARA).`,
+        `- Gambar kanvas deterministik dengan gradasi pencahayaan berlapis, bayangan lembut, transisi mulus sekitar 0.35 dtk antar-adegan, dan PRNG s.rand(seed) (nol Math.random()).`,
+        `- Jadwalkan efek suara Web Audio prosedural s.sfx(type, at, vol, pitch) ('tick', 'pop', 'thud', 'paper', 'click', 'ding', 'swish') sinkron dengan gerakan.`,
+        `- Gunakan s.caption(words) berpenanda key: true hanya di dalam safe zone dan memudar keluar ~0.30 dtk sebelum pergantian adegan.`,
+        `- Jalankan renderFrame lewat live(t) pada tl.onUpdate dan pertahankan jalur Export Video kanvas (WebCodecs + mp4-muxer@5.1.3 / fallback MediaRecorder).`
       ];
     }
     const collageVariant = {
       kartun: [
-        `- Karakter varian 03 Kolase Kartun: dasar kertas krem bertekstur + grain halus,`,
-        `  potongan cutout ilustrasi berani, pill warna aksen, dan tipografi display ramah.`
+        `- Varian 03 Kolase Kartun: kertas krem bertekstur + grain halus, stiker ilustrasi berani, pill warna aksen, dan tipografi display ramah.`
       ],
       jurnalisme: [
-        `- Karakter varian 04 Kolase Jurnalisme: latar dokumenter gelap bergrain,`,
-        `  tag kredit sumber tegas, garis hubung putus-putus, dan sorotan highlighter kontras.`
+        `- Varian 04 Kolase Jurnalisme: latar dokumenter gelap bergrain, tag sumber mono tegas, garis anotasi putus-putus, dan sorotan highlighter kontras.`
       ],
       katalog: [
-        `- Karakter varian 05 Kolase Katalog: meja bedah putih bergrid samar,`,
-        `  cutout objek rapi, panah spesifikasi teknis, dan cap stempel bukti.`
+        `- Varian 05 Kolase Katalog: meja bedah putih bergrid samar, stiker objek rapi, panah spesifikasi teknis, dokumen, dan cap stempel + bump().`
       ],
       sketsa: [
-        `- Karakter varian 06 Kolase Sketsa: kertas sepia hangat bertekstur,`,
-        `  ilustrasi garis tinta/ukiran dengan blend multiply, serif klasik, dan aksen karat/emas.`
+        `- Varian 06 Kolase Sketsa: kertas sepia hangat bertekstur, ilustrasi gaya ukiran tinta, serif klasik, dan aksen karat/emas.`
       ]
     }[id] || [
       `- Pertahankan satu dunia kolase/kertas bersama dari awal sampai akhir.`
     ];
     return [
-      `Mesin aktif: Kolase Explainer (${starter.num} ${starter.name}, merujuk explainer.md).`,
-      `- Tiap adegan membangun 3 sampai 5 elemen kolase bertahap per frasa:`,
-      `  cutout ilustrasi, dokumen, stempel, selotip, garis anotasi, dan sorotan warna.`,
-      `- Koreografi kamera wajib hidup: close-up detail pencerita -> meluncur ke elemen`,
-      `  berikutnya -> zoom out memperlihatkan hubungan ruang; hindari fade di kamera diam.`,
-      `- SELURUH gambar, ilustrasi, peta, stempel, dan tekstur wajib dibuat dengan`,
-      `  inline SVG atau Canvas 2D murni tanpa URL gambar eksternal agar 100% aman di file://.`,
+      `Mesin aktif: Kolase Explainer (${starter.num} ${starter.name}, merujuk explainer.md bagian kolase).`,
+      `- Bangun elemen kolase dengan stiker siluet SVG berlapis bertepi kertas (#F3EEDD), selotip bergerigi (.tape), stempel dampak + bump(), dan garis anotasi.`,
+      `- DILARANG memakai kotak kartu kaku (.cut.card), label nomor arsip klise (BUKTI 01), atau URL gambar eksternal agar 100% aman di file://.`,
+      `- Koreografi kamera close-up -> meluncur -> zoom out berjalan paralel dengan kemunculan teks say(SEG[i] + 0.12), tidak pernah menunda teks.`,
+      `- Gerak mengambang stiker dan drift atmosfer dihitung lewat live(t) pada onUpdate tanpa repeat: -1.`,
       ...collageVariant
     ];
   }
@@ -653,34 +633,29 @@ BM.registerPage('brief', function () {
       `Gunakan paket instruksi mandiri dan kode starter berikut untuk membangun satu berkas HTML`,
       `motion graphic web sinematik yang hidup setiap detik (bukan slide presentasi/PPT).`,
       ``,
-      `=== BAGIAN A: KONTRAK INTI & ALASAN ANTI-PPT ===`,
-      `1. Video bukan slide PPT:`,
-      `   - DILARANG memakai <section> statis atau fade antar-kartu, karena penonton langsung`,
-      `     menganggapnya presentasi membosankan.`,
-      `   - Wajib ada gerak kamera aktif pada #world dan minimal 2 lapis permukaan latar`,
-      `     (dasar + cahaya/tekstur/gradien/butiran); latar flat satu warna ditolak.`,
-      `2. Deterministik mutlak berbasis tl.time():`,
-      `   - DILARANG memakai Math.random(), Date.now(), performance.now(), atau requestAnimationFrame`,
-      `     mandiri per frame, karena render frame-by-frame di headless browser akan melompat dan berbeda.`,
-      `   - Hitung seluruh posisi, getar sinus, partikel, dan angka berjalan`,
-      `     (font-variant-numeric: tabular-nums) langsung dari tl.time() GSAP timeline paused.`,
-      `3. Satu kalimat satu aksi visual:`,
-      `   - Setiap potongan ucapan VO (SEG/PARA) memicu satu perubahan visual konkret yang lahir dari topik,`,
-      `     bukan sekadar ikon generik atau deretan 3 kartu fitur sejajar.`,
-      `   - Batasi maksimal 2 tingkat teks per adegan (judul utama bobot 500-600 sentence case`,
-      `     tanpa titik otomatis di frasa pendek + 1 label dunia bila perlu).`,
+      `=== BAGIAN A: KONTRAK INTI & STANDAR MOTION DESIGNER PROFESIONAL ===`,
+      `1. Audio-First Sync:`,
+      `   - Teks dan aksi utama muncul di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai).`,
+      `   - Kamera (look, home, into, settle) bergerak paralel bersama kemunculan teks dan objek, tidak pernah menunda say().`,
+      `   - Klimaks gerak (stempel + bump(), benturan objek, lonjakan grafik, transisi) tepat pada kata kunci di rentang [SEG[i], SEG[i+1]].`,
+      `   - Teks keluar (unsay) sekitar 0.30 dtk sebelum SEG[i+1] dimulai agar tidak terlambat maupun tumpang tindih.`,
+      `2. Video Bukan Slide PPT & Kedalaman 3 Lapis:`,
+      `   - DILARANG memakai <section> statis atau fade antar-kartu.`,
+      `   - Setiap adegan wajib punya gerak kamera aktif (#world) dan kedalaman minimal 3 lapis:`,
+      `     latar bergradien/bertekstur hidup, subjek utama multi-lapis dengan bayangan dan pencahayaan konsisten, serta elemen latar depan.`,
+      `3. Fisika Keyframe & Zero Dead Frame (live(t)):`,
+      `   - Gunakan kurva akselerasi alami (power3.out, back.out, expo.out) dan stagger 50-90ms antar-elemen agar gerak berbobot.`,
+      `   - Setiap detik wajib punya gerak hidup mikro (partikel atmosfer, kilau cahaya, jarum/meteran, gelombang, kedipan, atau ayunan halus)`,
+      `     yang dihitung murni dari t = tl.time() di dalam live(t) pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
       `4. Kontras & Safe Zone 9:16:`,
-      `   - Latar tunduk pada keterbacaan teks: kantong teks luminance <= 25% untuk huruf terang`,
-      `     atau >= 80% untuk huruf gelap; ukuran teks body >= 44px, label >= 34px, kredit >= 30px.`,
-      `   - Pada 9:16 (1080x1920), jaga elemen penting di dalam safe zone`,
-      `     (atas >= 190px, bawah >= 260px, sisi >= 72px) agar aman dari UI Shorts/Reels/TikTok.`,
-      `5. Kontrak Arsitektur & Standalone file://:`,
-      `   - Pertahankan window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }).`,
-      `   - Semua CSS dan JS wajib inline dalam satu berkas HTML (tanpa <script type="module" src> lokal).`,
-      `   - Putar autoplay + loop tanpa player di layar; bila ada suara dan autoplay diblokir,`,
-      `     tahan di frame 0 lalu mulai bersama pada gestur pertama.`,
-      `   - Pertahankan panel ?debug=1 (#dbg di luar #stage, tombol sentuh >= 46px + Export Video)`,
-      `     serta parameter ?clean=1 yang menahan autoplay untuk render otomatis.`,
+      `   - Latar tunduk pada keterbacaan teks: kantong teks luminance <= 25% untuk huruf terang atau >= 80% untuk huruf gelap;`,
+      `     body >= 44px, label >= 34px, kredit >= 30px, serta font-variant-numeric: tabular-nums pada angka berjalan.`,
+      `   - Pada 9:16 (1080x1920), jaga elemen penting di dalam safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
+      `5. Anti-Kartu Kaku, Anti-Label Klise & Kontrak Arsitektur:`,
+      `   - Bangun visual konkret yang lahir dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise`,
+      `     (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
+      `   - Pertahankan window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }),`,
+      `     kompatibilitas standalone file:// (CSS/JS inline), autoplay + loop tanpa player, panel ?debug=1 (tombol >= 46px + Export Video), dan ?clean=1.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
       ...getStarterSpecificGuide(starter),
@@ -708,9 +683,9 @@ BM.registerPage('brief', function () {
       ``,
       `=== PENUTUP & PENGAMAN POTONGAN ===`,
       `Checklist audit sebelum menulis jawaban akhir:`,
-      `- Pastikan nol Date.now() / Math.random() / performance.now() di jalur animasi.`,
-      `- Pastikan bukan <section> fade statis, panel ?debug=1 utuh, window.OPENER lengkap,`,
-      `  dan dokumen berakhir penuh sampai tag </html>.`,
+      `- Pastikan Audio-First Sync aktif (say di SEG[i]+0.12, unsay 0.30s sebelum SEG[i+1], kamera paralel).`,
+      `- Pastikan seluruh animasi berulang memakai live(t) pada onUpdate dan nol repeat: -1 / Date.now() / Math.random() / performance.now().`,
+      `- Pastikan nol kartu kaku, nol label klise (kecuali visual-journalism/white-catalog), panel ?debug=1 utuh, window.OPENER lengkap, dan dokumen berakhir sampai tag </html>.`,
       ...closingLines,
       `=== AKHIR PERINTAH ===`
     ];
