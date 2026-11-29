@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bang Motion Studio: Live Template Explorer</title>
+<title>Bang Motion Studio: Dashboard Proyek</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -14,6 +14,53 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="studio.css">
+<style id="bmStudioDashStyle">
+.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
+.key-actions .btn{min-height:48px}
+.dash-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.dash-top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.dash-side-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dash-summary-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.dash-kv{padding:10px 12px;border-radius:6px;background:var(--bg);border:1px solid var(--rule);min-width:0}
+.dash-kv-label{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.dash-kv-val{display:block;margin-top:2px;font-size:14px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.dash-actions-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.dash-actions-pair .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.preset-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.preset-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
+.preset-info{min-width:0;flex:1 1 180px}
+.preset-name{display:block;font-weight:800;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.preset-meta{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.preset-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.preset-actions .btn{width:100%;min-width:0;min-height:48px;padding:0 12px;font-size:13px}
+.preset-empty{margin:8px 0 0;padding:12px;border-radius:6px;background:var(--bg);border:1px dashed var(--border);font-size:13px;color:var(--muted);line-height:1.5}
+.gh-status-box{padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:13px;color:var(--ink);line-height:1.45;overflow-wrap:anywhere}
+.gh-status-box[data-warn="1"]{border-color:var(--accent)}
+.dash-cloud-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.dash-cloud-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 12px;font-size:13px;line-height:1.25;white-space:normal}
+details.card{margin-top:14px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden}
+details.card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 14px;font-weight:800;font-size:14px;color:var(--ink);background:var(--surface-2);cursor:pointer;user-select:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"+";font:700 18px/1 "IBM Plex Mono",monospace;color:var(--ink);flex:none}
+details.card[open]>summary{border-bottom:1.5px solid var(--border)}
+details.card[open]>summary::after{content:"-"}
+details.card .card-body{padding:12px}
+details.card .controls-grid .btn{min-height:48px;white-space:normal;line-height:1.25;padding:6px 10px}
+@media (min-width:520px){
+  .preset-actions{display:flex;width:auto;flex:none}
+  .preset-actions .btn{width:auto}
+  .dash-cloud-actions{grid-template-columns:minmax(0,1fr) auto}
+  .dash-cloud-actions .btn{width:auto}
+}
+@media (min-width:640px){
+  .dash-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #starterList.starter-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:960px){
+  .dash-top-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr);align-items:start}
+  #starterList.starter-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Langsung ke area kerja</a>
@@ -35,37 +82,91 @@
 
 <main id="main" tabindex="-1">
   <div class="panel-head">
-    <h2>Studio Starter</h2>
+    <div>
+      <h2>Dashboard Produksi Studio</h2>
+      <p>Pantau proyek aktif, terapkan preset gaya harian, buka antrean render MP4 GitHub, atau pilih mesin starter.</p>
+    </div>
   </div>
 
-  <div class="studio-grid">
-    <div class="stage-wrap">
-      <div class="stage-meta">
-        <span id="studioTitle"><strong>03 Kolase Kartun</strong> · assets/starter-explainer-kartun.html</span>
-        <span id="studioRes" class="mono">1920x1080 (16:9)</span>
-      </div>
-      <div id="studioMonitor" class="stage-monitor">
-        <div id="studioFrameBox" class="stage-frame" data-ratio="16:9">
-          <iframe id="studioFrame" title="Pratinjau starter aktif" width="1920" height="1080"></iframe>
+  <p id="studioDashStatus" class="status-banner" role="status" aria-live="polite" hidden style="margin-top:0;margin-bottom:14px"></p>
+
+  <div class="dash-layout">
+    <div class="dash-top-grid">
+      <section class="surface-box" aria-labelledby="secActiveProj">
+        <h3 id="secActiveProj">Proyek Aktif &amp; Aksi Cepat</h3>
+        <div class="dash-summary-grid">
+          <div class="dash-kv">
+            <span class="dash-kv-label">Topik Aktif</span>
+            <strong id="dashProjTopic" class="dash-kv-val">Belum ada proyek</strong>
+          </div>
+          <div class="dash-kv">
+            <span class="dash-kv-label">Starter &amp; Arah Gaya</span>
+            <span id="dashProjStyle" class="dash-kv-val">03 Kolase Kartun · Otomatis</span>
+          </div>
+          <div class="dash-kv">
+            <span class="dash-kv-label">Rasio Layar</span>
+            <span id="dashProjRatio" class="dash-kv-val mono">16:9 Landscape (1920x1080)</span>
+          </div>
+          <div class="dash-kv">
+            <span class="dash-kv-label">Status Audio VO</span>
+            <span id="dashProjVo" class="dash-kv-val">Belum ada audio VO</span>
+          </div>
         </div>
+        <div class="dash-actions-pair">
+          <a id="dashContinueBriefBtn" class="btn btn-primary" href="brief.html">Lanjut ke Brief AI</a>
+          <button id="dashResetProjBtn" class="btn" type="button">Proyek Baru (Reset)</button>
+        </div>
+      </section>
+
+      <div class="dash-side-stack">
+        <section class="surface-box" aria-labelledby="secSavedPresets">
+          <h3 id="secSavedPresets">Preset Gaya Tersimpan</h3>
+          <p id="dashPresetEmpty" class="preset-empty">Belum ada preset gaya tersimpan. Buka Brief AI, pilih Arah Gaya Visual dan Konsep Adegan, lalu ketuk Simpan Gaya agar bisa dipakai ulang sekali sentuh.</p>
+          <ul id="dashPresetList" class="preset-list" hidden></ul>
+        </section>
+
+        <section class="surface-box" aria-labelledby="secCloudQuick">
+          <h3 id="secCloudQuick">Pintasan Render Cloud &amp; Unduh MP4</h3>
+          <div id="dashGhInfoBox" class="gh-status-box">Memeriksa konfigurasi GitHub Actions...</div>
+          <div class="dash-cloud-actions">
+            <a id="dashGhActionsBtn" class="btn btn-secondary" href="https://github.com/bmtbimfain-tech/bang-motion/actions" target="_blank" rel="noopener">Buka GitHub Actions (Unduh MP4)</a>
+            <button id="dashGhSettingsBtn" class="btn" type="button">Atur GitHub</button>
+          </div>
+        </section>
       </div>
-      <div class="controls-grid" role="group" aria-label="Kontrol pratinjau starter">
-        <button id="ratio169" class="btn" type="button" aria-pressed="true">16:9 Landscape</button>
-        <button id="ratio916" class="btn" type="button" aria-pressed="false">9:16 Vertikal</button>
-        <button id="toggleDebug" class="btn" type="button" aria-pressed="false">Debug &amp; Export</button>
-        <button id="toggleDemo" class="btn" type="button" aria-pressed="false" disabled>Demo Teks</button>
-        <button id="studioPlayPause" class="btn" type="button">Jeda Panggung</button>
-        <button id="studioReload" class="btn" type="button">Muat Ulang</button>
-        <button id="useInBriefBtn" class="btn" type="button">Racik Brief</button>
-        <a id="studioFullBtn" class="btn btn-primary" href="assets/starter-explainer-kartun.html?ratio=16%3A9" target="_blank" rel="noopener">Layar Penuh</a>
-      </div>
-      <p id="studioNotice" class="status-banner" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <aside class="surface-box" aria-label="Daftar delapan starter">
-      <h3>Pilih Starter (8 Gaya)</h3>
+    <section class="surface-box" aria-labelledby="secStarterEngine">
+      <h3 id="secStarterEngine">Pilih Mesin Starter &amp; Preview Demo</h3>
+      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 8 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
       <ul id="starterList" class="starter-list"></ul>
-    </aside>
+
+      <details id="studioPreviewDetails" class="card">
+        <summary>Preview &amp; Uji Teknis Starter (Ketuk untuk Buka)</summary>
+        <div class="card-body stage-wrap">
+          <div class="stage-meta">
+            <span id="studioTitle"><strong>03 Kolase Kartun</strong> · assets/starter-explainer-kartun.html</span>
+            <span id="studioRes" class="mono">1920x1080 (16:9)</span>
+          </div>
+          <div id="studioMonitor" class="stage-monitor">
+            <div id="studioFrameBox" class="stage-frame" data-ratio="16:9">
+              <iframe id="studioFrame" title="Pratinjau starter aktif" width="1920" height="1080"></iframe>
+            </div>
+          </div>
+          <div class="controls-grid" role="group" aria-label="Kontrol pratinjau starter">
+            <button id="ratio169" class="btn" type="button" aria-pressed="true">16:9 Landscape</button>
+            <button id="ratio916" class="btn" type="button" aria-pressed="false">9:16 Vertikal</button>
+            <button id="toggleDebug" class="btn" type="button" aria-pressed="false">Debug &amp; Export</button>
+            <button id="toggleDemo" class="btn" type="button" aria-pressed="false" disabled>Demo Teks</button>
+            <button id="studioPlayPause" class="btn" type="button">Jeda Panggung</button>
+            <button id="studioReload" class="btn" type="button">Muat Ulang</button>
+            <button id="useInBriefBtn" class="btn" type="button">Racik Brief</button>
+            <a id="studioFullBtn" class="btn btn-primary" href="assets/starter-explainer-kartun.html?ratio=16%3A9" target="_blank" rel="noopener">Layar Penuh</a>
+          </div>
+          <p id="studioNotice" class="status-banner" role="status" aria-live="polite" hidden></p>
+        </div>
+      </details>
+    </section>
   </div>
 </main>
 
@@ -96,6 +197,47 @@ BM.registerPage('studio', function () {
   'use strict';
 
   const $ = BM.$;
+  if (!document.getElementById('bmStudioDashStyle')) {
+    const st = document.createElement('style');
+    st.id = 'bmStudioDashStyle';
+    st.textContent =
+      '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
+      '.key-actions .btn{min-height:48px}' +
+      '.dash-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}' +
+      '.dash-top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}' +
+      '.dash-side-stack{display:flex;flex-direction:column;gap:16px;min-width:0}' +
+      '.dash-summary-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}' +
+      '.dash-kv{padding:10px 12px;border-radius:6px;background:var(--bg);border:1px solid var(--rule);min-width:0}' +
+      '.dash-kv-label{display:block;font-size:12px;font-weight:700;color:var(--muted)}' +
+      '.dash-kv-val{display:block;margin-top:2px;font-size:14px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}' +
+      '.dash-actions-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}' +
+      '.dash-actions-pair .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}' +
+      '.preset-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}' +
+      '.preset-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
+      '.preset-info{min-width:0;flex:1 1 180px}' +
+      '.preset-name{display:block;font-weight:800;font-size:14px;color:var(--ink);overflow-wrap:anywhere}' +
+      '.preset-meta{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}' +
+      '.preset-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}' +
+      '.preset-actions .btn{width:100%;min-width:0;min-height:48px;padding:0 12px;font-size:13px}' +
+      '.preset-empty{margin:8px 0 0;padding:12px;border-radius:6px;background:var(--bg);border:1px dashed var(--border);font-size:13px;color:var(--muted);line-height:1.5}' +
+      '.gh-status-box{padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:13px;color:var(--ink);line-height:1.45;overflow-wrap:anywhere}' +
+      '.gh-status-box[data-warn="1"]{border-color:var(--accent)}' +
+      '.dash-cloud-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}' +
+      '.dash-cloud-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 12px;font-size:13px;line-height:1.25;white-space:normal}' +
+      'details.card{margin-top:14px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden}' +
+      'details.card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 14px;font-weight:800;font-size:14px;color:var(--ink);background:var(--surface-2);cursor:pointer;user-select:none}' +
+      'details.card>summary::-webkit-details-marker{display:none}' +
+      'details.card>summary::after{content:"+";font:700 18px/1 "IBM Plex Mono",monospace;color:var(--ink);flex:none}' +
+      'details.card[open]>summary{border-bottom:1.5px solid var(--border)}' +
+      'details.card[open]>summary::after{content:"-"}' +
+      'details.card .card-body{padding:12px}' +
+      'details.card .controls-grid .btn{min-height:48px;white-space:normal;line-height:1.25;padding:6px 10px}' +
+      '@media (min-width:520px){.preset-actions{display:flex;width:auto;flex:none}.preset-actions .btn{width:auto}.dash-cloud-actions{grid-template-columns:minmax(0,1fr) auto}.dash-cloud-actions .btn{width:auto}}' +
+      '@media (min-width:640px){.dash-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#starterList.starter-list{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+      '@media (min-width:960px){.dash-top-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr);align-items:start}#starterList.starter-list{grid-template-columns:repeat(4,minmax(0,1fr))}}';
+    document.head.appendChild(st);
+  }
+
   const proj = BM.getProjectState();
   const state = {
     starterId: proj.starterId || 'kartun',
@@ -105,6 +247,22 @@ BM.registerPage('studio', function () {
     paused: false
   };
 
+  let disposed = false;
+  let loadedUrl = '';
+
+  const studioDashStatus = $('#studioDashStatus');
+  const dashProjTopic = $('#dashProjTopic');
+  const dashProjStyle = $('#dashProjStyle');
+  const dashProjRatio = $('#dashProjRatio');
+  const dashProjVo = $('#dashProjVo');
+  const dashResetProjBtn = $('#dashResetProjBtn');
+  const dashPresetEmpty = $('#dashPresetEmpty');
+  const dashPresetList = $('#dashPresetList');
+  const dashGhInfoBox = $('#dashGhInfoBox');
+  const dashGhActionsBtn = $('#dashGhActionsBtn');
+  const dashGhSettingsBtn = $('#dashGhSettingsBtn');
+
+  const studioPreviewDetails = $('#studioPreviewDetails');
   const studioFrame = $('#studioFrame');
   const studioMonitor = $('#studioMonitor');
   const studioFrameBox = $('#studioFrameBox');
@@ -119,7 +277,11 @@ BM.registerPage('studio', function () {
   const studioFullBtn = $('#studioFullBtn');
   const starterListEl = $('#starterList');
 
-  const gate = BM.setupStageObserver(studioFrame, studioMonitor, () => !state.paused);
+  const gate = BM.setupStageObserver(
+    studioFrame,
+    studioMonitor,
+    () => !state.paused && Boolean(studioPreviewDetails && studioPreviewDetails.open)
+  );
 
   function buildStarterUrl(s) {
     const params = new URLSearchParams();
@@ -127,6 +289,130 @@ BM.registerPage('studio', function () {
     if (state.debug) params.set('debug', '1');
     if (state.demo && s.supportsDemo) params.set('demo', '1');
     return `${s.file}?${params.toString()}`;
+  }
+
+  function renderActiveProjectCard() {
+    const cur = BM.getProjectState();
+    const s = BM.getStarter(cur.starterId);
+    const sd = BM.getStyleDir(cur.styleDir);
+    const sc = BM.getSceneConcept(cur.concept);
+
+    dashProjTopic.textContent = cur.topic && cur.topic.trim() ? cur.topic.trim() : 'Belum ada proyek';
+    const styleParts = [`${s.num} ${s.name}`, sd.shortLabel];
+    if (sc.id !== 'auto') styleParts.push(sc.shortLabel);
+    dashProjStyle.textContent = styleParts.join(' · ');
+    dashProjRatio.textContent = cur.ratio === '9:16'
+      ? '9:16 Vertikal (1080x1920)'
+      : '16:9 Landscape (1920x1080)';
+
+    if (cur.audioMode === 'none') {
+      dashProjVo.textContent = 'Tanpa suara (visual murni)';
+    } else if (cur.voMeta && Number(cur.voMeta.dur) > 0) {
+      const segCount = Array.isArray(cur.voMeta.seg) ? cur.voMeta.seg.length : 0;
+      const paraCount = Array.isArray(cur.voMeta.paras) ? cur.voMeta.paras.length : 0;
+      dashProjVo.textContent = `Aktif (${Number(cur.voMeta.dur).toFixed(2)} dtk · ${segCount} segmen · ${paraCount} adegan)`;
+    } else {
+      dashProjVo.textContent = 'Memeriksa audio VO...';
+    }
+
+    BM.getPayload('vo_audio').then(payload => {
+      if (disposed) return;
+      const latest = BM.getProjectState();
+      if (latest.audioMode === 'none') return;
+      if (latest.voMeta && Number(latest.voMeta.dur) > 0) {
+        const segCount = Array.isArray(latest.voMeta.seg) ? latest.voMeta.seg.length : 0;
+        const nameTag = payload && payload.fileName ? ` (${payload.fileName})` : '';
+        dashProjVo.textContent = `Aktif (${Number(latest.voMeta.dur).toFixed(2)} dtk · ${segCount} segmen)${nameTag}`;
+      } else if (payload && payload.dataUrl) {
+        dashProjVo.textContent = `Audio tersimpan (${payload.fileName || 'vo-tts.wav'})`;
+      } else {
+        dashProjVo.textContent = 'Belum ada audio VO';
+      }
+    }).catch(() => {
+      if (!disposed && !(cur.voMeta && Number(cur.voMeta.dur) > 0)) {
+        dashProjVo.textContent = 'Belum ada audio VO';
+      }
+    });
+  }
+
+  function renderPresetList() {
+    const presets = BM.getStylePresets();
+    dashPresetList.textContent = '';
+    if (!presets.length) {
+      dashPresetEmpty.hidden = false;
+      dashPresetList.hidden = true;
+      return;
+    }
+    dashPresetEmpty.hidden = true;
+    dashPresetList.hidden = false;
+
+    presets.forEach(preset => {
+      const s = BM.getStarter(preset.starterId);
+      const sd = BM.getStyleDir(preset.styleDir);
+      const sc = BM.getSceneConcept(preset.concept);
+
+      const li = document.createElement('li');
+      li.className = 'preset-item';
+
+      const info = document.createElement('div');
+      info.className = 'preset-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'preset-name';
+      nameEl.textContent = preset.name;
+
+      const metaParts = [`${s.num} ${s.name}`, sd.shortLabel];
+      if (sc.id !== 'auto') metaParts.push(sc.shortLabel);
+      metaParts.push(preset.ratio);
+      if (preset.moodColor) metaParts.push(preset.moodColor);
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'preset-meta';
+      metaEl.textContent = metaParts.join(' · ');
+
+      info.appendChild(nameEl);
+      info.appendChild(metaEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'preset-actions';
+
+      const useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = 'btn btn-primary';
+      useBtn.textContent = 'Pakai Gaya';
+      useBtn.onclick = () => {
+        BM.applyStylePreset(preset.id);
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn';
+      delBtn.textContent = 'Hapus';
+      delBtn.onclick = () => {
+        BM.deleteStylePreset(preset.id);
+        studioDashStatus.hidden = false;
+        BM.setStatus(studioDashStatus, `Preset gaya "${preset.name}" dihapus.`);
+      };
+
+      actions.appendChild(useBtn);
+      actions.appendChild(delBtn);
+      li.appendChild(info);
+      li.appendChild(actions);
+      dashPresetList.appendChild(li);
+    });
+  }
+
+  function renderCloudCard() {
+    const gh = BM.getGithubConfig();
+    const repo = gh.repo || 'bmtbimfain-tech/bang-motion';
+    dashGhActionsBtn.href = `https://github.com/${repo}/actions`;
+    if (!gh.hasToken || !gh.repo) {
+      dashGhInfoBox.dataset.warn = '1';
+      dashGhInfoBox.textContent = `Peringatan: Token GitHub atau repositori belum diisi lengkap (target saat ini: ${repo}). Atur di Pengaturan Studio agar Cloud Render dan unduh MP4 dapat dipakai.`;
+    } else {
+      dashGhInfoBox.removeAttribute('data-warn');
+      dashGhInfoBox.textContent = `Repositori target: ${repo} (${gh.fps} FPS · Token ${BM.maskApiKey(gh.token)}). Buka GitHub Actions untuk mengunduh hasil render MP4.`;
+    }
   }
 
   function renderStarterList() {
@@ -144,7 +430,8 @@ BM.registerPage('studio', function () {
       b.onclick = () => {
         state.starterId = s.id;
         if (s.id === 'canvas' && state.ratio !== '9:16') state.ratio = '9:16';
-        syncStudio(true);
+        syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open));
+        renderActiveProjectCard();
       };
       li.appendChild(b);
       starterListEl.appendChild(li);
@@ -160,14 +447,16 @@ BM.registerPage('studio', function () {
     });
   }
 
-  function syncStudio(reloadFrame) {
+  function syncStudio(reloadFrame, skipPersist = false) {
     const s = BM.getStarter(state.starterId);
     const isPortrait = state.ratio === '9:16';
     const dimW = isPortrait ? 1080 : 1920;
     const dimH = isPortrait ? 1920 : 1080;
+    const url = buildStarterUrl(s);
+    const previewOpen = Boolean(studioPreviewDetails && studioPreviewDetails.open);
 
     studioTitle.innerHTML = `<strong>${s.num} ${s.name}</strong> · ${s.file}`;
-    studioRes.textContent = reloadFrame ? 'Memuat...' : `${dimW}x${dimH} (${state.ratio})`;
+    studioRes.textContent = (reloadFrame && previewOpen) ? 'Memuat...' : `${dimW}x${dimH} (${state.ratio})`;
     studioFrameBox.dataset.ratio = state.ratio;
     studioFrame.width = dimW;
     studioFrame.height = dimH;
@@ -180,19 +469,35 @@ BM.registerPage('studio', function () {
     toggleDemoBtn.setAttribute('aria-pressed', String(state.demo && s.supportsDemo));
     toggleDemoBtn.title = s.supportsDemo ? 'Tampilkan katalog 8 pintu teks' : 'Khusus 01 Opener 3D';
 
-    const url = buildStarterUrl(s);
     studioFullBtn.href = url;
     renderStarterList();
-    persist();
+    if (!skipPersist) persist();
 
-    if (reloadFrame) {
+    if (reloadFrame && previewOpen) {
       state.paused = false;
       delete studioFrame.dataset.autoPaused;
       studioPlayBtn.textContent = 'Jeda Panggung';
       studioNotice.hidden = true;
+      loadedUrl = url;
       studioFrame.src = url;
+    } else if (!previewOpen) {
+      loadedUrl = '';
     }
   }
+
+  studioPreviewDetails.addEventListener('toggle', () => {
+    if (studioPreviewDetails.open) {
+      const s = BM.getStarter(state.starterId);
+      const url = buildStarterUrl(s);
+      if (loadedUrl !== url) {
+        syncStudio(true);
+      } else {
+        gate.updateGate();
+      }
+    } else {
+      BM.setFrameActive(studioFrame, false, false);
+    }
+  });
 
   studioFrame.addEventListener('load', () => {
     const isPortrait = state.ratio === '9:16';
@@ -204,10 +509,22 @@ BM.registerPage('studio', function () {
     } catch (_) {}
   });
 
-  ratio169Btn.onclick = () => { if (state.ratio !== '16:9') { state.ratio = '16:9'; syncStudio(true); } };
-  ratio916Btn.onclick = () => { if (state.ratio !== '9:16') { state.ratio = '9:16'; syncStudio(true); } };
-  toggleDebugBtn.onclick = () => { state.debug = !state.debug; syncStudio(true); };
-  toggleDemoBtn.onclick = () => { if (!toggleDemoBtn.disabled) { state.demo = !state.demo; syncStudio(true); } };
+  ratio169Btn.onclick = () => {
+    if (state.ratio !== '16:9') {
+      state.ratio = '16:9';
+      syncStudio(Boolean(studioPreviewDetails.open));
+      renderActiveProjectCard();
+    }
+  };
+  ratio916Btn.onclick = () => {
+    if (state.ratio !== '9:16') {
+      state.ratio = '9:16';
+      syncStudio(Boolean(studioPreviewDetails.open));
+      renderActiveProjectCard();
+    }
+  };
+  toggleDebugBtn.onclick = () => { state.debug = !state.debug; syncStudio(Boolean(studioPreviewDetails.open)); };
+  toggleDemoBtn.onclick = () => { if (!toggleDemoBtn.disabled) { state.demo = !state.demo; syncStudio(Boolean(studioPreviewDetails.open)); } };
   $('#studioReload').onclick = () => syncStudio(true);
 
   studioPlayBtn.onclick = () => {
@@ -244,8 +561,68 @@ BM.registerPage('studio', function () {
     BM.navigate('brief.html');
   };
 
-  syncStudio(true);
+  dashGhSettingsBtn.onclick = () => BM.openSettingsModal(dashGhSettingsBtn, 'github');
+
+  dashResetProjBtn.onclick = async () => {
+    const ok = window.confirm(
+      'Mulai proyek baru dan bersihkan topik, naskah VO, hasil deteksi jeda, audio VO aktif, serta kode Sandbox? API Key, token GitHub, pilihan model, tema, dan Preset Gaya tetap tersimpan.'
+    );
+    if (!ok) return;
+    dashResetProjBtn.disabled = true;
+    try {
+      await BM.resetActiveWorkspace();
+      const fresh = BM.getProjectState();
+      state.starterId = fresh.starterId || 'kartun';
+      state.ratio = fresh.ratio === '9:16' ? '9:16' : '16:9';
+      state.debug = Boolean(fresh.debug);
+      state.demo = Boolean(fresh.demo);
+      state.paused = false;
+      loadedUrl = '';
+      BM.destroyStageFrame(studioFrame);
+      syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open), true);
+      renderActiveProjectCard();
+      studioDashStatus.hidden = false;
+      BM.setStatus(studioDashStatus, 'Proyek aktif direset bersih. Pengaturan API, GitHub, tema, dan Preset Gaya tetap terjaga.', 'ok');
+    } finally {
+      dashResetProjBtn.disabled = false;
+    }
+  };
+
+  function onPresetApplied(ev) {
+    const p = ev && ev.detail && ev.detail.preset;
+    if (!p) return;
+    state.starterId = p.starterId || 'kartun';
+    state.ratio = p.ratio === '9:16' ? '9:16' : '16:9';
+    syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open), true);
+    renderActiveProjectCard();
+  }
+
+  function onWorkspaceReset() {
+    const fresh = BM.getProjectState();
+    state.starterId = fresh.starterId || 'kartun';
+    state.ratio = fresh.ratio === '9:16' ? '9:16' : '16:9';
+    state.debug = Boolean(fresh.debug);
+    state.demo = Boolean(fresh.demo);
+    syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open), true);
+    renderActiveProjectCard();
+  }
+
+  document.addEventListener('bm:settings-changed', renderCloudCard);
+  document.addEventListener('bm:presets-changed', renderPresetList);
+  document.addEventListener('bm:preset-applied', onPresetApplied);
+  document.addEventListener('bm:workspace-reset', onWorkspaceReset);
+
+  syncStudio(false, true);
+  renderActiveProjectCard();
+  renderPresetList();
+  renderCloudCard();
+
   return () => {
+    disposed = true;
+    document.removeEventListener('bm:settings-changed', renderCloudCard);
+    document.removeEventListener('bm:presets-changed', renderPresetList);
+    document.removeEventListener('bm:preset-applied', onPresetApplied);
+    document.removeEventListener('bm:workspace-reset', onWorkspaceReset);
     gate.destroy();
   };
 });

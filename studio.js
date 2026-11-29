@@ -96,6 +96,181 @@
     { id: 'Fenrir', label: 'Fenrir (Dalam & Enerjik)' }
   ];
 
+  const STYLE_DIRECTIONS = [
+    {
+      id: 'auto',
+      label: 'Otomatis (Turunkan dari Topik/Brand)',
+      shortLabel: 'Otomatis',
+      hint: 'Arah visual diturunkan langsung dari karakter topik dan palet brand agar tidak mengulang kulit proyek sebelumnya.',
+      recipe: 'Turunkan arah gaya visual langsung dari karakter topik/produk dan palet brand pada Style Brief (pilih satu arah dari tabel Arah Gaya di SKILL.md yang paling relevan, minimal 2 lapis permukaan latar, bukan abu-abu atau nebula default starter).'
+    },
+    {
+      id: 'grainy-gradient',
+      label: 'Grainy Gradient (Gradien Bercahaya + Butiran)',
+      shortLabel: 'Grainy Gradient',
+      hint: 'Dasar gelap atau warna dalam dengan bentuk gradien 2-3 warna bercahaya dari dalam serta butiran halus di seluruh frame.',
+      recipe: 'Grainy Gradient: dasar gelap atau warna dalam, bentuk bergradien jenuh 2-3 warna yang bercahaya dari dalam, butiran halus merata di seluruh frame (bebas banding saat encode MP4), tipografi grotesk bersih atau display tebal minimal, gerak lapisan bentuk membuka/berputar pelan, kamera menembus lubang bentuk, dan bola cahaya pemandu.'
+    },
+    {
+      id: 'poster-color-block',
+      label: 'Poster Color-Block (Blok Warna Solid + Teks Raksasa)',
+      shortLabel: 'Poster Color-Block',
+      hint: 'Bidang warna solid berani berganti tiap adegan lewat wipe blok, dipadu huruf display ekstra tebal yang menabrak tepi frame.',
+      recipe: 'Poster Color-Block: bidang warna solid besar berganti tiap adegan lewat pemicu wipe blok dengan lapis aksen geometris (tanpa gradasi kabur), tipografi display sangat tebal dengan huruf raksasa terpotong tepi frame, gerak khas wipe blok tajam dan teks menabrak tepi.'
+    },
+    {
+      id: 'flat-pop-photo',
+      label: 'Flat Pop Berfoto (Potongan Foto + Stiker Brand)',
+      shortLabel: 'Flat Pop Berfoto',
+      hint: 'Latar netral terang bergantian dengan medan warna solid brand, potongan foto subjek pop dari bawah, dan stiker geometri brand meletup elastis.',
+      recipe: 'Flat Pop Berfoto: latar netral terang bergantian dengan medan warna solid brand, tipografi sans geometris membulat tebal dan kata raksasa terpotong tepi, gerak khas potongan foto subjek pop dari bawah, stiker bentuk turunan geometri brand meletup elastis, dan medan warna snap di ketukan.'
+    },
+    {
+      id: 'cinematic-dark',
+      label: 'Sinematik Gelap (Gradasi Gelap + Cahaya Lensa)',
+      shortLabel: 'Sinematik Gelap',
+      hint: 'Gradasi nyaris hitam berlapis kedalaman partikel dan cahaya di depan lensa, bloom terbatas pada objek utama sementara judul tetap tajam.',
+      recipe: 'Sinematik Gelap: latar gradasi nyaris hitam berlapis partikel atau kedalaman dengan bloom terbatas pada objek (judul teks tetap putih tajam tanpa glow kabur), tipografi grotesk tebal bersih, gerak khas push-through kamera dan sapuan cahaya di depan lensa.'
+    },
+    {
+      id: 'editorial-light',
+      label: 'Editorial Terang (Krem/Putih Bersih + Garis Tipis)',
+      shortLabel: 'Editorial Terang',
+      hint: 'Ruang terang krem atau putih hangat yang lapang dengan garis pembagi tipis, serif display berkarakter, dan gerak kamera tenang.',
+      recipe: 'Editorial Terang: latar krem atau putih hangat berlapis bayangan lembut dan ruang kosong terstruktur dengan garis tipis, tipografi serif display berkarakter dipadu grotesk kecil, gerak khas geser halus presisi, garis menggambar diri, dan kamera tenang.'
+    },
+    {
+      id: 'paper-print',
+      label: 'Kertas & Cetak (Tekstur Kertas + Kolase Stempel)',
+      shortLabel: 'Kertas & Cetak',
+      hint: 'Permukaan kertas berserat hangat dengan potongan kolase, selotip, dan cap stempel yang mendarat dengan sudut miring.',
+      recipe: 'Kertas & Cetak: latar tekstur kertas berlapis potongan kolase, stempel, dan selotip, tipografi kombinasi serif cetak dan aksen tulisan tangan, gerak khas benda kertas terbang lalu mendarat miring secara taktil.'
+    },
+    {
+      id: 'retro-analog',
+      label: 'Retro / Analog (Warna Pudar + Grain VHS 70-90an)',
+      shortLabel: 'Retro / Analog',
+      hint: 'Palet hangat pudar era 70-90an dengan grain hidup, garis scan tipis, zoom bertingkat kasar, dan freeze sesaat di ketukan.',
+      recipe: 'Retro / Analog: warna pudar hangat dengan grain hidup, garis scan halus, dan bingkai optik 70-90an, tipografi geometris era analog, gerak khas glitch terkendali di batas transisi, zoom kasar terukur, dan freeze singkat.'
+    },
+    {
+      id: 'brutalist-mono',
+      label: 'Brutalis Mono (Hitam-Putih + Grid Keras)',
+      shortLabel: 'Brutalis Mono',
+      hint: 'Kontras hitam-putih tegas dengan kotak bergaris keras, kombinasi kondensasi dan monospace teknis, serta cut mekanis.',
+      recipe: 'Brutalis Mono: hitam-putih kontras tinggi (maksimal 1 warna aksen tajam) dengan grid keras dan kotak bergaris tegas, tipografi monospace teknis dipadu kondensasi, gerak khas cut keras, blok bergeser presisi, dan penanda kursor berkedip.'
+    },
+    {
+      id: 'pastel-playful',
+      label: 'Pastel Ceria (Bentuk Bulat + Gerak Elastis)',
+      shortLabel: 'Pastel Ceria',
+      hint: 'Tumpukan bidang pastel dengan kantong teks berkontras aman, bentuk bulat besar, dan gerak pantul elastis yang mekar.',
+      recipe: 'Pastel Ceria: pastel berlapis dengan kontras kantong teks >= 4.5:1 dan bentuk bulat besar, tipografi rounded sans tebal, gerak khas pantul elastis terukur dan bentuk mekar mengikuti irama.'
+    },
+    {
+      id: 'luxury-dark',
+      label: 'Mewah Gelap (Hitam Emas + Kilau Lambat)',
+      shortLabel: 'Mewah Gelap',
+      hint: 'Hitam pekat berbayangan lembut dengan aksen emas atau perunggu, serif tinggi berspasi lebar, dan sapuan sinar lambat.',
+      recipe: 'Mewah Gelap: latar hitam pekat berlapis bayangan lembut dengan aksen emas atau perunggu, tipografi serif tinggi berspasi lebar, gerak khas kamera lambat berwibawa, sinar menyapu tepi objek, dan kedalaman ruang.'
+    }
+  ];
+
+  const SCENE_CONCEPTS = [
+    {
+      id: 'auto',
+      label: 'Otomatis (Pilih Kerangka Terbaik)',
+      shortLabel: 'Otomatis',
+      prefersOpener: false,
+      hint: 'Kerangka adegan dipilih otomatis menyesuaikan topik, durasi, dan mesin starter.',
+      recipe: 'Pilih kerangka adegan non-template yang lahir dari karakter topik/produk (hindari pola klise hook -> 3 kartu fitur -> logo -> CTA; pastikan setiap adegan membawa aksi visual nyata).'
+    },
+    {
+      id: 'saas-product-tour',
+      label: 'Tur Produk & Klaim (SaaS / Demo UI Hidup)',
+      shortLabel: 'Tur Produk & Klaim',
+      prefersOpener: true,
+      hint: 'Selang-seling klaim tajam satu kalimat dengan babak komponen UI produk yang hidup dan dioperasikan langsung.',
+      recipe: 'Tur Produk & Klaim (SaaS / Demo UI Hidup): selang-seling klaim singkat berketukan tegas dengan panggung UI produk hidup yang dirakit dan diklik diikuti kamera (dekat -> klik/aksi -> mundur melihat hasil), bukan tangkapan layar diam yang di-zoom.'
+    },
+    {
+      id: 'claim-how-result',
+      label: 'Klaim -> Cara -> Hasil (UI Dirakit & Dipakai)',
+      shortLabel: 'Klaim -> Cara -> Hasil',
+      prefersOpener: true,
+      hint: 'Tiga babak fokus: buka dengan klaim konkret, rakit dan jalankan UI produk di layar, lalu tutup dengan bukti hasil.',
+      recipe: 'Klaim -> Cara -> Hasil (UI Dirakit & Dipakai): buka langsung dengan klaim konkret, masuk ke babak komponen UI produk dirakit lalu dioperasikan memakai font UI produk asli, dan tutup pada hasil nyata beserta penutup brand.'
+    },
+    {
+      id: 'flat-vector-promo',
+      label: 'Ilustrasi Vektor Flat (Fintech / App Konsumen)',
+      shortLabel: 'Ilustrasi Vektor Flat',
+      prefersOpener: true,
+      hint: 'Objek vektor flat bergeometri bersih khas aplikasi konsumen atau fintech yang dirakit dan berubah wujud mulus antar adegan.',
+      recipe: 'Ilustrasi Vektor Flat (Fintech / App Konsumen): gunakan objek vektor flat bergeometri tegas turunan brand (kartu, grafik hidup, koin, lencana aksi) yang dirakit bertahap dan bertransformasi antar babak lewat sapuan bidang warna.'
+    },
+    {
+      id: 'portal-push-through',
+      label: 'Menembus Bentuk Bergradien (Push-Through)',
+      shortLabel: 'Menembus Bentuk Bergradien',
+      prefersOpener: true,
+      hint: 'Kamera bergerak maju menembus cincin, portal bentuk, atau bidang bergradien untuk membuka ruang adegan berikutnya.',
+      recipe: 'Menembus Bentuk Bergradien (Push-Through): rangkai transisi utama dengan gerak kamera maju (sumbu Z/scale) menembus lubang bentuk, cincin, atau portal bergradien bercahaya sehingga adegan berikutnya terbuka dari dalam objek.'
+    },
+    {
+      id: 'object-relay',
+      label: 'Estafet Benda & Transformasi Objek',
+      shortLabel: 'Estafet Benda',
+      prefersOpener: true,
+      hint: 'Satu benda utama menyerahkan momentum gerak atau bermetamorfosis langsung menjadi objek inti di adegan selanjutnya.',
+      recipe: 'Estafet Benda & Transformasi Objek: jaga kesinambungan gerak dengan satu objek utama yang bertransformasi bentuk atau mengoper momentum arah gerak (match-cut) ke objek adegan berikutnya tanpa jeda fade kosong.'
+    },
+    {
+      id: 'brand-system',
+      label: 'Pamer Sistem Brand (Grid & Gerak Tanda Tangan)',
+      shortLabel: 'Pamer Sistem Brand',
+      prefersOpener: true,
+      hint: 'Memamerkan anatomi sistem identitas visual: konstruksi logo, palet warna, spesimen tipografi, dan grid hidup.',
+      recipe: 'Pamer Sistem Brand (Grid & Gerak Tanda Tangan): tampilkan sistem identitas brand secara hidup mulai dari garis konstruksi geometri logo, ritme palet warna, tipografi karakter, hingga penerapan komponen dengan satu gerak tanda tangan konsisten.'
+    },
+    {
+      id: 'continuous-action',
+      label: 'Aksi Kontinu (Satu Subjek Melaju Lintas Dunia)',
+      shortLabel: 'Aksi Kontinu',
+      prefersOpener: false,
+      recommendedStarter: '02 Explainer Kontinu (assets/starter-explainer.html)',
+      hint: 'Satu subjek hadir terus melaju melintasi latar mengalir, instrumen data, dan peta rute dari awal sampai akhir.',
+      recipe: 'Aksi Kontinu (Satu Subjek Melaju Lintas Dunia): pertahankan satu subjek utama melaju kontinu dari awal sampai akhir di atas dunia parallax yang mengalir, diselingi pergantian sudut pandang ke instrumen ukur/peta dan angka data di dalam ruang dunia.'
+    },
+    {
+      id: 'visual-journalism',
+      label: 'Jurnalisme Visual (Foto Dokumenter + Highlighter)',
+      shortLabel: 'Jurnalisme Visual',
+      prefersOpener: false,
+      recommendedStarter: '04 Kolase Jurnalisme (assets/starter-explainer-jurnalisme.html)',
+      hint: 'Kolase investigasi dokumenter dengan bukti visual, tag sumber, anotasi garis putus, dan sorotan stabilo.',
+      recipe: 'Jurnalisme Visual (Foto Dokumenter + Highlighter): kamera menyusuri dunia kolase bukti visual, potongan dokumen, kredit sumber, garis penghubung putus-putus, dan sorotan highlighter kontras tinggi pada fakta kunci (3-5 elemen bertahap per adegan).'
+    },
+    {
+      id: 'white-catalog',
+      label: 'Katalog Putih (Bedah Objek + Cap Bukti)',
+      shortLabel: 'Katalog Putih',
+      prefersOpener: false,
+      recommendedStarter: '05 Kolase Katalog (assets/starter-explainer-katalog.html)',
+      hint: 'Meja bedah katalog putih bersih bergrid samar dengan potongan objek, dokumen spesifikasi, dan cap bukti.',
+      recipe: 'Katalog Putih (Bedah Objek + Cap Bukti): kamera menyusuri meja katalog putih bergrid tipis untuk membedah cutout objek, kartu spesifikasi, panah anotasi ukuran, dan cap bukti yang mendarat tegas.'
+    },
+    {
+      id: 'cartoon-stage',
+      label: 'Kartun Panggung (Karakter Bersendi Tanpa Caption)',
+      shortLabel: 'Kartun Panggung',
+      prefersOpener: false,
+      recommendedStarter: '07 Kartun Panggung (assets/starter-explainer-panggung.html)',
+      hint: 'Satu panggung penuh per adegan dengan karakter vektor bersendi, kamera zoom >= 1.08, dan nol teks caption.',
+      recipe: 'Kartun Panggung (Karakter Bersendi Tanpa Caption): satu panggung utuh seukuran frame per adegan (zoom kamera 1.08-1.95 hanya di dalam panggung, antar panggung cut atau geser 96px), karakter bersendi dengan transform manual dan minimal 10 benda hidup beraksi tanpa caption.'
+    }
+  ];
+
   const DEFAULT_MODELS = {
     script: 'gemini-2.5-flash',
     tts: 'gemini-2.5-flash-preview-tts',
@@ -129,7 +304,8 @@
     githubToken: 'bm_github_token',
     githubRepo: 'bm_github_repo',
     githubFps: 'bm_github_fps',
-    cloudTracker: 'bm_cloud_render_session'
+    cloudTracker: 'bm_cloud_render_session',
+    stylePresets: 'bm_style_presets_v1'
   };
 
   const DEFAULT_GITHUB_REPO = 'bmtbimfain-tech/bang-motion';
@@ -167,6 +343,8 @@
     topic: '',
     dur: 30,
     mood: '',
+    styleDir: 'auto',
+    concept: 'auto',
     points: '',
     audioMode: 'use-vo',
     execMode: 'build-now',
@@ -176,7 +354,7 @@
     voMin: 0.45,
     voPar: 0.80,
     voMeta: null,
-    sandboxName: 'motion-baru.html'
+    sandboxName: ''
   };
 
   const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -224,6 +402,14 @@
   function getStarter(idOrIdx) {
     if (typeof idOrIdx === 'number') return STARTERS[idOrIdx] || STARTERS[2];
     return STARTERS.find(s => s.id === idOrIdx) || STARTERS[2];
+  }
+
+  function getStyleDir(id) {
+    return STYLE_DIRECTIONS.find(item => item.id === id) || STYLE_DIRECTIONS[0];
+  }
+
+  function getSceneConcept(id) {
+    return SCENE_CONCEPTS.find(item => item.id === id) || SCENE_CONCEPTS[0];
   }
 
   function setStatus(el, msg, kind = '') {
@@ -706,6 +892,172 @@
       });
       db.close();
     } catch (_) {}
+  }
+
+  function emitStudioEvent(name, detail = {}) {
+    try {
+      if (typeof CustomEvent === 'function' && document && document.dispatchEvent) {
+        document.dispatchEvent(new CustomEvent(name, { detail }));
+      }
+    } catch (_) {}
+  }
+
+  function clearStorageByPrefix(storeName, prefix) {
+    try {
+      const store = storeName === 'local' ? global.localStorage : global.sessionStorage;
+      if (!store || typeof store.length !== 'number') return;
+      const toRemove = [];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (key && key.startsWith(prefix)) toRemove.push(key);
+      }
+      toRemove.forEach(key => store.removeItem(key));
+    } catch (_) {}
+  }
+
+  async function clearIndexedDbPayloads() {
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('payloads', 'readwrite');
+        tx.objectStore('payloads').clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB clear error'));
+      });
+      db.close();
+      return true;
+    } catch (_) {
+      await Promise.all([
+        deletePayload('vo_audio'),
+        deletePayload('vo_wav'),
+        deletePayload('sandbox_html')
+      ]);
+      return false;
+    }
+  }
+
+  // Clear active project state while preserving API keys, GitHub credentials, model prefs, theme, and style presets.
+  async function resetActiveWorkspace() {
+    memoryFallback.clear();
+    safeStorageRemove('session', KEYS.projectState);
+    safeStorageRemove('local', KEYS.projectState);
+    clearCloudRenderSession();
+    ['vo_audio', 'vo_wav', 'sandbox_html'].forEach(id => {
+      safeStorageRemove('session', KEYS.payloadPrefix + id);
+      safeStorageRemove('local', KEYS.payloadPrefix + id);
+    });
+    clearStorageByPrefix('session', KEYS.payloadPrefix);
+    clearStorageByPrefix('local', KEYS.payloadPrefix);
+    await clearIndexedDbPayloads();
+    const freshState = getProjectState();
+    emitStudioEvent('bm:workspace-reset', { state: freshState });
+    return freshState;
+  }
+
+  function normalizeStylePreset(raw, idx = 0) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const starter = getStarter(src.starterId);
+    const ratio = src.ratio === '9:16'
+      ? '9:16'
+      : (src.ratio === '16:9' ? '16:9' : (starter.id === 'canvas' ? '9:16' : '16:9'));
+    const moodRaw = src.moodColor !== undefined ? src.moodColor : (src.mood || '');
+    return {
+      id: String(src.id || `sp_${idx + 1}`),
+      name: String(src.name || '').trim().replace(/\u2014/g, '-'),
+      starterId: starter.id,
+      ratio,
+      moodColor: String(moodRaw || '').trim().replace(/\u2014/g, '-'),
+      styleDir: getStyleDir(src.styleDir).id,
+      concept: getSceneConcept(src.concept).id
+    };
+  }
+
+  function getStylePresets() {
+    const raw = safeStorageGet('local', KEYS.stylePresets);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .map((item, idx) => normalizeStylePreset(item, idx))
+        .filter(item => Boolean(item.name));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveStylePresetsList(list) {
+    safeStorageSet('local', KEYS.stylePresets, JSON.stringify(list));
+  }
+
+  function saveStylePreset(name, config = {}) {
+    const cleanName = String(name || '').trim().replace(/\u2014/g, '-');
+    if (!cleanName) {
+      throw new Error('Masukkan nama preset terlebih dahulu, mis. Edukasi Pagi.');
+    }
+    const curState = getProjectState();
+    const list = getStylePresets();
+    const mergedCfg = {
+      starterId: config.starterId || curState.starterId,
+      ratio: config.ratio || curState.ratio,
+      moodColor: config.moodColor !== undefined ? config.moodColor : (config.mood !== undefined ? config.mood : curState.mood),
+      styleDir: config.styleDir || curState.styleDir,
+      concept: config.concept || curState.concept
+    };
+    const existingIdx = list.findIndex(item => item.name.toLowerCase() === cleanName.toLowerCase());
+    const id = existingIdx !== -1
+      ? list[existingIdx].id
+      : `sp_${Date.now().toString(36)}_${list.length + 1}`;
+    const saved = normalizeStylePreset({ id, name: cleanName, ...mergedCfg }, list.length);
+    if (existingIdx !== -1) list.splice(existingIdx, 1);
+    list.unshift(saved);
+    saveStylePresetsList(list);
+    emitStudioEvent('bm:presets-changed', { presets: list, saved });
+    return saved;
+  }
+
+  function applyStylePreset(id) {
+    const preset = getStylePresets().find(item => item.id === id) || null;
+    if (!preset) return null;
+    saveProjectState({
+      starterId: preset.starterId,
+      ratio: preset.ratio,
+      mood: preset.moodColor,
+      styleDir: preset.styleDir,
+      concept: preset.concept
+    });
+
+    const bfStyle = $('#bfStyle');
+    const bfRatio = $('#bfRatio');
+    const bfMood = $('#bfMood');
+    const bfStyleDir = $('#bfStyleDir');
+    const bfConcept = $('#bfConcept');
+    if (bfStyle) bfStyle.value = preset.starterId;
+    if (bfRatio) bfRatio.value = preset.ratio;
+    if (bfMood) bfMood.value = preset.moodColor;
+    if (bfStyleDir) bfStyleDir.value = preset.styleDir;
+    if (bfConcept) bfConcept.value = preset.concept;
+
+    const starter = getStarter(preset.starterId);
+    const styleDir = getStyleDir(preset.styleDir);
+    const statusTarget = $('#studioDashStatus') || $('#bfPresetStatus') || $('#pipelineStatus') || $('#studioNotice');
+    if (statusTarget) {
+      statusTarget.hidden = false;
+      setStatus(
+        statusTarget,
+        `Preset gaya "${preset.name}" berhasil diterapkan (${starter.num} ${starter.name}, ${styleDir.shortLabel}, ${preset.ratio}).`,
+        'ok'
+      );
+    }
+    emitStudioEvent('bm:preset-applied', { preset });
+    return preset;
+  }
+
+  function deleteStylePreset(id) {
+    const next = getStylePresets().filter(item => item.id !== id);
+    saveStylePresetsList(next);
+    emitStudioEvent('bm:presets-changed', { presets: next, deletedId: id });
+    return next;
   }
 
   /* 44-byte RIFF/WAVE PCM-16 converter + pure DataView decoder fallback */
@@ -1210,12 +1562,16 @@
     const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
     const targetWords = Math.max(12, Math.round(dur * 2.1));
     const sceneCount = Math.max(3, Math.min(6, Math.round(dur / 7)));
+    const styleDir = getStyleDir(spec.styleDir);
+    const concept = getSceneConcept(spec.concept);
     const prompt = [
       `Tulis naskah Voice Over (VO) berbahasa Indonesia yang alami, padat, dan siap dibacakan oleh sistem Text-to-Speech.`,
       ``,
       `Detail proyek:`,
       `- Topik / Produk: ${spec.topic}`,
       `- Gaya Visual: ${starter.name} (${starter.desc})`,
+      `- Arah Gaya Visual: ${styleDir.label}`,
+      `- Konsep & Kerangka Adegan: ${concept.label}`,
       `- Target Durasi: ${dur} detik (sekitar ${targetWords} kata, dibagi ${sceneCount} paragraf singkat)`,
       `- Mood / Nada: ${spec.mood || 'Tegas, jelas, dan komunikatif'}`,
       `- Poin Utama: ${spec.points || 'Kenalkan inti topik, buktikan cara kerjanya dengan detail konkret, lalu tutup dengan ajakan atau simpulan kuat.'}`,
@@ -1290,6 +1646,8 @@
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
     const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
+    const styleDir = getStyleDir(spec.styleDir);
+    const concept = getSceneConcept(spec.concept);
     const hasScript = String(scriptText || '').trim();
 
     let audioInstr = 'Tanpa suara/VO (visual murni).';
@@ -1327,6 +1685,10 @@
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi: ${dur} detik`,
       `- Mood / Warna Brand: ${mood}`,
+      `- Arah Gaya Visual: ${styleDir.label}`,
+      `  Resep Arah Gaya: ${styleDir.recipe}`,
+      `- Konsep & Kerangka Adegan: ${concept.label}`,
+      `  Resep Kerangka Adegan: ${concept.recipe}`,
       `- Suara / VO: ${audioInstr}`,
       ``,
       `Poin Utama / Alur Cerita:`,
@@ -1428,6 +1790,8 @@
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920' : '1920x1080';
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(5, Math.min(180, Number(spec.dur) || 30));
+    const styleDir = getStyleDir(spec.styleDir);
+    const concept = getSceneConcept(spec.concept);
     const templateCode = await loadStarterTemplate(starter);
 
     const canvasRules = starter.id === 'canvas'
@@ -1449,6 +1813,10 @@
       `- Rasio & Resolusi Wajib: const ASPECT = '${ratio}'; (${dim} px, dukung juga ?ratio=16:9 dan ?ratio=9:16)`,
       `- Total Durasi (DUR): ${dur} detik`,
       `- Mood & Warna: ${spec.mood || 'Harmonis sesuai topik, kontras tinggi WCAG AA'}`,
+      `- Arah Gaya Visual Wajib: ${styleDir.label}`,
+      `  Resep Arah Gaya: ${styleDir.recipe}`,
+      `- Konsep & Kerangka Adegan Wajib: ${concept.label}`,
+      `  Resep Kerangka Adegan: ${concept.recipe}`,
       `- Poin Utama / Cerita: ${spec.points || 'Susun adegan yang hidup, beralur logis, dan tidak berbentuk slide statis.'}`,
       scriptText ? `- Naskah VO:\n${scriptText}` : '- Mode tanpa narasi teks VO.',
       voMeta && voMeta.snippet ? `- Konstanta Timing Audio VO (WAJIB dipakai agar visual mengikuti jeda napas):\n${voMeta.snippet}` : '',
@@ -2788,8 +3156,12 @@
     $$,
     STARTERS,
     VOICES,
+    STYLE_DIRECTIONS,
+    SCENE_CONCEPTS,
     DEFAULT_MODELS,
     getStarter,
+    getStyleDir,
+    getSceneConcept,
     setStatus,
     copyText,
     initShell,
@@ -2820,6 +3192,11 @@
     resetTokenLedger,
     getProjectState,
     saveProjectState,
+    resetActiveWorkspace,
+    getStylePresets,
+    saveStylePreset,
+    applyStylePreset,
+    deleteStylePreset,
     putPayload,
     getPayload,
     deletePayload,
@@ -2852,4 +3229,10 @@
     uploadCloudRender,
     fetchLatestWorkflowRun
   };
+
+  global.resetActiveWorkspace = resetActiveWorkspace;
+  global.getStylePresets = getStylePresets;
+  global.saveStylePreset = saveStylePreset;
+  global.applyStylePreset = applyStylePreset;
+  global.deleteStylePreset = deleteStylePreset;
 })(window);

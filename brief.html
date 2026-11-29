@@ -15,6 +15,12 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="studio.css">
 <style id="bmBriefPromptStyle">
+.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
+.key-actions .btn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn{min-height:48px}
+.style-hint-box{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:12.5px;color:var(--ink);line-height:1.5}
+.style-hint-box[data-opener-warn="1"]{border-color:var(--accent)}
+.preset-save-box{padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
 .prompt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}
 .prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}
@@ -77,6 +83,51 @@
                 <option value="9:16">9:16 Portrait Shorts/Reels/TikTok (1080x1920)</option>
               </select>
             </div>
+          </div>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="bfStyleDir">Arah Gaya Visual</label>
+              <select id="bfStyleDir">
+                <option value="auto">Otomatis (Turunkan dari Topik/Brand)</option>
+                <option value="grainy-gradient">Grainy Gradient (Gradien Bercahaya + Butiran)</option>
+                <option value="poster-color-block">Poster Color-Block (Blok Warna Solid + Teks Raksasa)</option>
+                <option value="flat-pop-photo">Flat Pop Berfoto (Potongan Foto + Stiker Brand)</option>
+                <option value="cinematic-dark">Sinematik Gelap (Gradasi Gelap + Cahaya Lensa)</option>
+                <option value="editorial-light">Editorial Terang (Krem/Putih Bersih + Garis Tipis)</option>
+                <option value="paper-print">Kertas &amp; Cetak (Tekstur Kertas + Kolase Stempel)</option>
+                <option value="retro-analog">Retro / Analog (Warna Pudar + Grain VHS 70-90an)</option>
+                <option value="brutalist-mono">Brutalis Mono (Hitam-Putih + Grid Keras)</option>
+                <option value="pastel-playful">Pastel Ceria (Bentuk Bulat + Gerak Elastis)</option>
+                <option value="luxury-dark">Mewah Gelap (Hitam Emas + Kilau Lambat)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bfConcept">Konsep &amp; Kerangka Adegan</label>
+              <select id="bfConcept">
+                <option value="auto">Otomatis (Pilih Kerangka Terbaik)</option>
+                <option value="saas-product-tour">Tur Produk &amp; Klaim (SaaS / Demo UI Hidup)</option>
+                <option value="claim-how-result">Klaim -&gt; Cara -&gt; Hasil (UI Dirakit &amp; Dipakai)</option>
+                <option value="flat-vector-promo">Ilustrasi Vektor Flat (Fintech / App Konsumen)</option>
+                <option value="portal-push-through">Menembus Bentuk Bergradien (Push-Through)</option>
+                <option value="object-relay">Estafet Benda &amp; Transformasi Objek</option>
+                <option value="brand-system">Pamer Sistem Brand (Grid &amp; Gerak Tanda Tangan)</option>
+                <option value="continuous-action">Aksi Kontinu (Satu Subjek Melaju Lintas Dunia)</option>
+                <option value="visual-journalism">Jurnalisme Visual (Foto Dokumenter + Highlighter)</option>
+                <option value="white-catalog">Katalog Putih (Bedah Objek + Cap Bukti)</option>
+                <option value="cartoon-stage">Kartun Panggung (Karakter Bersendi Tanpa Caption)</option>
+              </select>
+            </div>
+          </div>
+          <p id="bfStyleHint" class="helper-note style-hint-box" aria-live="polite"></p>
+          <div class="preset-save-box">
+            <div class="field">
+              <label for="bfPresetName">Simpan Pengaturan Gaya Ini</label>
+              <div class="input-row">
+                <input id="bfPresetName" type="text" placeholder="Nama preset, mis. Edukasi Pagi">
+                <button id="bfSavePresetBtn" class="btn btn-secondary" type="button">Simpan Gaya</button>
+              </div>
+            </div>
+            <p id="bfPresetStatus" class="status-banner" role="status" aria-live="polite" hidden></p>
           </div>
           <div class="field-grid cols-2">
             <div class="field">
@@ -228,6 +279,12 @@ BM.registerPage('brief', function () {
     const st = document.createElement('style');
     st.id = 'bmBriefPromptStyle';
     st.textContent =
+      '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
+      '.key-actions .btn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn{min-height:48px}' +
+      '.style-hint-box{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:12.5px;color:var(--ink);line-height:1.5}' +
+      '.style-hint-box[data-opener-warn="1"]{border-color:var(--accent)}' +
+      '.preset-save-box{padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
       '.prompt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}' +
       '.prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}' +
       '.prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}' +
@@ -241,6 +298,12 @@ BM.registerPage('brief', function () {
   const bfTopicEl = $('#bfTopic');
   const bfStyleEl = $('#bfStyle');
   const bfRatioEl = $('#bfRatio');
+  const bfStyleDirEl = $('#bfStyleDir');
+  const bfConceptEl = $('#bfConcept');
+  const bfStyleHintEl = $('#bfStyleHint');
+  const bfPresetNameEl = $('#bfPresetName');
+  const bfSavePresetBtn = $('#bfSavePresetBtn');
+  const bfPresetStatusEl = $('#bfPresetStatus');
   const bfDurEl = $('#bfDur');
   const bfMoodEl = $('#bfMood');
   const bfAudioEl = $('#bfAudio');
@@ -309,10 +372,36 @@ BM.registerPage('brief', function () {
       : `Mode API aktif menggunakan ${prefs.code}. Hasil HTML akan otomatis disuntik WAV audio (jika ada) dan dibuka di Sandbox.`;
   }
 
+  function updateStyleHint() {
+    const styleDir = BM.getStyleDir(bfStyleDirEl.value);
+    const concept = BM.getSceneConcept(bfConceptEl.value);
+    const parts = [
+      `Gaya (${styleDir.shortLabel}): ${styleDir.hint}`,
+      `Konsep (${concept.shortLabel}): ${concept.hint}`
+    ];
+    if (concept.prefersOpener) {
+      if (bfStyleEl.value !== 'opener') {
+        bfStyleHintEl.dataset.openerWarn = '1';
+        parts.push('Catatan: Konsep terpilih paling pas memakai 01 Opener 3D (assets/starter-opener.html). Ubah pilihan Gaya & Starter bila ingin hasil paling optimal.');
+      } else {
+        bfStyleHintEl.removeAttribute('data-opener-warn');
+        parts.push('Catatan: Konsep terpilih paling pas memakai 01 Opener 3D (assets/starter-opener.html) yang sudah aktif.');
+      }
+    } else if (concept.recommendedStarter) {
+      bfStyleHintEl.removeAttribute('data-opener-warn');
+      parts.push(`Catatan: Konsep terpilih selaras dengan ${concept.recommendedStarter}.`);
+    } else {
+      bfStyleHintEl.removeAttribute('data-opener-warn');
+    }
+    bfStyleHintEl.textContent = parts.join(' ');
+  }
+
   function readSpecFromForm() {
     return {
       starterId: bfStyleEl.value,
       ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
+      styleDir: bfStyleDirEl.value || 'auto',
+      concept: bfConceptEl.value || 'auto',
       dur: Math.max(3, Math.min(180, Number(bfDurEl.value) || 30)),
       topic: bfTopicEl.value.trim(),
       mood: bfMoodEl.value.trim(),
@@ -387,6 +476,8 @@ BM.registerPage('brief', function () {
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
     const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
+    const styleDir = BM.getStyleDir(spec.styleDir);
+    const concept = BM.getSceneConcept(spec.concept);
     const hasScript = String(scriptText || '').trim();
     const starterRel = String(starter.file || '').replace(/^\.\//, '');
 
@@ -442,6 +533,10 @@ BM.registerPage('brief', function () {
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
       `- Mood & Warna Brand: ${mood}`,
+      `- Arah Gaya Visual: ${styleDir.label}`,
+      `  Resep Arah Gaya: ${styleDir.recipe}`,
+      `- Konsep & Kerangka Adegan: ${concept.label}`,
+      `  Resep Kerangka Adegan: ${concept.recipe}`,
       audioBlock,
       ``,
       `Poin Utama / Alur Cerita:`,
@@ -549,28 +644,52 @@ BM.registerPage('brief', function () {
     return false;
   }
 
-  /* Hydrate saved project state */
-  const initProj = BM.getProjectState();
-  bfStyleEl.value = initProj.starterId || 'kartun';
-  bfRatioEl.value = initProj.ratio === '9:16' ? '9:16' : '16:9';
-  bfDurEl.value = String(initProj.dur || 30);
-  bfTopicEl.value = initProj.topic || '';
-  bfMoodEl.value = initProj.mood || '';
-  bfPointsEl.value = initProj.points || '';
-  bfAudioEl.value = initProj.audioMode || 'use-vo';
-  bfModeEl.value = initProj.execMode || 'build-now';
-  bfScriptEl.value = initProj.scriptText || '';
-  bfVoiceEl.value = initProj.voiceName || 'Kore';
-  updateVoMetricsUI(initProj.voMeta);
+  function hydrateFormFromState(proj) {
+    const p = proj || BM.getProjectState();
+    bfStyleEl.value = p.starterId || 'kartun';
+    bfRatioEl.value = p.ratio === '9:16' ? '9:16' : '16:9';
+    bfStyleDirEl.value = BM.getStyleDir(p.styleDir).id;
+    bfConceptEl.value = BM.getSceneConcept(p.concept).id;
+    bfDurEl.value = String(p.dur || 30);
+    bfTopicEl.value = p.topic || '';
+    bfMoodEl.value = p.mood || '';
+    bfPointsEl.value = p.points || '';
+    bfAudioEl.value = p.audioMode || 'use-vo';
+    bfModeEl.value = p.execMode || 'build-now';
+    bfScriptEl.value = p.scriptText || '';
+    bfVoiceEl.value = p.voiceName || 'Kore';
+    updateVoMetricsUI(p.voMeta);
+    updateStyleHint();
+  }
+
+  hydrateFormFromState(BM.getProjectState());
   refreshConfigSummary();
-  if (initProj.topic) buildAndShowPrompt(false);
+  if (bfTopicEl.value.trim()) buildAndShowPrompt(false);
 
   BM.getPayload('vo_audio').then(payload => {
     if (!disposed && payload && payload.dataUrl) attachAudioPreview(payload);
   });
 
+  function onPresetApplied() {
+    hydrateFormFromState(BM.getProjectState());
+    buildAndShowPrompt(false);
+  }
+
+  function onWorkspaceReset() {
+    hydrateFormFromState(BM.getProjectState());
+    attachAudioPreview(null);
+    bfPresetNameEl.value = '';
+    bfPresetStatusEl.hidden = true;
+    bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
+    bfCopyPromptBtn.disabled = true;
+    bfCopyExternalBtn.disabled = true;
+    BM.setStatus(pipelineStatusEl, 'Proyek aktif direset ke kondisi awal.');
+  }
+
   openSettingsInlineBtn.onclick = () => BM.openSettingsModal(openSettingsInlineBtn);
   document.addEventListener('bm:settings-changed', refreshConfigSummary);
+  document.addEventListener('bm:preset-applied', onPresetApplied);
+  document.addEventListener('bm:workspace-reset', onWorkspaceReset);
 
   function maybeAutoPortrait() {
     const txt = (bfTopicEl.value + ' ' + bfPointsEl.value).toLowerCase();
@@ -588,11 +707,45 @@ BM.registerPage('brief', function () {
       bfRatioEl.value = '9:16';
       BM.setStatus(pipelineStatusEl, 'Starter Canvas Shorts memakai default rasio vertikal 9:16 (1080x1920).', 'ok');
     }
+    updateStyleHint();
     buildAndShowPrompt(false);
+  });
+  [bfStyleDirEl, bfConceptEl].forEach(el => {
+    el.addEventListener('change', () => {
+      updateStyleHint();
+      buildAndShowPrompt(false);
+    });
   });
   [bfRatioEl, bfDurEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
     el.addEventListener('change', () => buildAndShowPrompt(false));
     el.addEventListener('input', () => buildAndShowPrompt(false));
+  });
+
+  function handleSavePreset() {
+    try {
+      const saved = BM.saveStylePreset(bfPresetNameEl.value, {
+        starterId: bfStyleEl.value,
+        ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
+        moodColor: bfMoodEl.value.trim(),
+        styleDir: bfStyleDirEl.value,
+        concept: bfConceptEl.value
+      });
+      bfPresetNameEl.value = '';
+      bfPresetStatusEl.hidden = false;
+      BM.setStatus(bfPresetStatusEl, `Preset gaya "${saved.name}" disimpan dan siap dipakai dari tab Studio.`, 'ok');
+    } catch (err) {
+      bfPresetStatusEl.hidden = false;
+      BM.setStatus(bfPresetStatusEl, err.message, 'err');
+      bfPresetNameEl.focus();
+    }
+  }
+
+  bfSavePresetBtn.onclick = handleSavePreset;
+  bfPresetNameEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSavePreset();
+    }
   });
 
   bfResetBtn.onclick = () => {
@@ -601,13 +754,27 @@ BM.registerPage('brief', function () {
     bfPointsEl.value = '';
     bfDurEl.value = '30';
     bfRatioEl.value = '16:9';
+    bfStyleDirEl.value = 'auto';
+    bfConceptEl.value = 'auto';
+    bfPresetNameEl.value = '';
+    bfPresetStatusEl.hidden = true;
     bfAudioEl.value = 'use-vo';
     bfModeEl.value = 'build-now';
     bfScriptEl.value = '';
     bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
     bfCopyPromptBtn.disabled = true;
     bfCopyExternalBtn.disabled = true;
-    BM.saveProjectState({ topic: '', mood: '', points: '', dur: 30, ratio: '16:9', scriptText: '' });
+    updateStyleHint();
+    BM.saveProjectState({
+      topic: '',
+      mood: '',
+      points: '',
+      dur: 30,
+      ratio: '16:9',
+      styleDir: 'auto',
+      concept: 'auto',
+      scriptText: ''
+    });
     BM.setStatus(pipelineStatusEl, 'Spesifikasi dikembalikan ke awal.');
   };
 
@@ -865,6 +1032,8 @@ BM.registerPage('brief', function () {
   return () => {
     disposed = true;
     document.removeEventListener('bm:settings-changed', refreshConfigSummary);
+    document.removeEventListener('bm:preset-applied', onPresetApplied);
+    document.removeEventListener('bm:workspace-reset', onWorkspaceReset);
     try {
       bfAudioPlayer.pause();
       bfAudioPlayer.removeAttribute('src');

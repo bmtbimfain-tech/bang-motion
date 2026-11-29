@@ -1,7 +1,7 @@
 /* Offline-first Service Worker for Bang Motion Studio app shell and local starters */
 'use strict';
 
-const CACHE_NAME = 'bm-studio-v2';
+const CACHE_NAME = 'bm-studio-v3';
 
 const APP_SHELL = [
   './',
