@@ -337,6 +337,8 @@
   const DEFAULT_GITHUB_FPS = '60';
   const GITHUB_API_BASE = 'https://api.github.com';
   const CLOUD_RENDER_BRANCH = 'render-tmp';
+  const CLOUD_RELEASE_TAG = 'renders';
+  const CLOUD_WATCH_INTERVAL_MS = 12000;
 
   const PAGE_TO_FILE = {
     studio: 'index.html',
@@ -2416,6 +2418,500 @@
     return { matched, latest: runs[0] || null, runs };
   }
 
+  let activeCloudWatcher = null;
+
+  function resolveGithubTarget(owner, repo, token) {
+    const cfg = getGithubConfig();
+    const rawOwner = String(owner || '').trim();
+    const rawRepo = String(repo || '').trim();
+    let combined = cfg.repo;
+    if (rawOwner && rawRepo) {
+      combined = rawRepo.includes('/') ? rawRepo : `${rawOwner}/${rawRepo}`;
+    } else if (rawRepo) {
+      combined = rawRepo;
+    } else if (rawOwner && rawOwner.includes('/')) {
+      combined = rawOwner;
+    }
+    const repoFull = normalizeGithubRepo(combined);
+    const [resolvedOwner, resolvedRepo] = repoFull.split('/');
+    const authToken = String(token !== undefined ? token : cfg.token).trim();
+    return {
+      owner: resolvedOwner,
+      repoName: resolvedRepo,
+      repoFull,
+      token: authToken
+    };
+  }
+
+  function sanitizeMp4FileName(rawName) {
+    const base = String(rawName || '').trim().replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'video-render';
+    return /\.mp4$/i.test(base) ? base : `${base}.mp4`;
+  }
+
+  function triggerBlobDownload(blob, fileName) {
+    const safeName = sanitizeMp4FileName(fileName);
+    const mp4Blob = (blob && blob.type && blob.type !== 'application/octet-stream')
+      ? blob
+      : new Blob([blob], { type: 'video/mp4' });
+    const blobUrl = URL.createObjectURL(mp4Blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = safeName;
+    a.rel = 'noopener';
+    if (a.style) a.style.display = 'none';
+    if (document.body && typeof document.body.appendChild === 'function') {
+      document.body.appendChild(a);
+    }
+    a.click();
+    if (typeof a.remove === 'function') a.remove();
+    // Keep object URL alive briefly so Android Chrome Download Manager completes the handoff.
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    return safeName;
+  }
+
+  async function fetchCloudReleaseAssets({ owner, repo, token, limit = 5 } = {}) {
+    const target = resolveGithubTarget(owner, repo, token);
+    const apiPath = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repoName)}/releases/tags/${encodeURIComponent(CLOUD_RELEASE_TAG)}`;
+    let release;
+    try {
+      release = await githubApiFetch(apiPath, { token: target.token, repo: target.repoFull, method: 'GET' });
+    } catch (err) {
+      if (err && err.status === 404) {
+        return { exists: false, release: null, assets: [] };
+      }
+      throw err;
+    }
+
+    const rawAssets = Array.isArray(release && release.assets) ? release.assets : [];
+    const sorted = rawAssets
+      .filter(a => a && /\.mp4$/i.test(String(a.name || '')))
+      .sort((a, b) => {
+        const ta = Date.parse(a.updated_at || a.created_at || 0) || 0;
+        const tb = Date.parse(b.updated_at || b.created_at || 0) || 0;
+        if (tb !== ta) return tb - ta;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      })
+      .map(a => ({
+        id: a.id,
+        name: String(a.name || 'video.mp4'),
+        size: Number(a.size) || 0,
+        updatedAt: a.updated_at || a.created_at || '',
+        createdAt: a.created_at || '',
+        url: a.url || '',
+        browserDownloadUrl: a.browser_download_url || '',
+        downloadCount: Number(a.download_count) || 0
+      }));
+
+    const maxItems = Number(limit);
+    const assets = maxItems > 0 ? sorted.slice(0, maxItems) : sorted;
+    return { exists: true, release, assets };
+  }
+
+  async function downloadCloudReleaseAsset({ owner, repo, token, assetId, assetUrl, fileName, browserDownloadUrl } = {}) {
+    const target = resolveGithubTarget(owner, repo, token);
+    if (!target.token) {
+      throw new Error('Token GitHub belum tersedia. Simpan Personal Access Token di Pengaturan Studio bagian D.');
+    }
+
+    let targetUrl = String(assetUrl || '').trim();
+    if (!targetUrl && assetId) {
+      targetUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repoName)}/releases/assets/${encodeURIComponent(assetId)}`;
+    }
+    if (!targetUrl) {
+      throw new Error('Alamat aset MP4 tidak tersedia untuk diunduh.');
+    }
+
+    const safeName = sanitizeMp4FileName(fileName || 'video-render.mp4');
+    let res;
+    try {
+      // Omit non-safelisted headers (like X-GitHub-Api-Version) so 302 redirects to GitHub's CDN pass CORS cleanly.
+      res = await fetch(targetUrl, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${target.token}`,
+          Accept: 'application/octet-stream'
+        }
+      });
+    } catch (_) {
+      if (browserDownloadUrl) {
+        const link = document.createElement('a');
+        link.href = browserDownloadUrl;
+        link.download = safeName;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        if (document.body && typeof document.body.appendChild === 'function') {
+          document.body.appendChild(link);
+        }
+        link.click();
+        if (typeof link.remove === 'function') link.remove();
+        return { fileName: safeName, size: 0, method: 'fallback' };
+      }
+      const netErr = new Error('Gagal mengunduh berkas MP4 dari GitHub Release. Periksa koneksi internet perangkat lalu coba lagi.');
+      netErr.isNetwork = true;
+      throw netErr;
+    }
+
+    if (!res.ok) {
+      let msg;
+      if (res.status === 401) {
+        msg = 'Token GitHub tidak valid atau kedaluwarsa saat mengunduh MP4 (HTTP 401).';
+      } else if (res.status === 403) {
+        msg = `Akses unduhan aset Release ditolak (HTTP 403). Pastikan token punya izin membaca rilis pada ${target.repoFull}.`;
+      } else if (res.status === 404) {
+        msg = 'Berkas MP4 tidak ditemukan di GitHub Release (HTTP 404). Mungkin sudah dihapus.';
+      } else {
+        msg = `Gagal mengunduh berkas MP4 dari GitHub (HTTP ${res.status}).`;
+      }
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+
+    const blob = await res.blob();
+    const downloadedName = triggerBlobDownload(blob, safeName);
+    return {
+      fileName: downloadedName,
+      size: Number(blob && blob.size) || 0,
+      method: 'blob'
+    };
+  }
+
+  async function deleteCloudReleaseAsset({ owner, repo, token, assetId } = {}) {
+    const target = resolveGithubTarget(owner, repo, token);
+    if (!assetId) {
+      throw new Error('ID aset MP4 tidak valid.');
+    }
+    const apiPath = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repoName)}/releases/assets/${encodeURIComponent(assetId)}`;
+    await githubApiFetch(apiPath, {
+      token: target.token,
+      repo: target.repoFull,
+      method: 'DELETE'
+    });
+    emitStudioEvent('bm:cloud-renders-changed', { action: 'delete', assetId, repo: target.repoFull });
+    return { deleted: true, assetId };
+  }
+
+  function findMatchingReleaseAsset(assets, expectedSlug, watchStartedAt) {
+    if (!Array.isArray(assets) || !assets.length) return null;
+    const cleanSlug = String(expectedSlug || '').trim().toLowerCase().replace(/\.mp4$/i, '');
+    if (cleanSlug) {
+      const exact = assets.find(a => a && String(a.name || '').toLowerCase() === `${cleanSlug}.mp4`);
+      if (exact) return exact;
+      const partial = assets.find(a => a && String(a.name || '').toLowerCase().includes(cleanSlug));
+      if (partial) return partial;
+    }
+    const recent = assets.find(a => {
+      if (!a) return false;
+      const ts = Date.parse(a.updatedAt || a.createdAt || 0) || 0;
+      return ts >= (Number(watchStartedAt) || 0) - 60000;
+    });
+    return recent || assets[0] || null;
+  }
+
+  function matchesExpectedRun(run, { commitSha, expectedSlug, watchStartedAt }) {
+    if (!run || typeof run !== 'object') return false;
+    const targetSha = String(commitSha || '').trim();
+    if (targetSha && run.head_sha === targetSha) return true;
+
+    const cleanSlug = String(expectedSlug || '').trim().toLowerCase().replace(/\.mp4$/i, '');
+    const commitMsg = String((run.head_commit && run.head_commit.message) || '').toLowerCase();
+    const title = String(run.display_title || run.name || '').toLowerCase();
+    if (cleanSlug && (commitMsg.includes(cleanSlug) || title.includes(cleanSlug))) {
+      return true;
+    }
+
+    if (targetSha) return false;
+
+    const createdMs = Date.parse(run.created_at || run.updated_at || 0) || 0;
+    if (createdMs && createdMs >= (Number(watchStartedAt) || 0) - 15000) {
+      return true;
+    }
+    return run.status === 'queued' || run.status === 'in_progress' || run.status === 'waiting' || run.status === 'pending' || run.status === 'requested';
+  }
+
+  function applyWatcherDomFallback(state) {
+    const tracker = $('#sbCloudTracker');
+    const phaseLabel = $('#sbCloudPhaseLabel');
+    const msgEl = $('#sbCloudMsg');
+    const detailEl = $('#sbCloudDetail');
+    const sbStatusEl = $('#sbStatus');
+    if (tracker && state.phase) tracker.dataset.phase = state.phase;
+    if (phaseLabel && state.stageLabel) phaseLabel.textContent = state.stageLabel;
+    if (msgEl && state.message) msgEl.textContent = state.message;
+    if (detailEl && state.run && state.run.run_number) {
+      detailEl.hidden = false;
+      detailEl.textContent = `Run #${state.run.run_number}`;
+    }
+    if (sbStatusEl && state.message) {
+      const kind = state.phase === 'completed' ? 'ok' : (state.phase === 'error' ? 'err' : 'busy');
+      setStatus(sbStatusEl, state.message, kind);
+    }
+  }
+
+  function stopCloudRenderWatcher() {
+    if (activeCloudWatcher && typeof activeCloudWatcher.stop === 'function') {
+      activeCloudWatcher.stop();
+    }
+    activeCloudWatcher = null;
+  }
+
+  function startCloudRenderWatcher(owner, repo, token, expectedSlug, options = {}) {
+    stopCloudRenderWatcher();
+
+    const target = resolveGithubTarget(owner, repo, token);
+    const watchStartedAt = Number(options.startedAt) || Date.now();
+    const intervalMs = Math.max(1000, Number(options.intervalMs) || CLOUD_WATCH_INTERVAL_MS);
+    const maxWaitMs = Math.max(60000, Number(options.maxWaitMs) || 30 * 60 * 1000);
+    const releaseRetryDelayMs = options.releaseRetryDelayMs !== undefined ? Math.max(0, Number(options.releaseRetryDelayMs) || 0) : 3000;
+    const commitSha = String(options.commitSha || '').trim();
+    const cleanSlug = String(expectedSlug || '').trim().replace(/\.mp4$/i, '');
+
+    let stopped = false;
+    let inTick = false;
+    let timerId = null;
+    let errorCount = 0;
+    let currentState = {
+      phase: 'queued',
+      stageLabel: 'Menunggu runner',
+      message: 'Berkas terkirim ke cabang render-tmp. Menunggu runner GitHub Actions memulai proses render...',
+      run: null,
+      asset: null,
+      downloadResult: null,
+      errorMsg: ''
+    };
+
+    function clearTimer() {
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    }
+
+    function emitUpdate(patch) {
+      currentState = { ...currentState, ...patch };
+      if (typeof options.onUpdate === 'function') {
+        options.onUpdate({ ...currentState });
+      } else {
+        applyWatcherDomFallback(currentState);
+      }
+    }
+
+    function finishError(message, extra = {}) {
+      stopped = true;
+      clearTimer();
+      if (activeCloudWatcher === controller) activeCloudWatcher = null;
+      const finalState = {
+        ...currentState,
+        phase: 'error',
+        stageLabel: extra.stageLabel || 'Gagal / Terhenti',
+        message,
+        errorMsg: message,
+        ...extra
+      };
+      currentState = finalState;
+      if (typeof options.onUpdate === 'function') {
+        options.onUpdate({ ...finalState });
+      } else {
+        applyWatcherDomFallback(finalState);
+      }
+      if (typeof options.onError === 'function') {
+        options.onError(new Error(message), { ...finalState });
+      }
+    }
+
+    function scheduleNext(delayMs = intervalMs) {
+      if (stopped) return;
+      clearTimer();
+      timerId = setTimeout(pollOnce, delayMs);
+    }
+
+    async function resolveAndDownloadRelease(run) {
+      emitUpdate({
+        phase: 'in_progress',
+        stageLabel: 'Mengunduh MP4',
+        message: 'Render selesai. Mengambil berkas MP4 langsung dari GitHub Release renders...',
+        run
+      });
+
+      let releaseRes = await fetchCloudReleaseAssets({
+        owner: target.owner,
+        repo: target.repoName,
+        token: target.token,
+        limit: 20
+      });
+      if (stopped) return;
+
+      let asset = findMatchingReleaseAsset(releaseRes.assets, cleanSlug, watchStartedAt);
+      if (!asset && releaseRetryDelayMs > 0) {
+        await new Promise(resolve => setTimeout(resolve, releaseRetryDelayMs));
+        if (stopped) return;
+        releaseRes = await fetchCloudReleaseAssets({
+          owner: target.owner,
+          repo: target.repoName,
+          token: target.token,
+          limit: 20
+        });
+        if (stopped) return;
+        asset = findMatchingReleaseAsset(releaseRes.assets, cleanSlug, watchStartedAt);
+      }
+
+      if (!asset) {
+        finishError('Render selesai di GitHub Actions, tetapi berkas MP4 belum ditemukan di tag release renders.', {
+          stageLabel: 'Berkas Tidak Ditemukan',
+          run
+        });
+        return;
+      }
+
+      const downloadResult = await downloadCloudReleaseAsset({
+        owner: target.owner,
+        repo: target.repoName,
+        token: target.token,
+        assetId: asset.id,
+        assetUrl: asset.url,
+        fileName: asset.name,
+        browserDownloadUrl: asset.browserDownloadUrl
+      });
+      if (stopped) return;
+
+      stopped = true;
+      clearTimer();
+      if (activeCloudWatcher === controller) activeCloudWatcher = null;
+
+      const okMsg = downloadResult.method === 'fallback'
+        ? `Render selesai. Membuka unduhan langsung ${downloadResult.fileName}.`
+        : `Render selesai. Berkas ${downloadResult.fileName} otomatis diunduh ke folder Download perangkat.`;
+
+      const completedState = {
+        ...currentState,
+        phase: 'completed',
+        stageLabel: 'Selesai',
+        message: okMsg,
+        run,
+        asset,
+        downloadResult,
+        errorMsg: ''
+      };
+      currentState = completedState;
+      emitStudioEvent('bm:cloud-renders-changed', { action: 'completed', asset, run, repo: target.repoFull });
+
+      if (typeof options.onUpdate === 'function') {
+        options.onUpdate({ ...completedState });
+      } else {
+        applyWatcherDomFallback(completedState);
+      }
+      if (typeof options.onComplete === 'function') {
+        options.onComplete({ ...completedState });
+      }
+    }
+
+    async function pollOnce() {
+      if (stopped || inTick) return;
+      if (Date.now() - watchStartedAt > maxWaitMs) {
+        finishError('Batas waktu pantau 30 menit tercapai. Periksa hasil run di GitHub Actions atau daftar Hasil Render Cloud.');
+        return;
+      }
+
+      inTick = true;
+      try {
+        const apiPath = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repoName)}/actions/runs?branch=${encodeURIComponent(CLOUD_RENDER_BRANCH)}&per_page=3`;
+        const json = await githubApiFetch(apiPath, {
+          token: target.token,
+          repo: target.repoFull,
+          method: 'GET'
+        });
+        if (stopped) return;
+
+        errorCount = 0;
+        const runs = Array.isArray(json && json.workflow_runs) ? json.workflow_runs : [];
+        const matched = runs.find(r => matchesExpectedRun(r, { commitSha, expectedSlug: cleanSlug, watchStartedAt })) || null;
+
+        if (!matched) {
+          emitUpdate({
+            phase: 'queued',
+            stageLabel: 'Menunggu runner',
+            message: 'Menunggu runner GitHub Actions mendaftarkan antrean render di cabang render-tmp...'
+          });
+          scheduleNext(intervalMs);
+          return;
+        }
+
+        if (matched.status === 'completed') {
+          if (matched.conclusion === 'success') {
+            await resolveAndDownloadRelease(matched);
+            return;
+          }
+          const errText = matched.conclusion === 'cancelled'
+            ? 'Render dibatalkan di GitHub Actions.'
+            : (matched.conclusion === 'timed_out'
+              ? 'Render melebihi batas waktu di GitHub Actions.'
+              : `Workflow GitHub Actions selesai dengan status: ${matched.conclusion || 'gagal'}.`);
+          finishError(errText, { run: matched });
+          return;
+        }
+
+        if (matched.status === 'in_progress') {
+          emitUpdate({
+            phase: 'in_progress',
+            stageLabel: 'Sedang merender',
+            message: `Server GitHub Actions sedang merender frame dan mengemas MP4 (Run #${matched.run_number || '-'})...`,
+            run: matched
+          });
+        } else {
+          emitUpdate({
+            phase: 'queued',
+            stageLabel: 'Menunggu runner',
+            message: matched.run_number
+              ? `Run #${matched.run_number} berada di antrean GitHub Actions, menunggu runner tersedia...`
+              : 'Menunggu runner GitHub Actions siap menjalankan render...',
+            run: matched
+          });
+        }
+        scheduleNext(intervalMs);
+      } catch (err) {
+        if (stopped) return;
+        if (err && (err.status === 401 || err.status === 403 || err.status === 404)) {
+          finishError(err.message || 'Gagal memantau GitHub Actions.');
+          return;
+        }
+        errorCount += 1;
+        if (errorCount >= 5) {
+          finishError(`Pemantauan berhenti setelah 5 kali gangguan koneksi: ${(err && err.message) || 'Koneksi terputus'}`);
+          return;
+        }
+        emitUpdate({
+          errorNote: `Gangguan koneksi (${errorCount}/5), mencoba ulang dalam 12 detik...`
+        });
+        scheduleNext(intervalMs);
+      } finally {
+        inTick = false;
+      }
+    }
+
+    const controller = {
+      stop() {
+        stopped = true;
+        clearTimer();
+        if (activeCloudWatcher === controller) activeCloudWatcher = null;
+      },
+      checkNow() {
+        if (stopped || inTick) return;
+        clearTimer();
+        pollOnce();
+      },
+      getState() {
+        return { ...currentState, stopped };
+      }
+    };
+
+    activeCloudWatcher = controller;
+    emitUpdate(currentState);
+    const initialDelay = options.initialDelayMs !== undefined ? Math.max(0, Number(options.initialDelayMs) || 0) : 3000;
+    scheduleNext(initialDelay);
+    return controller;
+  }
+
   /* Global injected Settings Dialog (bottom-sheet on mobile, centered modal on desktop) */
   let modalEl = null;
   let lastTriggerEl = null;
@@ -3377,7 +3873,12 @@
     inspectSandboxVoSource,
     extractSandboxVoAsset,
     uploadCloudRender,
-    fetchLatestWorkflowRun
+    fetchLatestWorkflowRun,
+    fetchCloudReleaseAssets,
+    downloadCloudReleaseAsset,
+    deleteCloudReleaseAsset,
+    startCloudRenderWatcher,
+    stopCloudRenderWatcher
   };
 
   global.resetActiveWorkspace = resetActiveWorkspace;
@@ -3386,4 +3887,5 @@
   global.applyStylePreset = applyStylePreset;
   global.deleteStylePreset = deleteStylePreset;
   global.previewVoiceSample = previewVoiceSample;
+  global.startCloudRenderWatcher = startCloudRenderWatcher;
 })(window);

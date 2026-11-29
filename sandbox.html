@@ -116,28 +116,46 @@
           <p id="sbCloudMsg" class="cloud-msg">Belum ada antrean render aktif. Tempel atau muat kode HTML lalu tekan Render Cloud (GitHub).</p>
           <p id="sbCloudDetail" class="cloud-detail mono" hidden></p>
           <div id="sbCloudActions" class="cloud-tracker-actions" hidden>
-            <a id="sbCloudRunLink" class="btn btn-secondary" href="https://github.com/bmtbimfain-tech/bang-motion/actions" target="_blank" rel="noopener" hidden>Buka GitHub Actions</a>
+            <button id="sbCloudDownloadBtn" class="btn btn-primary" type="button" hidden>Unduh MP4</button>
+            <a id="sbCloudRunLink" class="btn btn-secondary" href="https://github.com/bmtbimfain-tech/bang-motion/actions" target="_blank" rel="noopener" hidden>Lihat Log Actions</a>
             <button id="sbCloudStopBtn" class="btn" type="button" hidden>Hentikan Pantau</button>
           </div>
         </div>
       </section>
     </div>
 
-    <div class="surface-box">
-      <h3>Layar Preview Sandbox</h3>
-      <div class="stage-meta">
-        <strong>Hasil Render Langsung</strong>
-        <span id="sbRes" class="mono">1920x1080 (16:9)</span>
-      </div>
-      <div id="sbMonitor" class="stage-monitor">
-        <div id="sbFrameBox" class="stage-frame" data-ratio="16:9">
-          <iframe id="sbFrame" title="Pratinjau HTML di Sandbox" width="1920" height="1080"></iframe>
-          <div id="sbEmpty" class="stage-empty">Belum ada kode yang dijalankan. Tempel kode HTML di editor atau tekan Muat Starter Aktif (membutuhkan serve.py).</div>
+    <div class="col-stack">
+      <div class="surface-box">
+        <h3>Layar Preview Sandbox</h3>
+        <div class="stage-meta">
+          <strong>Hasil Render Langsung</strong>
+          <span id="sbRes" class="mono">1920x1080 (16:9)</span>
+        </div>
+        <div id="sbMonitor" class="stage-monitor">
+          <div id="sbFrameBox" class="stage-frame" data-ratio="16:9">
+            <iframe id="sbFrame" title="Pratinjau HTML di Sandbox" width="1920" height="1080"></iframe>
+            <div id="sbEmpty" class="stage-empty">Belum ada kode yang dijalankan. Tempel kode HTML di editor atau tekan Muat Starter Aktif (membutuhkan serve.py).</div>
+          </div>
+        </div>
+        <div class="controls-bar">
+          <button id="sbNewTabBtn" class="btn" type="button" disabled>Buka Preview di Tab Baru</button>
         </div>
       </div>
-      <div class="controls-bar">
-        <button id="sbNewTabBtn" class="btn" type="button" disabled>Buka Preview di Tab Baru</button>
-      </div>
+
+      <section class="surface-box" aria-labelledby="sbCloudReleasesHead">
+        <div class="cloud-head">
+          <div>
+            <h3 id="sbCloudReleasesHead" style="margin:0">Hasil Render Cloud (MP4 Langsung)</h3>
+            <p class="cloud-sub">5 video MP4 terbaru dari GitHub Release tag renders, unduh langsung tanpa ZIP.</p>
+          </div>
+          <button id="sbCloudRefreshBtn" class="btn btn-compact" type="button">Muat Ulang</button>
+        </div>
+        <p id="sbCloudReleasesStatus" class="status-banner" role="status" aria-live="polite">Memeriksa daftar video MP4 di Cloud Release...</p>
+        <div id="sbCloudReleasesEmptyAction" class="cloud-tracker-actions" hidden>
+          <button id="sbCloudReleasesCfgBtn" class="btn btn-secondary" type="button">Atur Token GitHub</button>
+        </div>
+        <ul id="sbCloudReleaseList" class="key-list" aria-live="polite"></ul>
+      </section>
     </div>
   </div>
 </main>
@@ -194,20 +212,25 @@ BM.registerPage('sandbox', function () {
   const sbCloudMsg = $('#sbCloudMsg');
   const sbCloudDetail = $('#sbCloudDetail');
   const sbCloudActions = $('#sbCloudActions');
+  const sbCloudDownloadBtn = $('#sbCloudDownloadBtn');
   const sbCloudRunLink = $('#sbCloudRunLink');
   const sbCloudStopBtn = $('#sbCloudStopBtn');
+  const sbCloudRefreshBtn = $('#sbCloudRefreshBtn');
+  const sbCloudReleasesStatus = $('#sbCloudReleasesStatus');
+  const sbCloudReleasesEmptyAction = $('#sbCloudReleasesEmptyAction');
+  const sbCloudReleasesCfgBtn = $('#sbCloudReleasesCfgBtn');
+  const sbCloudReleaseList = $('#sbCloudReleaseList');
 
-  const CLOUD_POLL_MS = 5000;
   const CLOUD_MAX_WAIT_MS = 30 * 60 * 1000;
 
   let sbBlobUrl = '';
   let disposed = false;
   let activeCloudSession = null;
+  let activeWatcher = null;
   let cloudBusy = false;
-  let pollTimerId = null;
   let elapsedTimerId = null;
-  let pollErrorCount = 0;
   let voCheckTimer = null;
+  let releasesLoadSeq = 0;
   const gate = BM.setupStageObserver(sbFrame, sbMonitor, () => Boolean(sbBlobUrl));
 
   function formatElapsed(ms) {
@@ -215,6 +238,30 @@ BM.registerPage('sandbox', function () {
     const mins = String(Math.floor(sec / 60)).padStart(2, '0');
     const rem = String(sec % 60).padStart(2, '0');
     return `${mins}:${rem}`;
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return 'Ukuran tidak diketahui';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function formatReleaseDate(iso) {
+    if (!iso) return 'Waktu tidak tersedia';
+    const ts = Date.parse(iso);
+    if (!Number.isFinite(ts)) return 'Waktu tidak tersedia';
+    try {
+      return new Date(ts).toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (_) {
+      return new Date(ts).toISOString().slice(0, 16).replace('T', ' ');
+    }
   }
 
   async function refreshVoSourceInfo() {
@@ -244,14 +291,18 @@ BM.registerPage('sandbox', function () {
   }
 
   function stopCloudTimers() {
-    if (pollTimerId) {
-      clearTimeout(pollTimerId);
-      pollTimerId = null;
-    }
     if (elapsedTimerId) {
       clearInterval(elapsedTimerId);
       elapsedTimerId = null;
     }
+  }
+
+  function stopActiveWatcher() {
+    if (activeWatcher && typeof activeWatcher.stop === 'function') {
+      activeWatcher.stop();
+    }
+    activeWatcher = null;
+    BM.stopCloudRenderWatcher();
   }
 
   function updateElapsedText(startedAt, frozenAt) {
@@ -271,7 +322,7 @@ BM.registerPage('sandbox', function () {
     msg,
     detail = '',
     runUrl = '',
-    runPrimary = false,
+    showDownload = false,
     showStop = false,
     startedAt = 0,
     frozenAt = 0,
@@ -285,16 +336,18 @@ BM.registerPage('sandbox', function () {
     sbCloudDetail.textContent = detail;
     updateElapsedText(startedAt, frozenAt);
 
+    sbCloudDownloadBtn.hidden = !showDownload;
+
     if (runUrl) {
       sbCloudRunLink.href = runUrl;
       sbCloudRunLink.hidden = false;
-      sbCloudRunLink.className = runPrimary ? 'btn btn-primary' : 'btn btn-secondary';
-      if (runPrimary) {
-        sbCloudRunLink.textContent = 'Unduh MP4 di Artifacts GitHub';
-      } else if (phase === 'in_progress') {
+      sbCloudRunLink.className = 'btn btn-secondary';
+      if (phase === 'in_progress') {
         sbCloudRunLink.textContent = 'Lihat Live Log di GitHub';
       } else if (phase === 'error') {
         sbCloudRunLink.textContent = 'Periksa Log di GitHub';
+      } else if (phase === 'completed') {
+        sbCloudRunLink.textContent = 'Lihat Log Actions';
       } else {
         sbCloudRunLink.textContent = 'Buka Antrean Actions';
       }
@@ -303,7 +356,7 @@ BM.registerPage('sandbox', function () {
     }
 
     sbCloudStopBtn.hidden = !showStop;
-    sbCloudActions.hidden = sbCloudRunLink.hidden && sbCloudStopBtn.hidden;
+    sbCloudActions.hidden = sbCloudDownloadBtn.hidden && sbCloudRunLink.hidden && sbCloudStopBtn.hidden;
     sbCloudRenderBtn.disabled = btnDisabled;
     sbCloudRenderBtn.textContent = btnLabel;
   }
@@ -325,10 +378,10 @@ BM.registerPage('sandbox', function () {
     if (session.phase === 'queued') {
       renderTrackerState({
         phase: 'queued',
-        chipLabel: 'Antre di Server',
-        msg: session.runNumber
+        chipLabel: session.stageLabel || 'Menunggu runner',
+        msg: session.statusMessage || (session.runNumber
           ? `Run #${session.runNumber} sudah masuk antrean runner GitHub Actions.`
-          : 'Commit terkirim ke GitHub. Menunggu GitHub Actions mendaftarkan antrean run baru...',
+          : 'Commit terkirim ke cabang render-tmp. Menunggu runner GitHub Actions memulai render...'),
         detail,
         runUrl: session.runUrl || session.actionsUrl,
         showStop: true,
@@ -341,8 +394,8 @@ BM.registerPage('sandbox', function () {
     if (session.phase === 'in_progress') {
       renderTrackerState({
         phase: 'in_progress',
-        chipLabel: 'Sedang Merender Video',
-        msg: 'Server GitHub Actions sedang merender frame video dan menggabungkan MP4...',
+        chipLabel: session.stageLabel || 'Sedang merender',
+        msg: session.statusMessage || 'Server GitHub Actions sedang merender frame video dan mengemas MP4...',
         detail,
         runUrl: session.runUrl || session.actionsUrl,
         showStop: true,
@@ -353,15 +406,14 @@ BM.registerPage('sandbox', function () {
       return;
     }
     if (session.phase === 'completed') {
-      const targetUrl = session.runUrl ? `${session.runUrl}#artifacts` : session.actionsUrl;
-      const artifactName = session.runNumber ? `rendered-video-${session.runNumber}` : 'rendered-video';
+      const targetName = session.assetName || `${session.slug || 'video'}.mp4`;
       renderTrackerState({
         phase: 'completed',
-        chipLabel: 'Render Selesai',
-        msg: `Video MP4 siap diunduh. Buka halaman Run GitHub Actions lalu ketuk berkas ${artifactName} di bagian Artifacts paling bawah.`,
+        chipLabel: session.stageLabel || 'Selesai',
+        msg: session.completionMessage || `Render selesai. Berkas ${targetName} siap diunduh langsung sebagai MP4.`,
         detail,
-        runUrl: targetUrl,
-        runPrimary: true,
+        runUrl: session.runUrl || session.actionsUrl,
+        showDownload: Boolean(session.assetId || session.assetUrl),
         startedAt: session.startedAt,
         frozenAt: session.finishedAt || Date.now(),
         btnDisabled: false,
@@ -372,7 +424,7 @@ BM.registerPage('sandbox', function () {
     if (session.phase === 'error') {
       renderTrackerState({
         phase: 'error',
-        chipLabel: 'Gagal / Terhenti',
+        chipLabel: session.stageLabel || 'Gagal / Terhenti',
         msg: session.errorMsg || 'Render di GitHub Actions gagal atau dihentikan.',
         detail,
         runUrl: session.runUrl || session.actionsUrl || '',
@@ -394,116 +446,253 @@ BM.registerPage('sandbox', function () {
     }, 1000);
   }
 
-  function scheduleNextPoll(delayMs = CLOUD_POLL_MS) {
-    if (pollTimerId) clearTimeout(pollTimerId);
-    pollTimerId = setTimeout(handlePollTick, delayMs);
+  function renderCloudReleaseItems(assets, gh) {
+    sbCloudReleaseList.textContent = '';
+    const [owner, repoName] = gh.repo.split('/');
+    assets.forEach(asset => {
+      const li = document.createElement('li');
+      li.className = 'key-item';
+
+      const info = document.createElement('div');
+      info.className = 'key-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'key-label';
+      nameEl.style.overflowWrap = 'anywhere';
+      nameEl.style.wordBreak = 'break-word';
+      nameEl.textContent = asset.name;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'key-mask';
+      metaEl.textContent = `${formatBytes(asset.size)} · ${formatReleaseDate(asset.updatedAt || asset.createdAt)}`;
+
+      info.appendChild(nameEl);
+      info.appendChild(metaEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'cloud-tracker-actions';
+      actions.style.width = '100%';
+      actions.style.marginTop = '4px';
+
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'btn btn-secondary';
+      dlBtn.textContent = 'Unduh MP4';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn';
+      delBtn.textContent = 'Hapus dari Cloud';
+
+      dlBtn.onclick = async () => {
+        const curGh = BM.getGithubConfig();
+        const curParts = curGh.repo.split('/');
+        dlBtn.disabled = true;
+        delBtn.disabled = true;
+        dlBtn.textContent = 'Mengunduh...';
+        BM.setStatus(sbCloudReleasesStatus, `Mengunduh ${asset.name} ke penyimpanan perangkat...`, 'busy');
+        try {
+          const res = await BM.downloadCloudReleaseAsset({
+            owner: curParts[0] || owner,
+            repo: curParts[1] || repoName,
+            token: curGh.token,
+            assetId: asset.id,
+            assetUrl: asset.url,
+            fileName: asset.name,
+            browserDownloadUrl: asset.browserDownloadUrl
+          });
+          if (disposed) return;
+          const okText = res.method === 'fallback'
+            ? `Membuka unduhan langsung ${res.fileName}.`
+            : `Berkas ${res.fileName} berhasil diunduh ke folder Download.`;
+          BM.setStatus(sbCloudReleasesStatus, okText, 'ok');
+          BM.setStatus(sbStatusEl, okText, 'ok');
+        } catch (err) {
+          if (disposed) return;
+          BM.setStatus(sbCloudReleasesStatus, err.message || `Gagal mengunduh ${asset.name}.`, 'err');
+        } finally {
+          if (!disposed) {
+            dlBtn.disabled = false;
+            delBtn.disabled = false;
+            dlBtn.textContent = 'Unduh MP4';
+          }
+        }
+      };
+
+      delBtn.onclick = async () => {
+        if (typeof window.confirm === 'function' && !window.confirm(`Hapus ${asset.name} dari Cloud Release?`)) {
+          return;
+        }
+        const curGh = BM.getGithubConfig();
+        const curParts = curGh.repo.split('/');
+        dlBtn.disabled = true;
+        delBtn.disabled = true;
+        delBtn.textContent = 'Menghapus...';
+        BM.setStatus(sbCloudReleasesStatus, `Menghapus ${asset.name} dari tag release renders...`, 'busy');
+        try {
+          await BM.deleteCloudReleaseAsset({
+            owner: curParts[0] || owner,
+            repo: curParts[1] || repoName,
+            token: curGh.token,
+            assetId: asset.id
+          });
+          if (disposed) return;
+          await loadCloudReleases();
+          if (disposed) return;
+          BM.setStatus(sbCloudReleasesStatus, `Berkas ${asset.name} dihapus dari Cloud Release.`, 'ok');
+        } catch (err) {
+          if (disposed) return;
+          dlBtn.disabled = false;
+          delBtn.disabled = false;
+          delBtn.textContent = 'Hapus dari Cloud';
+          BM.setStatus(sbCloudReleasesStatus, err.message || `Gagal menghapus ${asset.name}.`, 'err');
+        }
+      };
+
+      actions.appendChild(dlBtn);
+      actions.appendChild(delBtn);
+      li.appendChild(info);
+      li.appendChild(actions);
+      sbCloudReleaseList.appendChild(li);
+    });
   }
 
-  async function handlePollTick() {
-    if (!activeCloudSession) return;
-    if (activeCloudSession.phase !== 'queued' && activeCloudSession.phase !== 'in_progress') return;
-
-    if (Date.now() - activeCloudSession.startedAt > CLOUD_MAX_WAIT_MS) {
-      stopCloudTimers();
-      cloudBusy = false;
-      activeCloudSession = {
-        ...activeCloudSession,
-        phase: 'error',
-        finishedAt: Date.now(),
-        errorMsg: 'Batas waktu pantau 30 menit tercapai. Periksa hasil run langsung di GitHub Actions.'
-      };
-      BM.saveCloudRenderSession(activeCloudSession);
-      applySessionToTracker(activeCloudSession);
+  async function loadCloudReleases() {
+    const seq = ++releasesLoadSeq;
+    const gh = BM.getGithubConfig();
+    if (!gh.hasToken) {
+      sbCloudReleaseList.textContent = '';
+      sbCloudReleasesEmptyAction.hidden = false;
+      BM.setStatus(sbCloudReleasesStatus, 'Token GitHub belum diatur. Isi token di Pengaturan Studio agar daftar video MP4 Cloud dapat dimuat.');
       return;
     }
 
+    sbCloudReleasesEmptyAction.hidden = true;
+    sbCloudRefreshBtn.disabled = true;
+    sbCloudRefreshBtn.textContent = 'Memuat...';
+    BM.setStatus(sbCloudReleasesStatus, 'Memuat 5 video MP4 terbaru dari GitHub Release renders...', 'busy');
+
     try {
-      const res = await BM.fetchLatestWorkflowRun({
-        repo: activeCloudSession.repo,
-        headSha: activeCloudSession.commitSha
+      const [owner, repoName] = gh.repo.split('/');
+      const res = await BM.fetchCloudReleaseAssets({
+        owner,
+        repo: repoName,
+        token: gh.token,
+        limit: 5
       });
-      pollErrorCount = 0;
+      if (disposed || seq !== releasesLoadSeq) return;
 
-      if (!res.matched) {
-        applySessionToTracker(activeCloudSession);
-        scheduleNextPoll(CLOUD_POLL_MS);
+      if (!res.exists || !res.assets.length) {
+        sbCloudReleaseList.textContent = '';
+        BM.setStatus(
+          sbCloudReleasesStatus,
+          'Belum ada video MP4 di GitHub Release tag renders. Jalankan Render Cloud (GitHub) untuk membuat MP4 pertama.'
+        );
         return;
       }
 
-      const run = res.matched;
-      activeCloudSession.runId = run.id || 0;
-      activeCloudSession.runNumber = run.run_number || 0;
-      activeCloudSession.runUrl = run.html_url || activeCloudSession.actionsUrl;
-
-      if (run.status === 'completed') {
-        stopCloudTimers();
-        cloudBusy = false;
-        activeCloudSession.finishedAt = Date.now();
-        activeCloudSession.conclusion = run.conclusion || '';
-        if (run.conclusion === 'success') {
-          activeCloudSession.phase = 'completed';
-          BM.setStatus(sbStatusEl, `Render Cloud selesai (Run #${activeCloudSession.runNumber}). MP4 siap diunduh di Artifacts GitHub.`, 'ok');
-        } else {
-          activeCloudSession.phase = 'error';
-          activeCloudSession.errorMsg = run.conclusion === 'cancelled'
-            ? 'Render dibatalkan di GitHub Actions.'
-            : (run.conclusion === 'timed_out'
-              ? 'Render melebihi batas waktu 30 menit di GitHub Actions.'
-              : `Workflow GitHub Actions selesai dengan status: ${run.conclusion || 'gagal'}.`);
-          BM.setStatus(sbStatusEl, activeCloudSession.errorMsg, 'err');
-        }
-        BM.saveCloudRenderSession(activeCloudSession);
-        applySessionToTracker(activeCloudSession);
-        return;
-      }
-
-      activeCloudSession.phase = run.status === 'in_progress' ? 'in_progress' : 'queued';
-      BM.saveCloudRenderSession(activeCloudSession);
-      applySessionToTracker(activeCloudSession);
-      scheduleNextPoll(CLOUD_POLL_MS);
+      renderCloudReleaseItems(res.assets, gh);
+      BM.setStatus(
+        sbCloudReleasesStatus,
+        `Menampilkan ${res.assets.length} video MP4 terbaru dari tag release renders.`,
+        'ok'
+      );
     } catch (err) {
-      if (err && (err.status === 401 || err.status === 403 || err.status === 404)) {
-        stopCloudTimers();
-        cloudBusy = false;
-        activeCloudSession = {
-          ...activeCloudSession,
-          phase: 'error',
-          finishedAt: Date.now(),
-          errorMsg: err.message
-        };
-        BM.saveCloudRenderSession(activeCloudSession);
-        applySessionToTracker(activeCloudSession);
-        BM.setStatus(sbStatusEl, err.message, 'err');
-        return;
+      if (disposed || seq !== releasesLoadSeq) return;
+      sbCloudReleaseList.textContent = '';
+      BM.setStatus(
+        sbCloudReleasesStatus,
+        `${err.message || 'Gagal memuat daftar MP4 dari GitHub Release.'} Ketuk Muat Ulang untuk mencoba lagi.`,
+        'err'
+      );
+    } finally {
+      if (!disposed && seq === releasesLoadSeq) {
+        sbCloudRefreshBtn.disabled = false;
+        sbCloudRefreshBtn.textContent = 'Muat Ulang';
       }
-
-      pollErrorCount += 1;
-      if (pollErrorCount >= 5) {
-        stopCloudTimers();
-        cloudBusy = false;
-        activeCloudSession = {
-          ...activeCloudSession,
-          phase: 'error',
-          finishedAt: Date.now(),
-          errorMsg: `Pemantauan berhenti setelah 5 kali gangguan koneksi: ${err.message}`
-        };
-        BM.saveCloudRenderSession(activeCloudSession);
-        applySessionToTracker(activeCloudSession);
-        return;
-      }
-
-      applySessionToTracker(activeCloudSession, `Gangguan koneksi (${pollErrorCount}/5), mencoba ulang...`);
-      scheduleNextPoll(CLOUD_POLL_MS);
     }
   }
 
-  function startCloudPolling(session, immediate = true) {
+  function startWatcherForSession(session) {
+    const gh = BM.getGithubConfig();
+    if (!gh.hasToken) return;
+    stopActiveWatcher();
     activeCloudSession = session;
     cloudBusy = true;
-    pollErrorCount = 0;
     applySessionToTracker(activeCloudSession);
     startElapsedTimer();
-    scheduleNextPoll(immediate ? 1500 : CLOUD_POLL_MS);
+
+    const targetRepo = session.repo || gh.repo;
+    const [owner, repoName] = targetRepo.split('/');
+    activeWatcher = BM.startCloudRenderWatcher(owner, repoName, gh.token, session.slug, {
+      commitSha: session.commitSha,
+      startedAt: session.startedAt,
+      initialDelayMs: 2500,
+      onUpdate(state) {
+        if (disposed || !activeCloudSession) return;
+        const run = state.run;
+        if (run) {
+          activeCloudSession.runId = run.id || activeCloudSession.runId || 0;
+          activeCloudSession.runNumber = run.run_number || activeCloudSession.runNumber || 0;
+          activeCloudSession.runUrl = run.html_url || activeCloudSession.runUrl || activeCloudSession.actionsUrl;
+        }
+        if (state.phase === 'queued' || state.phase === 'in_progress') {
+          activeCloudSession.phase = state.phase;
+          activeCloudSession.stageLabel = state.stageLabel;
+          activeCloudSession.statusMessage = state.message;
+          BM.saveCloudRenderSession(activeCloudSession);
+          applySessionToTracker(activeCloudSession, state.errorNote || '');
+        }
+      },
+      onComplete(state) {
+        if (disposed || !activeCloudSession) return;
+        stopCloudTimers();
+        activeWatcher = null;
+        cloudBusy = false;
+        const run = state.run || {};
+        const asset = state.asset || null;
+        activeCloudSession = {
+          ...activeCloudSession,
+          phase: 'completed',
+          stageLabel: state.stageLabel || 'Selesai',
+          finishedAt: Date.now(),
+          conclusion: 'success',
+          runId: run.id || activeCloudSession.runId || 0,
+          runNumber: run.run_number || activeCloudSession.runNumber || 0,
+          runUrl: run.html_url || activeCloudSession.runUrl || activeCloudSession.actionsUrl,
+          assetId: asset ? asset.id : 0,
+          assetUrl: asset ? asset.url : '',
+          assetName: asset ? asset.name : '',
+          assetBrowserUrl: asset ? asset.browserDownloadUrl : '',
+          completionMessage: state.message
+        };
+        BM.saveCloudRenderSession(activeCloudSession);
+        applySessionToTracker(activeCloudSession);
+        BM.setStatus(sbStatusEl, state.message, 'ok');
+        loadCloudReleases();
+      },
+      onError(err, state) {
+        if (disposed || !activeCloudSession) return;
+        stopCloudTimers();
+        activeWatcher = null;
+        cloudBusy = false;
+        const run = (state && state.run) || {};
+        const errorMsg = (err && err.message) || (state && state.errorMsg) || 'Render di GitHub Actions gagal atau dihentikan.';
+        activeCloudSession = {
+          ...activeCloudSession,
+          phase: 'error',
+          stageLabel: (state && state.stageLabel) || 'Gagal / Terhenti',
+          finishedAt: Date.now(),
+          runId: run.id || activeCloudSession.runId || 0,
+          runNumber: run.run_number || activeCloudSession.runNumber || 0,
+          runUrl: run.html_url || activeCloudSession.runUrl || activeCloudSession.actionsUrl,
+          errorMsg
+        };
+        BM.saveCloudRenderSession(activeCloudSession);
+        applySessionToTracker(activeCloudSession);
+        BM.setStatus(sbStatusEl, errorMsg, 'err');
+      }
+    });
   }
 
   function restoreCloudSession() {
@@ -520,7 +709,7 @@ BM.registerPage('sandbox', function () {
         BM.clearCloudRenderSession();
         return;
       }
-      startCloudPolling(saved, true);
+      startWatcherForSession(saved);
     }
   }
 
@@ -681,24 +870,68 @@ BM.registerPage('sandbox', function () {
   });
 
   sbCloudCfgBtn.onclick = () => BM.openSettingsModal(sbCloudCfgBtn, 'github');
+  sbCloudReleasesCfgBtn.onclick = () => BM.openSettingsModal(sbCloudReleasesCfgBtn, 'github');
+  sbCloudRefreshBtn.onclick = () => loadCloudReleases();
   sbCloudFps.addEventListener('change', () => {
     sbCloudFps.dataset.userPicked = '1';
   });
   function onSandboxVisibility() {
     if (document.visibilityState === 'visible') {
       refreshVoSourceInfo();
-      if (activeCloudSession && (activeCloudSession.phase === 'queued' || activeCloudSession.phase === 'in_progress')) {
-        handlePollTick();
+      if (activeWatcher && typeof activeWatcher.checkNow === 'function') {
+        activeWatcher.checkNow();
       }
     }
   }
-  document.addEventListener('bm:settings-changed', syncCloudConfigUI);
+  function onSettingsChanged(e) {
+    syncCloudConfigUI();
+    if (!e || !e.detail || e.detail.kind === 'github') {
+      loadCloudReleases();
+    }
+  }
+  document.addEventListener('bm:settings-changed', onSettingsChanged);
   document.addEventListener('visibilitychange', onSandboxVisibility);
   window.addEventListener('focus', refreshVoSourceInfo);
+
+  sbCloudDownloadBtn.onclick = async () => {
+    if (!activeCloudSession || (!activeCloudSession.assetId && !activeCloudSession.assetUrl)) return;
+    const gh = BM.getGithubConfig();
+    if (!gh.hasToken) {
+      BM.openSettingsModal(sbCloudDownloadBtn, 'github');
+      return;
+    }
+    const targetRepo = activeCloudSession.repo || gh.repo;
+    const [owner, repoName] = targetRepo.split('/');
+    sbCloudDownloadBtn.disabled = true;
+    sbCloudDownloadBtn.textContent = 'Mengunduh...';
+    BM.setStatus(sbStatusEl, `Mengunduh ${activeCloudSession.assetName || activeCloudSession.slug + '.mp4'}...`, 'busy');
+    try {
+      const res = await BM.downloadCloudReleaseAsset({
+        owner,
+        repo: repoName,
+        token: gh.token,
+        assetId: activeCloudSession.assetId,
+        assetUrl: activeCloudSession.assetUrl,
+        fileName: activeCloudSession.assetName || `${activeCloudSession.slug || 'video'}.mp4`,
+        browserDownloadUrl: activeCloudSession.assetBrowserUrl
+      });
+      if (disposed) return;
+      BM.setStatus(sbStatusEl, `Berkas ${res.fileName} diunduh ke folder Download perangkat.`, 'ok');
+    } catch (err) {
+      if (disposed) return;
+      BM.setStatus(sbStatusEl, err.message || 'Gagal mengunduh berkas MP4.', 'err');
+    } finally {
+      if (!disposed) {
+        sbCloudDownloadBtn.disabled = false;
+        sbCloudDownloadBtn.textContent = 'Unduh MP4';
+      }
+    }
+  };
 
   sbCloudStopBtn.onclick = () => {
     const prevRunUrl = activeCloudSession ? (activeCloudSession.runUrl || activeCloudSession.actionsUrl) : '';
     const prevDetail = activeCloudSession ? buildSessionDetail(activeCloudSession) : '';
+    stopActiveWatcher();
     stopCloudTimers();
     cloudBusy = false;
     activeCloudSession = null;
@@ -743,6 +976,7 @@ BM.registerPage('sandbox', function () {
     const ratio = sbRatioEl.value === '9:16' ? '9:16' : '16:9';
     const fps = sbCloudFps.value === '30' ? '30' : '60';
     const startedAt = Date.now();
+    stopActiveWatcher();
     stopCloudTimers();
     cloudBusy = true;
     activeCloudSession = { phase: 'uploading', startedAt };
@@ -802,6 +1036,8 @@ BM.registerPage('sandbox', function () {
       const session = {
         ...uploaded,
         phase: 'queued',
+        stageLabel: 'Menunggu runner',
+        statusMessage: `Berkas ${uploaded.filePath} terkirim ke cabang render-tmp. Menunggu runner GitHub Actions...`,
         runId: 0,
         runNumber: 0,
         runUrl: '',
@@ -809,9 +1045,10 @@ BM.registerPage('sandbox', function () {
         startedAt
       };
       BM.saveCloudRenderSession(session);
-      BM.setStatus(sbStatusEl, `Berkas ${session.filePath} berhasil diunggah. Memantau status antrean GitHub Actions...`, 'busy');
-      startCloudPolling(session, true);
+      BM.setStatus(sbStatusEl, `Berkas ${session.filePath} berhasil diunggah. Memantau status render GitHub Actions...`, 'busy');
+      startWatcherForSession(session);
     } catch (err) {
+      stopActiveWatcher();
       stopCloudTimers();
       cloudBusy = false;
       activeCloudSession = null;
@@ -853,13 +1090,15 @@ BM.registerPage('sandbox', function () {
     await refreshVoSourceInfo();
     if (disposed) return;
     restoreCloudSession();
+    loadCloudReleases();
   })();
 
   return () => {
     disposed = true;
     clearTimeout(voCheckTimer);
+    stopActiveWatcher();
     stopCloudTimers();
-    document.removeEventListener('bm:settings-changed', syncCloudConfigUI);
+    document.removeEventListener('bm:settings-changed', onSettingsChanged);
     document.removeEventListener('visibilitychange', onSandboxVisibility);
     window.removeEventListener('focus', refreshVoSourceInfo);
     gate.destroy();
