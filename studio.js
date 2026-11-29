@@ -89,36 +89,36 @@
   ];
 
   const VOICES = [
-    { id: 'Kore', label: 'Kore (Wanita, Tegas & Jernih)' },
-    { id: 'Puck', label: 'Puck (Pria, Lincah & Ceria)' },
-    { id: 'Charon', label: 'Charon (Pria, Informatif & Berat)' },
-    { id: 'Aoede', label: 'Aoede (Wanita, Santai & Mengalir)' },
-    { id: 'Fenrir', label: 'Fenrir (Pria, Bersemangat & Dalam)' },
-    { id: 'Zephyr', label: 'Zephyr (Wanita, Cerah & Ringan)' },
-    { id: 'Leda', label: 'Leda (Wanita, Muda & Segar)' },
-    { id: 'Orus', label: 'Orus (Pria, Tegas & Mantap)' },
-    { id: 'Achernar', label: 'Achernar (Wanita, Lembut)' },
-    { id: 'Achird', label: 'Achird (Pria, Ramah & Akrab)' },
-    { id: 'Algenib', label: 'Algenib (Pria, Serak & Berkarakter)' },
-    { id: 'Algieba', label: 'Algieba (Pria, Halus & Tenang)' },
-    { id: 'Alnilam', label: 'Alnilam (Pria, Tegas & Stabil)' },
-    { id: 'Autonoe', label: 'Autonoe (Wanita, Cerah & Jelas)' },
-    { id: 'Callirrhoe', label: 'Callirrhoe (Wanita, Santai & Luwes)' },
-    { id: 'Despina', label: 'Despina (Wanita, Halus & Rapi)' },
-    { id: 'Enceladus', label: 'Enceladus (Pria, Berbisik & Hangat)' },
-    { id: 'Erinome', label: 'Erinome (Wanita, Jernih & Artikulasi Jelas)' },
-    { id: 'Gacrux', label: 'Gacrux (Wanita, Dewasa & Berwibawa)' },
-    { id: 'Iapetus', label: 'Iapetus (Pria, Jernih & Netral)' },
-    { id: 'Laomedeia', label: 'Laomedeia (Wanita, Ceria & Enerjik)' },
-    { id: 'Pulcherrima', label: 'Pulcherrima (Wanita, Langsung & Ekspresif)' },
-    { id: 'Rasalgethi', label: 'Rasalgethi (Pria, Informatif & Terstruktur)' },
-    { id: 'Sadachbia', label: 'Sadachbia (Pria, Hidup & Antusias)' },
-    { id: 'Sadaltager', label: 'Sadaltager (Pria, Berwawasan & Naratif)' },
-    { id: 'Schedar', label: 'Schedar (Pria, Seimbang & Rata)' },
-    { id: 'Sulafat', label: 'Sulafat (Wanita, Hangat & Empatik)' },
-    { id: 'Umbriel', label: 'Umbriel (Pria, Santai & Ringan)' },
-    { id: 'Vindemiatrix', label: 'Vindemiatrix (Wanita, Lembut & Tenang)' },
-    { id: 'Zubenelgenubi', label: 'Zubenelgenubi (Pria, Kasual & Obrolan)' }
+    { id: 'Kore', gender: 'female', label: 'Kore (Wanita, Tegas & Jernih)' },
+    { id: 'Aoede', gender: 'female', label: 'Aoede (Wanita, Santai & Mengalir)' },
+    { id: 'Zephyr', gender: 'female', label: 'Zephyr (Wanita, Cerah & Ringan)' },
+    { id: 'Leda', gender: 'female', label: 'Leda (Wanita, Muda & Segar)' },
+    { id: 'Achernar', gender: 'female', label: 'Achernar (Wanita, Lembut)' },
+    { id: 'Callirrhoe', gender: 'female', label: 'Callirrhoe (Wanita, Santai & Luwes)' },
+    { id: 'Autonoe', gender: 'female', label: 'Autonoe (Wanita, Cerah & Jelas)' },
+    { id: 'Despina', gender: 'female', label: 'Despina (Wanita, Halus & Rapi)' },
+    { id: 'Erinome', gender: 'female', label: 'Erinome (Wanita, Jernih & Artikulasi Jelas)' },
+    { id: 'Laomedeia', gender: 'female', label: 'Laomedeia (Wanita, Ceria & Enerjik)' },
+    { id: 'Pulcherrima', gender: 'female', label: 'Pulcherrima (Wanita, Langsung & Ekspresif)' },
+    { id: 'Vindemiatrix', gender: 'female', label: 'Vindemiatrix (Wanita, Lembut & Tenang)' },
+    { id: 'Gacrux', gender: 'female', label: 'Gacrux (Wanita, Dewasa & Berwibawa)' },
+    { id: 'Sulafat', gender: 'female', label: 'Sulafat (Wanita, Hangat & Empatik)' },
+    { id: 'Puck', gender: 'male', label: 'Puck (Pria, Lincah & Ceria)' },
+    { id: 'Charon', gender: 'male', label: 'Charon (Pria, Informatif & Berat)' },
+    { id: 'Fenrir', gender: 'male', label: 'Fenrir (Pria, Bersemangat & Dalam)' },
+    { id: 'Orus', gender: 'male', label: 'Orus (Pria, Tegas & Mantap)' },
+    { id: 'Achird', gender: 'male', label: 'Achird (Pria, Ramah & Akrab)' },
+    { id: 'Algenib', gender: 'male', label: 'Algenib (Pria, Serak & Berkarakter)' },
+    { id: 'Algieba', gender: 'male', label: 'Algieba (Pria, Halus & Tenang)' },
+    { id: 'Alnilam', gender: 'male', label: 'Alnilam (Pria, Tegas & Stabil)' },
+    { id: 'Enceladus', gender: 'male', label: 'Enceladus (Pria, Berbisik & Hangat)' },
+    { id: 'Iapetus', gender: 'male', label: 'Iapetus (Pria, Jernih & Netral)' },
+    { id: 'Rasalgethi', gender: 'male', label: 'Rasalgethi (Pria, Informatif & Terstruktur)' },
+    { id: 'Sadachbia', gender: 'male', label: 'Sadachbia (Pria, Hidup & Antusias)' },
+    { id: 'Sadaltager', gender: 'male', label: 'Sadaltager (Pria, Berwawasan & Naratif)' },
+    { id: 'Schedar', gender: 'male', label: 'Schedar (Pria, Seimbang & Rata)' },
+    { id: 'Umbriel', gender: 'male', label: 'Umbriel (Pria, Santai & Ringan)' },
+    { id: 'Zubenelgenubi', gender: 'male', label: 'Zubenelgenubi (Pria, Kasual & Obrolan)' }
   ];
 
   const STYLE_DIRECTIONS = [
@@ -438,13 +438,24 @@
   function populateVoiceSelect(selectEl, selectedId) {
     if (!selectEl) return;
     selectEl.textContent = '';
-    VOICES.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.id;
-      opt.textContent = v.label;
-      selectEl.appendChild(opt);
+    const targetId = getVoice(selectedId).id;
+    const groups = [
+      { label: 'Suara Wanita (14)', items: VOICES.filter(v => v.gender === 'female') },
+      { label: 'Suara Pria (16)', items: VOICES.filter(v => v.gender === 'male') }
+    ];
+    groups.forEach(group => {
+      const og = document.createElement('optgroup');
+      og.label = group.label;
+      group.items.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.id;
+        opt.textContent = v.label;
+        if (v.id === targetId) opt.selected = true;
+        og.appendChild(opt);
+      });
+      selectEl.appendChild(og);
     });
-    selectEl.value = getVoice(selectedId).id;
+    selectEl.value = targetId;
   }
 
   function getStyleDir(id) {
@@ -1603,11 +1614,17 @@
     const prefs = getModelPrefs();
     const targetModel = model || prefs.script || DEFAULT_MODELS.script;
     const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
-    const targetWords = Math.max(12, Math.round(dur * 2.1));
-    const sceneCount = Math.max(3, Math.min(6, Math.round(dur / 7)));
+    const targetWords = Math.max(12, Math.round(dur * 2.4));
+    const minWords = Math.max(10, Math.round(targetWords * 0.96));
+    const maxWords = Math.max(minWords + 6, Math.round(targetWords * 1.06));
+    const minScenes = Math.max(3, Math.min(26, Math.floor(dur / 6.5)));
+    const maxScenes = Math.max(minScenes + 1, Math.min(30, Math.ceil(dur / 5.5)));
     const hookSec = Math.max(2, Math.round(dur * 0.1));
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
+    const longDurRule = dur > 60
+      ? `- WAJIB DURASI PANJANG (${dur} detik): kembangkan detail cerita secara penuh hingga mencapai ${minWords} - ${maxWords} kata dalam ${minScenes} - ${maxScenes} paragraf. DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS benar-benar mencapai target > 60 detik.`
+      : `- Jaga kepadatan naskah tepat di kisaran ${minWords} - ${maxWords} kata dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan ${dur} detik.`;
     const prompt = [
       `Tulis naskah Voice Over (VO) berbahasa Indonesia dengan gaya bahasa lisan obrolan sehari-hari yang natural, mengalir satu napas antar-paragraf, dan siap dibacakan oleh sistem Text-to-Speech.`,
       ``,
@@ -1616,7 +1633,7 @@
       `- Gaya Visual: ${starter.name} (${starter.desc})`,
       `- Arah Gaya Visual: ${styleDir.label}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
-      `- Target Durasi: ${dur} detik (sekitar ${targetWords} kata, dibagi ${sceneCount} paragraf singkat)`,
+      `- Target Durasi & Kalibrasi Kata: ${dur} detik wajib berisi ${minWords} - ${maxWords} kata (target tepat ${targetWords} kata dengan rasio 2.4 kata/detik), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
       `- Mood / Nada: ${spec.mood || 'Santai, dekat, jelas, dan komunikatif seperti mengobrol langsung'}`,
       `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan langkah konkret.'}`,
       ``,
@@ -1624,12 +1641,13 @@
       `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
       `- Hook wajib langsung menohok di 10% durasi pertama (sekitar ${hookSec} detik awal): langsung sebutkan masalah atau pertaruhan nyata tanpa basa-basi pembuka.`,
       `- Sisipkan kalimat penghubung penasaran (rehook) di bagian tengah naskah agar pendengar terus menyimak ke bagian inti.`,
+      longDurRule,
       `- Tutup dengan satu kesimpulan atau ajakan yang konkret, tanpa slogan klise atau kalimat motivasi kosong.`,
       `- DILARANG keras memakai kata baku kaku atau serapan akademis berikut: "adalah", "merupakan", "oleh karena itu", "esensi", "eksistensi", "paradigma", "transformasi", "signifikan", "fundamental", "versi terbaik".`,
       ``,
       `Aturan format keluaran (WAJIB DIPATUHI):`,
       `- Tulis HANYA kalimat narasi yang akan diucapkan oleh pengisi suara.`,
-      `- Pisahkan setiap pergantian adegan atau paragraf dengan satu baris kosong agar sistem TTS memberi jeda napas alami (>= 0.8 detik).`,
+      `- Pisahkan setiap kalimat/paragraf pergantian adegan dengan satu baris kosong agar sistem TTS memberi jeda napas jelas (>= 0.8 detik) yang mudah dideteksi SEG/PARA.`,
       `- DILARANG menyertakan label adegan, penomoran, tanda kurung panggung, bullet, markdown (**/#), angka waktu, atau karakter em dash.`,
       `- Gunakan kalimat pendek, tanda koma, dan tanda titik untuk mengatur intonasi dan ritme napas.`
     ].join('\n');
@@ -1640,7 +1658,10 @@
       stage: 'script',
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7 }
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 8192
+        }
       })
     });
     const out = extractTextCandidate(json).replace(/\u2014/g, ', ');
@@ -1854,6 +1875,7 @@
       `- Fisika Keyframe & Zero Dead Frame (live(t)): gunakan kurva akselerasi alami (power3.out, back.out, expo.out) + stagger 50-90ms; setiap detik wajib punya gerak hidup mikro yang dihitung murni dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).`,
       portraitNotes,
       `- Anti-Kartu Kaku & Anti-Label Klise: bangun visual konkret dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
+      `- Kontrak Durasi Panjang (> 60 Detik): timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir); gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski memuat 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
       `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol sentuh >= 46px + Export Video pada mode ?debug=1.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
@@ -1950,7 +1972,7 @@
       const res = await fetch(starter.file, { cache: 'no-store' });
       if (!res.ok) return '';
       const txt = await res.text();
-      return txt.length > 40000 ? txt.slice(0, 40000) : txt;
+      return txt.length > 120000 ? txt.slice(0, 120000) : txt;
     } catch (_) {
       return '';
     }
@@ -2001,6 +2023,7 @@
       `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / back.out / expo.out + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
       `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
       `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol >= 46px + Export Video).`,
+      `6. Kontrak Durasi Panjang (> 60 Detik): timeline dan animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> ditulis tuntas.`,
       canvasRules,
       templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
       ``,
@@ -2013,12 +2036,19 @@
       stage: 'video',
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.35 }
+        generationConfig: {
+          temperature: 0.35,
+          maxOutputTokens: 16384
+        }
       })
     });
 
     const raw = extractTextCandidate(json);
+    const finishReason = json && json.candidates && json.candidates[0] && json.candidates[0].finishReason;
     const cleanHtml = extractHtmlCode(raw);
+    if (finishReason === 'MAX_TOKENS' && !/<\/html>\s*$/i.test(cleanHtml)) {
+      throw new Error('Keluaran HTML model terpotong sebelum </html> (batas token tercapai). Gunakan fungsi builder SVG/Canvas modular atau bangun lewat Salin Antigravity / Salin AI Luar.');
+    }
     return injectVoDataUrl(cleanHtml, wavDataUrl);
   }
 

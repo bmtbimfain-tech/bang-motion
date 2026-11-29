@@ -30,11 +30,14 @@ const ciArgs = process.env.CI
 
 const browser = await puppeteer.launch({
   headless: 'new',
+  protocolTimeout: 300000,
   args: ['--enable-gpu', '--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist', ...ciArgs],
 });
 const page = await browser.newPage();
+page.setDefaultTimeout(120000);
+page.setDefaultNavigationTimeout(120000);
 page.on('pageerror', (err) => console.error('[pageerror]', err.message));
-await page.goto(URL, { waitUntil: 'networkidle0' });
+await page.goto(URL, { waitUntil: 'networkidle0', timeout: 120000 });
 
 // tunggu sampai modul selesai dimuat dan timeline terpasang
 await page.waitForFunction('window.OPENER && window.OPENER.ready && (!window.OPENER.clipsReady || window.OPENER.clipsReady())', { timeout: 120000 });
@@ -43,7 +46,11 @@ const { W, H } = await page.evaluate(() => ({ W: window.OPENER.W || 1920, H: win
 await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
 await page.evaluate(() => { window.OPENER.tl.pause(0); });
 
-const DURATION = await page.evaluate(() => window.OPENER.DURATION);
+const DURATION = await page.evaluate(() => Number(window.OPENER.DURATION) || (window.OPENER.tl ? window.OPENER.tl.duration() : 0));
+if (!Number.isFinite(DURATION) || DURATION <= 0) {
+  await browser.close();
+  throw new Error('window.OPENER.DURATION tidak valid.');
+}
 const total = Math.ceil(DURATION * FPS);
 console.log(`${total} frame @ ${FPS} fps (${DURATION}s, ${W}x${H}) -> ${OUT}/`);
 
@@ -67,5 +74,5 @@ for(let i = 0; i < total; i++){
   if(i % FPS === 0) process.stdout.write(`\r${i}/${total}  ${t.toFixed(1)}s`);
 }
 
-console.log(`\nselesai — ${total} frame di ${OUT}/`);
+console.log(`\nselesai: ${total} frame di ${OUT}/`);
 await browser.close();

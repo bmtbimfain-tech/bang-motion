@@ -19,6 +19,7 @@
 .key-actions .btn{min-height:48px}
 #bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
 .voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.voice-picker-row select optgroup{font-weight:700}
 .voice-picker-row .btn{white-space:nowrap;padding:0 14px}
 .style-hint-box{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:12.5px;color:var(--ink);line-height:1.5}
 .style-hint-box[data-opener-warn="1"]{border-color:var(--accent)}
@@ -288,6 +289,7 @@ BM.registerPage('brief', function () {
       '.key-actions .btn{min-height:48px}' +
       '#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
       '.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}' +
+      '.voice-picker-row select optgroup{font-weight:700}' +
       '.voice-picker-row .btn{white-space:nowrap;padding:0 14px}' +
       '.style-hint-box{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:12.5px;color:var(--ink);line-height:1.5}' +
       '.style-hint-box[data-opener-warn="1"]{border-color:var(--accent)}' +
@@ -656,6 +658,10 @@ BM.registerPage('brief', function () {
       `     (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
       `   - Pertahankan window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }),`,
       `     kompatibilitas standalone file:// (CSS/JS inline), autoplay + loop tanpa player, panel ?debug=1 (tombol >= 46px + Export Video), dan ?clean=1.`,
+      `6. Kontrak Durasi Panjang (> 60 Detik):`,
+      `   - Timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir).`,
+      `   - Gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih.`,
+      `   - Pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
       ...getStarterSpecificGuide(starter),
@@ -685,7 +691,7 @@ BM.registerPage('brief', function () {
       `Checklist audit sebelum menulis jawaban akhir:`,
       `- Pastikan Audio-First Sync aktif (say di SEG[i]+0.12, unsay 0.30s sebelum SEG[i+1], kamera paralel).`,
       `- Pastikan seluruh animasi berulang memakai live(t) pada onUpdate dan nol repeat: -1 / Date.now() / Math.random() / performance.now().`,
-      `- Pastikan nol kartu kaku, nol label klise (kecuali visual-journalism/white-catalog), panel ?debug=1 utuh, window.OPENER lengkap, dan dokumen berakhir sampai tag </html>.`,
+      `- Pastikan timeline berjalan penuh hingga DUR (${dur} detik, termasuk durasi > 60 dtk dengan 10-16+ segmen SEG via helper SVG/Canvas modular), nol kartu kaku, nol label klise (kecuali visual-journalism/white-catalog), panel ?debug=1 utuh, window.OPENER lengkap, dan dokumen berakhir sampai tag </html>.`,
       ...closingLines,
       `=== AKHIR PERINTAH ===`
     ];
@@ -796,7 +802,7 @@ BM.registerPage('brief', function () {
     bfAudioEl.value = p.audioMode || 'use-vo';
     bfModeEl.value = p.execMode || 'build-now';
     bfScriptEl.value = p.scriptText || '';
-    bfVoiceEl.value = p.voiceName || 'Kore';
+    bfVoiceEl.value = BM.getVoice(p.voiceName).id;
     updateVoMetricsUI(p.voMeta);
     updateStyleHint();
   }
