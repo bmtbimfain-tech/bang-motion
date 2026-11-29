@@ -17,7 +17,9 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.voice-picker-row .btn{white-space:nowrap;padding:0 14px}
 .style-hint-box{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:12.5px;color:var(--ink);line-height:1.5}
 .style-hint-box[data-opener-warn="1"]{border-color:var(--accent)}
 .preset-save-box{padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
@@ -197,8 +199,11 @@
           </div>
           <div class="field-grid cols-2">
             <div class="field">
-              <label for="bfVoice">Suara Bawaan Gemini</label>
-              <select id="bfVoice"></select>
+              <label for="bfVoice">Suara Gemini TTS (30 Pilihan)</label>
+              <div class="voice-picker-row">
+                <select id="bfVoice"></select>
+                <button id="bfTestVoiceBtn" class="btn" type="button">Tes Suara</button>
+              </div>
             </div>
             <div class="field">
               <span class="field-label">Proses Suara &amp; RMS</span>
@@ -281,7 +286,9 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}' +
+      '.voice-picker-row .btn{white-space:nowrap;padding:0 14px}' +
       '.style-hint-box{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1.5px solid var(--rule);font-size:12.5px;color:var(--ink);line-height:1.5}' +
       '.style-hint-box[data-opener-warn="1"]{border-color:var(--accent)}' +
       '.preset-save-box{padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
@@ -316,6 +323,7 @@ BM.registerPage('brief', function () {
   const bfScriptEl = $('#bfScript');
   const genScriptBtn = $('#genScriptBtn');
   const bfVoiceEl = $('#bfVoice');
+  const bfTestVoiceBtn = $('#bfTestVoiceBtn');
   const genTtsBtn = $('#genTtsBtn');
   const bfAudioPlayer = $('#bfAudioPlayer');
   const bfAudioLabel = $('#bfAudioLabel');
@@ -340,12 +348,7 @@ BM.registerPage('brief', function () {
     bfStyleEl.appendChild(opt);
   });
 
-  BM.VOICES.forEach(v => {
-    const opt = document.createElement('option');
-    opt.value = v.id;
-    opt.textContent = v.label;
-    bfVoiceEl.appendChild(opt);
-  });
+  BM.populateVoiceSelect(bfVoiceEl, BM.getProjectState().voiceName);
 
   function refreshConfigSummary() {
     const prefs = BM.getModelPrefs();
@@ -470,7 +473,95 @@ BM.registerPage('brief', function () {
     return base.replace(/\nLangkah Kerja:[\s\S]*$/, '\n' + langkahKerja);
   }
 
-  function composeExternalTaskSection({ spec, starter, scriptText, voMeta }) {
+  function getStarterSpecificGuide(starter) {
+    const id = starter && starter.id ? starter.id : 'kartun';
+    if (id === 'opener') {
+      return [
+        `Mesin aktif: 01 Opener 3D (WebGL + DOM, merujuk opener-konsep.md).`,
+        `- Pilih 1 konsep yang lahir langsung dari karakter produk:`,
+        `  misalnya tur UI produk hidup, klaim -> cara -> hasil, portal push-through,`,
+        `  estafet benda antar-babak, atau pamer sistem brand.`,
+        `- DILARANG memakai kerangka klise template:`,
+        `  (teks zoom keluar kiri -> 3 kartu fitur sejajar -> input diketik -> logo + CTA di tengah).`,
+        `- Transisi antar-adegan wajib dibawa pergerakan benda, whip kamera, atau aksi UI,`,
+        `  bukan sekadar cross-fade atau light leak di setiap batas.`,
+        `- Segera ganti seluruh warna abu-abu, font sistem, dan latar nebula placeholder:`,
+        `  matikan latar WebGL bila arah gaya terpilih bukan gelap atau nebula.`,
+        `- Pertahankan 8 pintu teks deterministik hanya bila selaras dengan tanda tangan gerak.`
+      ];
+    }
+    if (id === 'kontinu') {
+      return [
+        `Mesin aktif: 02 Explainer Kontinu (SVG Aliran, merujuk explainer.md).`,
+        `- Pertahankan satu subjek utama yang hadir dan melaju/berubah kontinu dari awal`,
+        `  sampai akhir melintasi dunia parallax yang terus mengalir.`,
+        `- Angka, label fakta, dan penanda jarak wajib menyatu di dalam ruang dunia:`,
+        `  biarkan subjek melintas di depan atau melewati fakta tersebut.`,
+        `- Ganti sudut pandang antar-fakta (tampak samping, peta rute, instrumen speedometer/grafik,`,
+        `  interior, tampak depan) agar tidak terjadi 3 adegan beruntun bersudut identik.`
+      ];
+    }
+    if (id === 'panggung') {
+      return [
+        `Mesin aktif: 07 Kartun Panggung (SVG Sendi, merujuk kartun-panggung.md).`,
+        `- Bangun satu panggung penuh seukuran frame per adegan.`,
+        `- Zoom kamera di dalam panggung wajib 1.08 sampai 1.95 (dilarang zoom miniatur < 1.08).`,
+        `- Perpindahan antar-panggung memakai cut tajam atau geser whoosh 96px, bukan fade.`,
+        `- Putar rig karakter bersendi HANYA lewat proxy transform manual J():`,
+        `  DILARANG menyentuh sendi langsung dengan transformOrigin/rotation GSAP atau tween x/y`,
+        `  pada grup SVG ber-translate.`,
+        `- NOL caption atau subtitle overlay di layar; seluruh teks hanya tampil diegetik`,
+        `  di dalam properti panggung (papan nama, layar, poster, dokumen).`,
+        `- Isi setiap panggung dengan minimal 10 benda hidup yang beraksi bersamaan.`
+      ];
+    }
+    if (id === 'canvas') {
+      return [
+        `Mesin aktif: 08 Canvas Shorts Paket C (Canvas 2D + SFX prosedural).`,
+        `- Susun seluruh adegan pada array SCENES = [{ id, dur, draw(ctx, s) }]`,
+        `  dengan jumlah durasi seluruh scene persis sama dengan DUR (dan cocok dengan PARA).`,
+        `- Gambar seluruh visual deterministik di <canvas id="cv"> memakai s.t, s.dur, s.p,`,
+        `  s.gt, s.w, s.h, s.cx, s.cy, s.portrait, dan PRNG s.rand(seed) (nol Math.random()).`,
+        `- Jadwalkan efek suara Web Audio prosedural s.sfx(type, at, vol, pitch)`,
+        `  ('tick', 'pop', 'thud', 'paper', 'click', 'ding', 'swish') tepat pada ketukan segmen.`,
+        `- Gunakan s.caption(words) berpenanda key: true hanya di dalam zona aman panggung.`,
+        `- Pertahankan jalur Export Video langsung dari kanvas (<canvas id="cv">)`,
+        `  lewat WebCodecs (VideoEncoder + mp4-muxer@5.1.3) dengan fallback MediaRecorder.`
+      ];
+    }
+    const collageVariant = {
+      kartun: [
+        `- Karakter varian 03 Kolase Kartun: dasar kertas krem bertekstur + grain halus,`,
+        `  potongan cutout ilustrasi berani, pill warna aksen, dan tipografi display ramah.`
+      ],
+      jurnalisme: [
+        `- Karakter varian 04 Kolase Jurnalisme: latar dokumenter gelap bergrain,`,
+        `  tag kredit sumber tegas, garis hubung putus-putus, dan sorotan highlighter kontras.`
+      ],
+      katalog: [
+        `- Karakter varian 05 Kolase Katalog: meja bedah putih bergrid samar,`,
+        `  cutout objek rapi, panah spesifikasi teknis, dan cap stempel bukti.`
+      ],
+      sketsa: [
+        `- Karakter varian 06 Kolase Sketsa: kertas sepia hangat bertekstur,`,
+        `  ilustrasi garis tinta/ukiran dengan blend multiply, serif klasik, dan aksen karat/emas.`
+      ]
+    }[id] || [
+      `- Pertahankan satu dunia kolase/kertas bersama dari awal sampai akhir.`
+    ];
+    return [
+      `Mesin aktif: Kolase Explainer (${starter.num} ${starter.name}, merujuk explainer.md).`,
+      `- Tiap adegan membangun 3 sampai 5 elemen kolase bertahap per frasa:`,
+      `  cutout ilustrasi, dokumen, stempel, selotip, garis anotasi, dan sorotan warna.`,
+      `- Koreografi kamera wajib hidup: close-up detail pencerita -> meluncur ke elemen`,
+      `  berikutnya -> zoom out memperlihatkan hubungan ruang; hindari fade di kamera diam.`,
+      `- SELURUH gambar, ilustrasi, peta, stempel, dan tekstur wajib dibuat dengan`,
+      `  inline SVG atau Canvas 2D murni tanpa URL gambar eksternal agar 100% aman di file://.`,
+      ...collageVariant
+    ];
+  }
+
+  async function buildExternalAiPackage({ spec, starter, scriptText, voMeta }) {
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
@@ -484,52 +575,119 @@ BM.registerPage('brief', function () {
     let audioBlock = '- Suara / VO: Tanpa suara/VO (visual murni).';
     if (voMeta && voMeta.snippet && hasScript) {
       audioBlock = [
-        `- Suara / VO: Sinkronkan <audio id="vo" src="" preload="auto"></audio> (biarkan src="" kosong agar Sandbox otomatis menyuntikkan WAV) dengan naskah dan timing berikut:`,
-        ``,
-        `Naskah VO:`,
+        `- Suara / VO: Sinkronkan <audio id="vo" src="" preload="auto"></audio>`,
+        `  (biarkan src="" kosong agar Sandbox otomatis menyuntikkan WAV)`,
+        `  Naskah VO:`,
         hasScript,
-        ``,
-        `Timing Deteksi Jeda (SEG / PARA / DUR):`,
+        `  Timing Deteksi Jeda (SEG / PARA / DUR):`,
         voMeta.snippet
       ].join('\n');
     } else if (voMeta && voMeta.snippet) {
       audioBlock = [
-        `- Suara / VO: Sinkronkan adegan dan <audio id="vo" src="" preload="auto"></audio> (biarkan src="" kosong untuk injeksi Sandbox) dengan timing berikut:`,
-        ``,
-        `Timing Deteksi Jeda (SEG / PARA / DUR):`,
+        `- Suara / VO: Sinkronkan adegan dengan <audio id="vo" src="" preload="auto"></audio>`,
+        `  (biarkan src="" kosong untuk injeksi Sandbox)`,
+        `  Timing Deteksi Jeda (SEG / PARA / DUR):`,
         voMeta.snippet
       ].join('\n');
     } else if (hasScript) {
       audioBlock = [
-        `- Suara / VO: Gunakan <audio id="vo" src="" preload="auto"></audio> dengan naskah VO berikut:`,
-        ``,
-        `Naskah VO:`,
+        `- Suara / VO: Gunakan <audio id="vo" src="" preload="auto"></audio> dengan naskah berikut:`,
+        `  Naskah VO:`,
         hasScript
       ].join('\n');
     } else if (spec.audioMode === 'new-vo') {
-      audioBlock = '- Suara / VO: Sertakan naskah VO lengkap berbahasa Indonesia sesuai durasi di pesan penyerahan serta siapkan <audio id="vo" src="" preload="auto"></audio> beserta konstanta SEG, PARA, dan DUR.';
+      audioBlock = [
+        `- Suara / VO: Tulis naskah VO berbahasa Indonesia bergaya lisan obrolan natural`,
+        `  sesuai target durasi, lalu siapkan <audio id="vo" src="" preload="auto"></audio>`,
+        `  beserta konstanta SEG, PARA, dan DUR.`
+      ].join('\n');
     } else if (spec.audioMode === 'use-vo') {
       audioBlock = '- Suara / VO: Siapkan <audio id="vo" src="" preload="auto"></audio> beserta konstanta SEG, PARA, dan DUR.';
     }
 
-    const portraitNotes = ratio === '9:16'
-      ? `- Setel ASPECT = '9:16' (1080x1920). Wajib me-reflow layout secara vertikal (atas, tengah, bawah), membungkus teks judul max-width 920px, mengutamakan gerak kamera Y dan Z berpusat di (CX, CY), dan menjaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
-      : `- Setel ASPECT = '16:9' (1920x1080).`;
+    const portraitLines = ratio === '9:16'
+      ? [
+        `- Reflow 9:16 (WAJIB):`,
+        `  - Setel ASPECT = '9:16' (1080x1920) dan susun tata letak vertikal (atas, tengah, bawah).`,
+        `  - Bungkus teks judul ke 2-3 baris pendek (max-width: 920px).`,
+        `  - Utamakan gerak kamera sumbu Y dan Z berpusat di (CX, CY), latar tetap full-bleed.`,
+        `  - Jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px)`,
+        `    supaya teks tidak tertutup antarmuka Shorts, Reels, atau TikTok.`
+      ]
+      : [
+        `- Rasio 16:9: setel ASPECT = '16:9' (1920x1080) dan dukung ?ratio=9:16 bila dibuka vertikal.`
+      ];
 
-    const canvasInstr = starter.id === 'canvas'
-      ? `\n- Khusus Canvas Shorts (Paket C): susun setiap adegan di array SCENES menggunakan draw(ctx, s) dengan s.t, s.dur, s.p, s.rand(seed), s.sfx(type, at, vol, pitch), dan s.caption(words) berpenanda key: true.`
-      : '';
+    let starterCode = '';
+    let starterIncluded = false;
+    let starterErrMsg = '';
+    try {
+      const res = await fetch(`./${starterRel}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rawStarter = await res.text();
+      if (!rawStarter.trim()) throw new Error('Berkas starter kosong');
+      starterCode = rawStarter.trimEnd();
+      starterIncluded = true;
+    } catch (err) {
+      starterErrMsg = err && err.message ? err.message : 'fetch lokal diblokir';
+    }
 
-    const closingInstr = spec.execMode === 'brief-first'
-      ? `Instruksi Penutup: Tulis Style Brief maksimal 5 baris beserta rundown detik absolut, lalu keluarkan SELURUH kode hasil modifikasi dari FILE 2 (${starterRel}) dalam SATU blok kode HTML mandiri lengkap (dari <!doctype html> hingga </html>) tanpa dipotong dan siap ditempel ke Sandbox.`
-      : `Instruksi Penutup: Tulis Style Brief maksimal 5 baris, lalu langsung keluarkan SELURUH kode hasil modifikasi dari FILE 2 (${starterRel}) dalam SATU blok kode HTML mandiri lengkap (dari <!doctype html> hingga </html>) tanpa dipotong dan siap ditempel ke Sandbox.`;
+    const starterSection = starterIncluded
+      ? starterCode
+      : `CATATAN: Kode berkas ${starterRel} belum termuat otomatis (${starterErrMsg}). Lampirkan isi berkas ${starterRel} secara manual bersama paket ini.`;
 
-    return [
-      `Modifikasi kode starter pada FILE 2 (${starterRel}) mengikuti seluruh aturan pada FILE 1 (SKILL.md).`,
+    const closingLines = spec.execMode === 'brief-first'
+      ? [
+        `1. Tulis Style Brief maksimal 5 baris beserta rundown detik absolut lebih dulu untuk disetujui.`,
+        `2. Setelah disetujui, keluarkan SATU blok kode HTML mandiri lengkap (<!doctype html> sampai </html>)`,
+        `   hasil modifikasi ${starterRel}, utuh tanpa dipotong dan tanpa komentar placeholder.`
+      ]
+      : [
+        `1. Tulis Style Brief maksimal 5 baris di awal jawaban.`,
+        `2. Langsung keluarkan SATU blok kode HTML mandiri lengkap (<!doctype html> sampai </html>)`,
+        `   hasil modifikasi ${starterRel}, utuh tanpa dipotong, tanpa komentar "// ...", siap tempel ke Sandbox.`
+      ];
+
+    const headerLines = [
+      `=== PAKET MANDIRI AI LUAR: BANG MOTION STUDIO ===`,
+      `Gunakan paket instruksi mandiri dan kode starter berikut untuk membangun satu berkas HTML`,
+      `motion graphic web sinematik yang hidup setiap detik (bukan slide presentasi/PPT).`,
       ``,
-      `Spesifikasi Proyek:`,
+      `=== BAGIAN A: KONTRAK INTI & ALASAN ANTI-PPT ===`,
+      `1. Video bukan slide PPT:`,
+      `   - DILARANG memakai <section> statis atau fade antar-kartu, karena penonton langsung`,
+      `     menganggapnya presentasi membosankan.`,
+      `   - Wajib ada gerak kamera aktif pada #world dan minimal 2 lapis permukaan latar`,
+      `     (dasar + cahaya/tekstur/gradien/butiran); latar flat satu warna ditolak.`,
+      `2. Deterministik mutlak berbasis tl.time():`,
+      `   - DILARANG memakai Math.random(), Date.now(), performance.now(), atau requestAnimationFrame`,
+      `     mandiri per frame, karena render frame-by-frame di headless browser akan melompat dan berbeda.`,
+      `   - Hitung seluruh posisi, getar sinus, partikel, dan angka berjalan`,
+      `     (font-variant-numeric: tabular-nums) langsung dari tl.time() GSAP timeline paused.`,
+      `3. Satu kalimat satu aksi visual:`,
+      `   - Setiap potongan ucapan VO (SEG/PARA) memicu satu perubahan visual konkret yang lahir dari topik,`,
+      `     bukan sekadar ikon generik atau deretan 3 kartu fitur sejajar.`,
+      `   - Batasi maksimal 2 tingkat teks per adegan (judul utama bobot 500-600 sentence case`,
+      `     tanpa titik otomatis di frasa pendek + 1 label dunia bila perlu).`,
+      `4. Kontras & Safe Zone 9:16:`,
+      `   - Latar tunduk pada keterbacaan teks: kantong teks luminance <= 25% untuk huruf terang`,
+      `     atau >= 80% untuk huruf gelap; ukuran teks body >= 44px, label >= 34px, kredit >= 30px.`,
+      `   - Pada 9:16 (1080x1920), jaga elemen penting di dalam safe zone`,
+      `     (atas >= 190px, bawah >= 260px, sisi >= 72px) agar aman dari UI Shorts/Reels/TikTok.`,
+      `5. Kontrak Arsitektur & Standalone file://:`,
+      `   - Pertahankan window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }).`,
+      `   - Semua CSS dan JS wajib inline dalam satu berkas HTML (tanpa <script type="module" src> lokal).`,
+      `   - Putar autoplay + loop tanpa player di layar; bila ada suara dan autoplay diblokir,`,
+      `     tahan di frame 0 lalu mulai bersama pada gestur pertama.`,
+      `   - Pertahankan panel ?debug=1 (#dbg di luar #stage, tombol sentuh >= 46px + Export Video)`,
+      `     serta parameter ?clean=1 yang menahan autoplay untuk render otomatis.`,
+      ``,
+      `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
+      ...getStarterSpecificGuide(starter),
+      ``,
+      `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
-      `- Starter Basis (FILE 2): ${starterRel} (${starter.name})`,
+      `- Starter Basis: ${starterRel} (${starter.name})`,
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
       `- Mood & Warna Brand: ${mood}`,
@@ -537,27 +695,33 @@ BM.registerPage('brief', function () {
       `  Resep Arah Gaya: ${styleDir.recipe}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
       `  Resep Kerangka Adegan: ${concept.recipe}`,
+      ...portraitLines,
       audioBlock,
-      ``,
-      `Poin Utama / Alur Cerita:`,
+      `- Poin Utama / Alur Cerita:`,
       points,
       ``,
-      `Aturan Teknis & Anti-PPT:`,
-      `- Patuhi seluruh Larangan Struktural Anti-PPT pada SKILL.md (bukan slide <section> yang di-fade, <= 2 tingkat teks per adegan, gerak kamera dan latar yang hidup setiap detik).${canvasInstr}`,
-      portraitNotes,
-      `- Pertahankan determinisme murni berbasis tl.time() (nol Date.now(), Math.random(), atau performance.now() per frame), kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), dan kompatibilitas file:// satu berkas HTML mandiri.`,
-      `- Pertahankan atau sertakan panel ?debug=1 (#dbg di luar #stage) dengan tombol kontrol ramah layar sentuh dan Export Video.`,
-      ``,
-      closingInstr
-    ].join('\n');
-  }
+      `=== BAGIAN D: KODE STARTER LENGKAP ===`,
+      `=== FILE STARTER ===`
+    ];
 
-  async function fetchLocalText(relUrl) {
-    const res = await fetch(relUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${relUrl}`);
-    const text = await res.text();
-    if (!text.trim()) throw new Error(`Isi ${relUrl} kosong`);
-    return text;
+    const footerLines = [
+      ``,
+      `=== PENUTUP & PENGAMAN POTONGAN ===`,
+      `Checklist audit sebelum menulis jawaban akhir:`,
+      `- Pastikan nol Date.now() / Math.random() / performance.now() di jalur animasi.`,
+      `- Pastikan bukan <section> fade statis, panel ?debug=1 utuh, window.OPENER lengkap,`,
+      `  dan dokumen berakhir penuh sampai tag </html>.`,
+      ...closingLines,
+      `=== AKHIR PERINTAH ===`
+    ];
+
+    const text = [...headerLines, starterSection, ...footerLines].join('\n');
+    return {
+      text,
+      starterIncluded,
+      starterRel,
+      headerLines: headerLines.length + footerLines.length
+    };
   }
 
   function downloadBackupTxt(fileName, content) {
@@ -630,7 +794,7 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn].forEach(el => { el.disabled = flag; });
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn].forEach(el => { el.disabled = flag; });
     const hasTopic = Boolean(bfTopicEl.value.trim());
     bfCopyPromptBtn.disabled = flag || !hasTopic;
     bfCopyExternalBtn.disabled = flag || !hasTopic;
@@ -891,6 +1055,22 @@ BM.registerPage('brief', function () {
     }
   };
 
+  bfTestVoiceBtn.onclick = async () => {
+    if (busy) return;
+    BM.saveProjectState({ voiceName: bfVoiceEl.value });
+    setBusyState(true);
+    try {
+      await BM.previewVoiceSample(bfVoiceEl.value, (msg, kind) => {
+        BM.setStatus(pipelineStatusEl, msg, kind);
+      });
+    } catch (err) {
+      BM.setStatus(pipelineStatusEl, `Gagal tes suara: ${err.message}`, 'err');
+      if (!BM.hasUsableKey()) BM.openSettingsModal(bfTestVoiceBtn);
+    } finally {
+      setBusyState(false);
+    }
+  };
+
   genVideoBtn.onclick = async () => {
     setBusyState(true);
     try {
@@ -955,73 +1135,34 @@ BM.registerPage('brief', function () {
     const starter = BM.getStarter(spec.starterId);
     const voMeta = BM.getProjectState().voMeta;
     const slug = makeTopicSlug(spec.topic);
-    const starterRel = String(starter.file || '').replace(/^\.\//, '');
-    const backupName = `bahan-${slug}.txt`;
-    const taskSection = composeExternalTaskSection({
-      spec,
-      starter,
-      scriptText: bfScriptEl.value,
-      voMeta
-    });
+    const backupName = `paket-${slug}.txt`;
 
     setBusyState(true);
-    BM.setStatus(pipelineStatusEl, `Mengambil SKILL.md dan ${starterRel}...`, 'busy');
+    BM.setStatus(pipelineStatusEl, `Menyusun paket mandiri AI luar dan ${starter.file}...`, 'busy');
     try {
-      const [skillText, starterText] = await Promise.all([
-        fetchLocalText('./SKILL.md'),
-        fetchLocalText(`./${starterRel}`)
-      ]);
-      const fullBundle = [
-        `=== FILE 1: SKILL.md ===`,
-        skillText.trimEnd(),
-        ``,
-        `=== FILE 2: ${starterRel} ===`,
-        starterText.trimEnd(),
-        ``,
-        `=== TUGAS & SPESIFIKASI VIDEO ===`,
-        taskSection
-      ].join('\n');
-
-      const charStr = fullBundle.length.toLocaleString('id-ID');
-      const kbStr = (new Blob([fullBundle]).size / 1024).toFixed(1);
-      const copied = await tryCopyLargeText(fullBundle);
+      const pkg = await buildExternalAiPackage({
+        spec,
+        starter,
+        scriptText: bfScriptEl.value,
+        voMeta
+      });
+      const charStr = pkg.text.length.toLocaleString('id-ID');
+      const kbStr = (new Blob([pkg.text]).size / 1024).toFixed(1);
+      const copied = await tryCopyLargeText(pkg.text);
       if (copied) {
         BM.setStatus(
           pipelineStatusEl,
-          `Paket AI Luar berhasil disalin (${charStr} karakter / ${kbStr} KB: SKILL.md + ${starterRel} + tugas).`,
-          'ok'
+          pkg.starterIncluded
+            ? `Paket AI Luar mandiri disalin (${charStr} karakter / ${kbStr} KB: kontrak inti + panduan starter + ${pkg.starterRel}).`
+            : `Paket AI Luar disalin (${charStr} karakter / ${kbStr} KB). Lampirkan ${pkg.starterRel} secara manual karena browser memblokir fetch lokal.`,
+          pkg.starterIncluded ? 'ok' : 'err'
         );
       } else {
-        downloadBackupTxt(backupName, fullBundle);
+        downloadBackupTxt(backupName, pkg.text);
         BM.setStatus(
           pipelineStatusEl,
           `Clipboard menolak teks besar (${charStr} karakter / ${kbStr} KB). Berkas cadangan "${backupName}" otomatis diunduh.`,
-          'ok'
-        );
-      }
-    } catch (err) {
-      const fallbackNote = window.location.protocol === 'file:'
-        ? `Catatan: Browser memblokir fetch() otomatis pada mode file://. Lampirkan SKILL.md dan ${starterRel} secara manual bersama isi tugas di bawah ini.`
-        : `Catatan: Gagal mengambil SKILL.md atau ${starterRel} (${err.message}). Lampirkan kedua berkas tersebut secara manual bersama isi tugas di bawah ini.`;
-      const fallbackBundle = [
-        fallbackNote,
-        ``,
-        `=== TUGAS & SPESIFIKASI VIDEO ===`,
-        taskSection
-      ].join('\n');
-      downloadBackupTxt(backupName, fallbackBundle);
-
-      if (window.location.protocol === 'file:') {
-        BM.setStatus(
-          pipelineStatusEl,
-          `Mode file:// memblokir fetch() SKILL.md & ${starterRel}. Berkas cadangan "${backupName}" berisi tugas telah diunduh otomatis; buka Studio lewat server lokal/PWA atau lampirkan SKILL.md dan ${starterRel} secara manual.`,
-          'err'
-        );
-      } else {
-        BM.setStatus(
-          pipelineStatusEl,
-          `Gagal memuat bahan (${err.message}). Spesifikasi tugas telah diunduh otomatis sebagai "${backupName}"; muat ulang saat online atau lampirkan SKILL.md dan ${starterRel} secara manual.`,
-          'err'
+          pkg.starterIncluded ? 'ok' : 'err'
         );
       }
     } finally {
@@ -1031,6 +1172,7 @@ BM.registerPage('brief', function () {
 
   return () => {
     disposed = true;
+    BM.stopVoiceSample();
     document.removeEventListener('bm:settings-changed', refreshConfigSummary);
     document.removeEventListener('bm:preset-applied', onPresetApplied);
     document.removeEventListener('bm:workspace-reset', onWorkspaceReset);

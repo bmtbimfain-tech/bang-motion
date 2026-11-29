@@ -14,6 +14,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="studio.css">
+<style id="bmVoPageStyle">
+.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
+.key-actions .btn{min-height:48px}
+.voice-test-box{margin-bottom:12px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
+.voice-test-box .helper-note{margin-top:6px}
+.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.voice-picker-row select,.voice-picker-row .btn{min-height:48px}
+.voice-picker-row .btn{white-space:nowrap;padding:0 14px}
+.vo-bridge-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.vo-bridge-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 12px;white-space:normal;line-height:1.25}
+@media (min-width:640px){
+  .vo-bridge-actions{grid-template-columns:minmax(0,1fr) auto}
+  .vo-bridge-actions .btn{width:auto}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Langsung ke area kerja</a>
@@ -44,6 +59,16 @@
   <div class="two-col">
     <div class="surface-box">
       <h3>Sumber Audio &amp; Ambang Deteksi</h3>
+      <div class="voice-test-box">
+        <div class="field">
+          <label for="voVoice">Suara Gemini TTS (30 Pilihan)</label>
+          <div class="voice-picker-row">
+            <select id="voVoice"></select>
+            <button id="voTestVoiceBtn" class="btn btn-secondary" type="button">Tes Suara</button>
+          </div>
+        </div>
+        <p class="helper-note">Pilihan suara otomatis tersinkron ke Brief AI. Sampel suara disimpan di cache sesi agar hemat kuota.</p>
+      </div>
       <div class="field-grid">
         <div class="field">
           <label for="voFile">Unggah audio VO dari perangkat (WAV, MP3, M4A, OGG)</label>
@@ -74,8 +99,7 @@
       <div class="controls-grid" style="margin-top:12px">
         <button id="voRecalcBtn" class="btn" type="button" disabled>Hitung Ulang Jeda</button>
         <button id="voDownloadBtn" class="btn" type="button" disabled>Unduh Audio</button>
-        <button id="voToBriefBtn" class="btn btn-primary" type="button" disabled>Pakai di Brief AI</button>
-        <button id="voClearBtn" class="btn" type="button" disabled>Hapus Audio</button>
+        <button id="voClearBtn" class="btn btn-span-2" type="button" disabled>Hapus Audio</button>
       </div>
       <p id="voStatus" class="status-banner" role="status" aria-live="polite">Belum ada audio aktif. Unggah rekaman suara atau buat audio TTS dari halaman Brief AI.</p>
     </div>
@@ -96,8 +120,9 @@
         <span>Paragraf: <strong>0 adegan</strong></span>
       </div>
       <pre id="voCode" class="code-out">Belum ada hasil. Setelah audio dimuat, array SEG, PARA, dan DUR muncul di sini.</pre>
-      <div class="controls-bar">
-        <button id="voCopyBtn" class="btn btn-primary" type="button" disabled>Salin Array SEG / PARA / DUR</button>
+      <div class="vo-bridge-actions">
+        <button id="voToBriefBtn" class="btn btn-primary" type="button" disabled>Lanjut Racik Video di Brief AI</button>
+        <button id="voCopyBtn" class="btn" type="button" disabled>Salin Array SEG / PARA / DUR</button>
       </div>
       <details class="details-box">
         <summary>Rincian waktu jeda dan potongan ucapan</summary>
@@ -134,6 +159,25 @@ BM.registerPage('vo', function (shell) {
   'use strict';
   const $ = BM.$;
 
+  if (!document.getElementById('bmVoPageStyle')) {
+    const st = document.createElement('style');
+    st.id = 'bmVoPageStyle';
+    st.textContent =
+      '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
+      '.key-actions .btn{min-height:48px}' +
+      '.voice-test-box{margin-bottom:12px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
+      '.voice-test-box .helper-note{margin-top:6px}' +
+      '.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}' +
+      '.voice-picker-row select,.voice-picker-row .btn{min-height:48px}' +
+      '.voice-picker-row .btn{white-space:nowrap;padding:0 14px}' +
+      '.vo-bridge-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}' +
+      '.vo-bridge-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 12px;white-space:normal;line-height:1.25}' +
+      '@media (min-width:640px){.vo-bridge-actions{grid-template-columns:minmax(0,1fr) auto}.vo-bridge-actions .btn{width:auto}}';
+    document.head.appendChild(st);
+  }
+
+  const voVoiceEl = $('#voVoice');
+  const voTestVoiceBtn = $('#voTestVoiceBtn');
   const voFileEl = $('#voFile');
   const voPlayerEl = $('#voPlayer');
   const voPlayerLabel = $('#voPlayerLabel');
@@ -155,12 +199,36 @@ BM.registerPage('vo', function (shell) {
   let currentMeta = null;
   let currentPayload = null;
   let playerObjectUrl = '';
+  let testingVoice = false;
   let disposed = false;
 
   const proj = BM.getProjectState();
+  BM.populateVoiceSelect(voVoiceEl, proj.voiceName);
   voThEl.value = String(proj.voTh != null ? proj.voTh : -30);
   voMinEl.value = String(proj.voMin != null ? proj.voMin : 0.45);
   voParEl.value = String(proj.voPar != null ? proj.voPar : 0.80);
+
+  voVoiceEl.addEventListener('change', () => {
+    BM.saveProjectState({ voiceName: voVoiceEl.value });
+  });
+
+  voTestVoiceBtn.onclick = async () => {
+    if (testingVoice) return;
+    testingVoice = true;
+    voTestVoiceBtn.disabled = true;
+    BM.saveProjectState({ voiceName: voVoiceEl.value });
+    try {
+      await BM.previewVoiceSample(voVoiceEl.value, (msg, kind) => {
+        BM.setStatus(voStatus, msg, kind);
+      });
+    } catch (err) {
+      BM.setStatus(voStatus, `Gagal tes suara: ${err.message}`, 'err');
+      if (!BM.hasUsableKey()) BM.openSettingsModal(voTestVoiceBtn);
+    } finally {
+      testingVoice = false;
+      voTestVoiceBtn.disabled = false;
+    }
+  };
 
   const offTheme = shell.onThemeChange(() => BM.drawWaveform(voCanvas, currentMeta));
 
@@ -267,15 +335,35 @@ BM.registerPage('vo', function (shell) {
   };
 
   voToBriefBtn.onclick = () => {
+    const th = Number(voThEl.value);
+    const minSil = Math.max(0.05, Number(voMinEl.value) || 0.45);
+    const par = Math.max(minSil, Number(voParEl.value) || 0.80);
+    const patch = {
+      voiceName: voVoiceEl.value,
+      voTh: Number.isFinite(th) ? th : -30,
+      voMin: minSil,
+      voPar: par
+    };
     if (currentMeta) {
-      BM.saveProjectState({
-        dur: Math.max(3, Math.round(currentMeta.dur)),
-        audioMode: 'use-vo',
-        voMeta: currentMeta
-      });
+      patch.dur = Math.max(3, Math.round(currentMeta.dur));
+      patch.audioMode = 'use-vo';
+      patch.voMeta = currentMeta;
     }
+    BM.saveProjectState(patch);
     BM.navigate('brief.html');
   };
+
+  function onWorkspaceReset() {
+    decodedBuffer = null;
+    voFileEl.value = '';
+    BM.populateVoiceSelect(voVoiceEl, 'Kore');
+    setPlayerSource(null);
+    applyMetaUI(null);
+    voRecalcBtn.disabled = true;
+    BM.setStatus(voStatus, 'Audio VO dibersihkan karena proyek direset.');
+  }
+
+  document.addEventListener('bm:workspace-reset', onWorkspaceReset);
 
   voClearBtn.onclick = async () => {
     decodedBuffer = null;
@@ -319,6 +407,8 @@ BM.registerPage('vo', function (shell) {
   return () => {
     disposed = true;
     offTheme();
+    BM.stopVoiceSample();
+    document.removeEventListener('bm:workspace-reset', onWorkspaceReset);
     try {
       voPlayerEl.pause();
       voPlayerEl.removeAttribute('src');

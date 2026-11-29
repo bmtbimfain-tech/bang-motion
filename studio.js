@@ -89,11 +89,36 @@
   ];
 
   const VOICES = [
-    { id: 'Kore', label: 'Kore (Jernih & Tegas)' },
-    { id: 'Puck', label: 'Puck (Hangat & Lincah)' },
-    { id: 'Charon', label: 'Charon (Berat & Dokumenter)' },
-    { id: 'Aoede', label: 'Aoede (Halus & Naratif)' },
-    { id: 'Fenrir', label: 'Fenrir (Dalam & Enerjik)' }
+    { id: 'Kore', label: 'Kore (Wanita, Tegas & Jernih)' },
+    { id: 'Puck', label: 'Puck (Pria, Lincah & Ceria)' },
+    { id: 'Charon', label: 'Charon (Pria, Informatif & Berat)' },
+    { id: 'Aoede', label: 'Aoede (Wanita, Santai & Mengalir)' },
+    { id: 'Fenrir', label: 'Fenrir (Pria, Bersemangat & Dalam)' },
+    { id: 'Zephyr', label: 'Zephyr (Wanita, Cerah & Ringan)' },
+    { id: 'Leda', label: 'Leda (Wanita, Muda & Segar)' },
+    { id: 'Orus', label: 'Orus (Pria, Tegas & Mantap)' },
+    { id: 'Achernar', label: 'Achernar (Wanita, Lembut)' },
+    { id: 'Achird', label: 'Achird (Pria, Ramah & Akrab)' },
+    { id: 'Algenib', label: 'Algenib (Pria, Serak & Berkarakter)' },
+    { id: 'Algieba', label: 'Algieba (Pria, Halus & Tenang)' },
+    { id: 'Alnilam', label: 'Alnilam (Pria, Tegas & Stabil)' },
+    { id: 'Autonoe', label: 'Autonoe (Wanita, Cerah & Jelas)' },
+    { id: 'Callirrhoe', label: 'Callirrhoe (Wanita, Santai & Luwes)' },
+    { id: 'Despina', label: 'Despina (Wanita, Halus & Rapi)' },
+    { id: 'Enceladus', label: 'Enceladus (Pria, Berbisik & Hangat)' },
+    { id: 'Erinome', label: 'Erinome (Wanita, Jernih & Artikulasi Jelas)' },
+    { id: 'Gacrux', label: 'Gacrux (Wanita, Dewasa & Berwibawa)' },
+    { id: 'Iapetus', label: 'Iapetus (Pria, Jernih & Netral)' },
+    { id: 'Laomedeia', label: 'Laomedeia (Wanita, Ceria & Enerjik)' },
+    { id: 'Pulcherrima', label: 'Pulcherrima (Wanita, Langsung & Ekspresif)' },
+    { id: 'Rasalgethi', label: 'Rasalgethi (Pria, Informatif & Terstruktur)' },
+    { id: 'Sadachbia', label: 'Sadachbia (Pria, Hidup & Antusias)' },
+    { id: 'Sadaltager', label: 'Sadaltager (Pria, Berwawasan & Naratif)' },
+    { id: 'Schedar', label: 'Schedar (Pria, Seimbang & Rata)' },
+    { id: 'Sulafat', label: 'Sulafat (Wanita, Hangat & Empatik)' },
+    { id: 'Umbriel', label: 'Umbriel (Pria, Santai & Ringan)' },
+    { id: 'Vindemiatrix', label: 'Vindemiatrix (Wanita, Lembut & Tenang)' },
+    { id: 'Zubenelgenubi', label: 'Zubenelgenubi (Pria, Kasual & Obrolan)' }
   ];
 
   const STYLE_DIRECTIONS = [
@@ -402,6 +427,22 @@
   function getStarter(idOrIdx) {
     if (typeof idOrIdx === 'number') return STARTERS[idOrIdx] || STARTERS[2];
     return STARTERS.find(s => s.id === idOrIdx) || STARTERS[2];
+  }
+
+  function getVoice(id) {
+    return VOICES.find(v => v.id === id) || VOICES[0];
+  }
+
+  function populateVoiceSelect(selectEl, selectedId) {
+    if (!selectEl) return;
+    selectEl.textContent = '';
+    VOICES.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = v.label;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = getVoice(selectedId).id;
   }
 
   function getStyleDir(id) {
@@ -1562,10 +1603,11 @@
     const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
     const targetWords = Math.max(12, Math.round(dur * 2.1));
     const sceneCount = Math.max(3, Math.min(6, Math.round(dur / 7)));
+    const hookSec = Math.max(2, Math.round(dur * 0.1));
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
     const prompt = [
-      `Tulis naskah Voice Over (VO) berbahasa Indonesia yang alami, padat, dan siap dibacakan oleh sistem Text-to-Speech.`,
+      `Tulis naskah Voice Over (VO) berbahasa Indonesia dengan gaya bahasa lisan obrolan sehari-hari yang natural, mengalir satu napas antar-paragraf, dan siap dibacakan oleh sistem Text-to-Speech.`,
       ``,
       `Detail proyek:`,
       `- Topik / Produk: ${spec.topic}`,
@@ -1573,8 +1615,15 @@
       `- Arah Gaya Visual: ${styleDir.label}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
       `- Target Durasi: ${dur} detik (sekitar ${targetWords} kata, dibagi ${sceneCount} paragraf singkat)`,
-      `- Mood / Nada: ${spec.mood || 'Tegas, jelas, dan komunikatif'}`,
-      `- Poin Utama: ${spec.points || 'Kenalkan inti topik, buktikan cara kerjanya dengan detail konkret, lalu tutup dengan ajakan atau simpulan kuat.'}`,
+      `- Mood / Nada: ${spec.mood || 'Santai, dekat, jelas, dan komunikatif seperti mengobrol langsung'}`,
+      `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan langkah konkret.'}`,
+      ``,
+      `Aturan gaya bahasa & struktur alur (WAJIB DIPATUHI):`,
+      `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
+      `- Hook wajib langsung menohok di 10% durasi pertama (sekitar ${hookSec} detik awal): langsung sebutkan masalah atau pertaruhan nyata tanpa basa-basi pembuka.`,
+      `- Sisipkan kalimat penghubung penasaran (rehook) di bagian tengah naskah agar pendengar terus menyimak ke bagian inti.`,
+      `- Tutup dengan satu kesimpulan atau ajakan yang konkret, tanpa slogan klise atau kalimat motivasi kosong.`,
+      `- DILARANG keras memakai kata baku kaku atau serapan akademis berikut: "adalah", "merupakan", "oleh karena itu", "esensi", "eksistensi", "paradigma", "transformasi", "signifikan", "fundamental", "versi terbaik".`,
       ``,
       `Aturan format keluaran (WAJIB DIPATUHI):`,
       `- Tulis HANYA kalimat narasi yang akan diucapkan oleh pengisi suara.`,
@@ -1638,6 +1687,102 @@
       sampleRate: wav.sampleRate,
       mimeType: 'audio/wav'
     };
+  }
+
+  const voiceSampleCache = new Map();
+  let voiceSampleAudio = null;
+
+  function stopVoiceSample() {
+    if (!voiceSampleAudio) return;
+    try {
+      voiceSampleAudio.pause();
+      voiceSampleAudio.currentTime = 0;
+    } catch (_) {}
+  }
+
+  async function previewVoiceSample(voiceName, onStatus) {
+    const notify = (msg, kind = '') => {
+      if (typeof onStatus === 'function') {
+        try { onStatus(msg, kind); } catch (_) {}
+      }
+    };
+    const voice = getVoice(voiceName);
+    const prefs = getModelPrefs();
+    const targetModel = prefs.tts || DEFAULT_MODELS.tts;
+    const cacheKey = `${targetModel}::${voice.id}`;
+    const idbKey = `voice_sample_${voice.id.toLowerCase()}`;
+
+    let entry = voiceSampleCache.get(cacheKey) || null;
+    let cached = Boolean(entry);
+
+    if (!entry) {
+      const stored = await getPayload(idbKey);
+      if (stored && stored.dataUrl && (!stored.model || stored.model === targetModel)) {
+        const blob = dataUrlToBlob(stored.dataUrl, stored.mimeType || 'audio/wav');
+        const objectUrl = (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function')
+          ? URL.createObjectURL(blob)
+          : stored.dataUrl;
+        entry = {
+          voiceName: voice.id,
+          model: targetModel,
+          dataUrl: stored.dataUrl,
+          objectUrl,
+          sampleRate: stored.sampleRate || 24000
+        };
+        voiceSampleCache.set(cacheKey, entry);
+        cached = true;
+      }
+    }
+
+    if (!entry) {
+      if (!hasUsableKey()) {
+        const msg = 'Belum ada Gemini API Key tersimpan. Tambahkan key pada Pengaturan Studio.';
+        notify(msg, 'err');
+        throw new Error(msg);
+      }
+      notify(`Membuat contoh suara ${voice.id}...`, 'busy');
+      const tts = await generateTtsWav({
+        model: targetModel,
+        voiceName: voice.id,
+        scriptText: `Halo, ini contoh suara ${voice.id} untuk narasi video Bang Motion kamu. Enak didengar, kan?`
+      });
+      const objectUrl = (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function')
+        ? URL.createObjectURL(tts.blob)
+        : tts.dataUrl;
+      entry = {
+        voiceName: voice.id,
+        model: targetModel,
+        dataUrl: tts.dataUrl,
+        objectUrl,
+        sampleRate: tts.sampleRate
+      };
+      voiceSampleCache.set(cacheKey, entry);
+      putPayload(idbKey, {
+        voiceName: voice.id,
+        model: targetModel,
+        dataUrl: tts.dataUrl,
+        sampleRate: tts.sampleRate,
+        mimeType: 'audio/wav'
+      }).catch(() => {});
+    }
+
+    stopVoiceSample();
+    if (typeof global.Audio === 'function') {
+      try {
+        voiceSampleAudio = new global.Audio(entry.objectUrl || entry.dataUrl);
+        if (typeof voiceSampleAudio.play === 'function') {
+          await voiceSampleAudio.play();
+        }
+      } catch (_) {}
+    }
+
+    notify(
+      cached
+        ? `Memutar sampel suara ${voice.id} (dari cache, hemat kuota).`
+        : `Memutar contoh suara ${voice.id}.`,
+      'ok'
+    );
+    return { ...entry, cached };
   }
 
   function buildPrompt({ spec, starter, scriptText, voMeta }) {
@@ -2896,6 +3041,7 @@
   }
 
   function teardownActivePage() {
+    stopVoiceSample();
     if (typeof activePageCleanup === 'function') {
       try { activePageCleanup(); } catch (_) {}
     }
@@ -3160,6 +3306,8 @@
     SCENE_CONCEPTS,
     DEFAULT_MODELS,
     getStarter,
+    getVoice,
+    populateVoiceSelect,
     getStyleDir,
     getSceneConcept,
     setStatus,
@@ -3211,6 +3359,8 @@
     fetchGeminiModels,
     generateScript,
     generateTtsWav,
+    previewVoiceSample,
+    stopVoiceSample,
     buildPrompt,
     extractHtmlCode,
     injectVoDataUrl,
@@ -3235,4 +3385,5 @@
   global.saveStylePreset = saveStylePreset;
   global.applyStylePreset = applyStylePreset;
   global.deleteStylePreset = deleteStylePreset;
+  global.previewVoiceSample = previewVoiceSample;
 })(window);
