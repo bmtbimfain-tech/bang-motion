@@ -4,22 +4,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starter Stickman Director: 8 Gaya Code Engine (B1-B8)</title>
+<title>Starter Stickman Director: 21 Gaya (B1-B8, A1-A9, C1-C4) &amp; Hybrid Sprite</title>
 <!--
-  Modul Stickman Director (references/stickman-director.md):
-    - Mendukung 8 gaya Code Engine (B1 Minimal Line Art s.d. B8 Greek Mythology) via DEFAULT_STYLE atau ?style=B1..B8.
+  Modul Stickman Director Hybrid (references/stickman-director.md):
+    - Mendukung 21 gaya lengkap (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 gaya ekstra) via STYLE_ID, ?style=..., dan #dStyle.
+    - Mendukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) dengan preload sebelum OPENER.ready = true,
+      atau cadangan rig vektor berlapis 21 tema saat aset gambar kosong.
     - Kanvas default 9:16 (1080x1920) dengan zona aman .safe (atas >= 190px, bawah >= 260px, sisi >= 72px); dukung ?ratio=16:9.
-    - Rig karakter stickman SVG bersendi manual J() (tanpa transformOrigin/rotation GSAP pada sendi) + ekspresi wajah dinamis.
     - Audio-First Sync: say() di SEG[i]+0.12, kamera paralel, puncak aksi di [SEG[i], SEG[i+1]], unsay() selesai 0.30 dtk sebelum SEG[i+1].
-    - Determinisme murni: seluruh gerak berulang (idle, kedip, bicara, jalan, lompat, partikel, roda gigi, uap) dihitung dari t = tl.time() di live(t).
-    - Kontrak window.OPENER lengkap ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibel file://, panel ?debug=1 (>= 48px), dan ?clean=1.
+    - Determinisme murni di live(t) (nol repeat: -1, Math.random(), Date.now(), atau performance.now()) + SFX_CUES deterministik.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@700&family=Cinzel:wght@700&family=IBM+Plex+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --w:1080px;--h:1920px;--stage-bg:#FDFDFC;--ink:#1A1D24;--accent:#D94136;
+    --w:1080px;--h:1920px;--stage-bg:#FDFDFC;--ink:#1A1D24;--accent:#C62828;--cap-kw:#B91C1C;
     --cap-bg:#FDFDFC;--cap-fg:#1A1D24;--cap-border:#1A1D24;--cap-font:"Plus Jakarta Sans",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
@@ -51,18 +51,17 @@
   }
   [data-ratio="9:16"] .cap-line{font-size:42px;max-width:96%;padding:14px 24px}
   .cap-line .w{display:inline-block;white-space:nowrap;margin:0 .12em;opacity:0;will-change:transform,opacity}
-  .cap-line .kw{color:var(--accent);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:4px}
+  .cap-line .kw{color:var(--cap-kw);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:4px}
   #stage[data-style="B6"] .cap-line{
     background:var(--cap-bg);border-color:var(--cap-border);
     text-shadow:0 3px 0 #171319;letter-spacing:.01em;
   }
-  #stage[data-style="B7"] .cap-line{
-    border-radius:4px;font-size:36px;letter-spacing:.04em;max-width:65%;
-  }
+  #stage[data-style="B7"] .cap-line{border-radius:4px;font-size:36px;letter-spacing:.04em;max-width:65%}
+  #stage[data-style="C4"] .cap-line{border-radius:4px;font-family:"IBM Plex Mono",monospace;letter-spacing:.02em}
   #dbg,#dbg *{box-sizing:border-box}
   #dbg{
     position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);
-    width:min(94vw,820px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
+    width:min(94vw,840px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
     padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.18);
     color:#F2F4F8;font:600 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;z-index:50;touch-action:manipulation;user-select:none;
   }
@@ -71,7 +70,7 @@
     border:1px solid rgba(255,255,255,.16);border-radius:10px;font:inherit;cursor:pointer;
     transition:transform .1s,background .15s,opacity .15s;
   }
-  #dbg select{min-width:168px;padding-right:10px}
+  #dbg select{min-width:190px;padding-right:10px}
   #dbg button:not(:disabled):hover,#dbg select:not(:disabled):hover{background:#343C4D}
   #dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
   #dbg button:disabled,#dbg select:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
@@ -87,7 +86,7 @@
   #dScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.24)}
   #dScrub::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#6B8BFF;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
   #dClock{font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right;font-size:14px;color:#DCE1EC}
-  @media(max-width:600px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}#dbg select{flex:1 1 140px}}
+  @media(max-width:600px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}#dbg select{flex:1 1 160px}}
   @media(max-width:420px){#dbg #dExport{flex:1 1 100%;order:2}}
 </style>
 </head>
@@ -113,15 +112,34 @@
 <div id="dbg" role="region" aria-label="Kontrol timeline Stickman Director">
   <button id="dPlay" type="button">Pause</button>
   <button id="dReset" type="button">Reset</button>
-  <select id="dStyle" aria-label="Pilih gaya B1 sampai B8">
-    <option value="B1">B1 Minimal Line Art</option>
-    <option value="B2">B2 Colorful Hand-Drawn</option>
-    <option value="B3">B3 Retro TV</option>
-    <option value="B4">B4 Survival Thriller</option>
-    <option value="B5">B5 Avatar Explainer</option>
-    <option value="B6">B6 Dynamic Meme</option>
-    <option value="B7">B7 Pixel Theater</option>
-    <option value="B8">B8 Greek Mythology</option>
+  <select id="dStyle" aria-label="Pilih gaya Stickman B1 sampai C4">
+    <optgroup label="Code Engine (B1-B8)">
+      <option value="B1">B1 Minimal Line Art</option>
+      <option value="B2">B2 Colorful Hand-Drawn</option>
+      <option value="B3">B3 Retro TV</option>
+      <option value="B4">B4 Survival Thriller</option>
+      <option value="B5">B5 Avatar Explainer</option>
+      <option value="B6">B6 Dynamic Meme</option>
+      <option value="B7">B7 Pixel Theater</option>
+      <option value="B8">B8 Greek Mythology</option>
+    </optgroup>
+    <optgroup label="Adaptasi Mode A (A1-A9)">
+      <option value="A1">A1 Classic Black &amp; White</option>
+      <option value="A2">A2 Modern Pop (Kupluk Merah)</option>
+      <option value="A3">A3 Prehistoric Cave (Obor)</option>
+      <option value="A4">A4 Cozy Storytelling</option>
+      <option value="A5">A5 Historical Cartoon</option>
+      <option value="A6">A6 Amber Noir (Hoodie Oranye)</option>
+      <option value="A7">A7 Rubber Hose 1930s</option>
+      <option value="A8">A8 Studio Ghibli (Syal Angin)</option>
+      <option value="A9">A9 Voxel Sandbox (Isometrik)</option>
+    </optgroup>
+    <optgroup label="Gaya Ekstra (C1-C4)">
+      <option value="C1">C1 Whiteboard Marker</option>
+      <option value="C2">C2 Chalkboard (Kapur)</option>
+      <option value="C3">C3 Kinetic Stick Fight</option>
+      <option value="C4">C4 Technical Blueprint</option>
+    </optgroup>
   </select>
   <input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
   <span id="dClock">0.00s</span>
@@ -135,8 +153,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
 
-/* ---------- KONFIGURASI RASIO, GAYA B1-B8 & TIMING AUDIO-FIRST ---------- */
+/* ---------- KONFIGURASI HYBRID ASSET, RASIO, 21 GAYA & AUDIO-FIRST ---------- */
+window.STAGE_ASSETS = window.STAGE_ASSETS || { bg: '', sprites: [], props: [] };
 const ASPECT = '9:16'; /* Default 9:16 (1080x1920); ubah ke '16:9' atau uji via ?ratio=16:9 */
+const STYLE_ID = 'B1'; /* Kunci tema gaya bawaan (B1-B8, A1-A9, C1-C4); dapat dioverride via ?style= */
 const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
 const PORTRAIT = RATIO === '9:16';
 const W = PORTRAIT ? 1080 : 1920;
@@ -155,9 +175,9 @@ const THEMES = {
     headFill: '#FDFDFC', headStroke: '#1A1D24', limbColor: '#1A1D24', limbFar: '#525B6B',
     accent: '#D94136', accent2: '#F4C430', accent3: '#2F9E66',
     panelBg: '#FFFFFF', panelStroke: '#1A1D24', shadowCol: '#1A1D24',
-    capBg: '#FDFDFC', capFg: '#1A1D24', capBorder: '#1A1D24',
+    capBg: '#FDFDFC', capFg: '#1A1D24', capKw: '#B91C1C', capBorder: '#1A1D24',
     fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: true, crt: false, whiteGloves: false, blankHead: false, presenterPip: false, pixelMode: false, greekMode: false
+    grid: true
   },
   B2: {
     code: 'B2', name: 'Colorful Hand-Drawn',
@@ -166,9 +186,8 @@ const THEMES = {
     headFill: '#FFFDF8', headStroke: '#221D19', limbColor: '#221D19', limbFar: '#5A4E44',
     accent: '#D46A4C', accent2: '#6E9475', accent3: '#547C99',
     panelBg: '#FFF9EC', panelStroke: '#221D19', shadowCol: '#3A2E23',
-    capBg: '#FFF9EC', capFg: '#1E1A16', capBorder: '#221D19',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: false, crt: false, whiteGloves: false, blankHead: false, presenterPip: false, pixelMode: false, greekMode: false
+    capBg: '#FFF9EC', capFg: '#1E1A16', capKw: '#A8381E', capBorder: '#221D19',
+    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif'
   },
   B3: {
     code: 'B3', name: 'Retro TV',
@@ -177,9 +196,9 @@ const THEMES = {
     headFill: '#F2F4F8', headStroke: '#F2F4F8', limbColor: '#F2F4F8', limbFar: '#9AA3B2',
     accent: '#E04F45', accent2: '#F0A830', accent3: '#6B8BFF',
     panelBg: '#19202C', panelStroke: '#9AA3B2', shadowCol: '#05070A',
-    capBg: '#141821', capFg: '#F7F9FC', capBorder: '#9AA3B2',
+    capBg: '#141821', capFg: '#F7F9FC', capKw: '#FF8A80', capBorder: '#9AA3B2',
     fontHead: '"IBM Plex Mono",monospace', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: false, crt: true, whiteGloves: false, blankHead: true, presenterPip: false, pixelMode: false, greekMode: false
+    crt: true, blankHead: true
   },
   B4: {
     code: 'B4', name: 'Survival Thriller',
@@ -188,9 +207,9 @@ const THEMES = {
     headFill: '#F8F9FA', headStroke: '#0D131C', limbColor: '#0E141D', limbFar: '#1D2938',
     accent: '#CF3B32', accent2: '#F0B938', accent3: '#6CA2C9',
     panelBg: '#1B2838', panelStroke: '#0D131C', shadowCol: '#070B11',
-    capBg: '#121B28', capFg: '#FFF9F0', capBorder: '#F0B938',
+    capBg: '#121B28', capFg: '#FFF9F0', capKw: '#FCD34D', capBorder: '#F0B938',
     fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: false, crt: false, whiteGloves: true, blankHead: false, presenterPip: false, pixelMode: false, greekMode: false
+    whiteGloves: true
   },
   B5: {
     code: 'B5', name: 'Avatar Explainer',
@@ -199,9 +218,9 @@ const THEMES = {
     headFill: '#FFFDF7', headStroke: '#1C1A18', limbColor: '#1C1A18', limbFar: '#574F47',
     accent: '#D1382E', accent2: '#E39A2D', accent3: '#2C728F',
     panelBg: '#FFF8ED', panelStroke: '#1C1A18', shadowCol: '#2A231C',
-    capBg: '#FFF8ED', capFg: '#1A1816', capBorder: '#1C1A18',
+    capBg: '#FFF8ED', capFg: '#1A1816', capKw: '#B91C1C', capBorder: '#1C1A18',
     fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: false, crt: false, whiteGloves: false, blankHead: false, presenterPip: true, pixelMode: false, greekMode: false
+    presenterPip: true
   },
   B6: {
     code: 'B6', name: 'Dynamic Meme',
@@ -210,9 +229,8 @@ const THEMES = {
     headFill: '#FFFDF7', headStroke: '#1E171C', limbColor: '#1E171C', limbFar: '#4B3E47',
     accent: '#D6453A', accent2: '#E89B3C', accent3: '#3A7D8C',
     panelBg: '#FFF9EE', panelStroke: '#1E171C', shadowCol: '#241B21',
-    capBg: '#171319', capFg: '#FFFFFF', capBorder: '#FFFFFF',
-    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Archivo Black","Plus Jakarta Sans",sans-serif',
-    grid: false, crt: false, whiteGloves: false, blankHead: false, presenterPip: false, pixelMode: false, greekMode: false
+    capBg: '#171319', capFg: '#FFFFFF', capKw: '#FBBF24', capBorder: '#FFFFFF',
+    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Archivo Black","Plus Jakarta Sans",sans-serif'
   },
   B7: {
     code: 'B7', name: 'Pixel Theater',
@@ -221,9 +239,9 @@ const THEMES = {
     headFill: '#F4F6FA', headStroke: '#0C101C', limbColor: '#F4F6FA', limbFar: '#C7CBD2',
     accent: '#71C4C0', accent2: '#F2B84B', accent3: '#E06C62',
     panelBg: '#1C2436', panelStroke: '#71C4C0', shadowCol: '#080C14',
-    capBg: '#111622', capFg: '#FFF0CC', capBorder: '#71C4C0',
+    capBg: '#111622', capFg: '#FFF0CC', capKw: '#71C4C0', capBorder: '#71C4C0',
     fontHead: '"IBM Plex Mono",monospace', fontCap: '"IBM Plex Mono",monospace',
-    grid: false, crt: false, whiteGloves: false, blankHead: false, presenterPip: false, pixelMode: true, greekMode: false
+    pixelMode: true
   },
   B8: {
     code: 'B8', name: 'Greek Mythology',
@@ -232,13 +250,156 @@ const THEMES = {
     headFill: '#FFF3DF', headStroke: '#2B1D14', limbColor: '#2B1D14', limbFar: '#5E4230',
     accent: '#E5AD3B', accent2: '#B84A32', accent3: '#2A5C8A',
     panelBg: '#FAF0DD', panelStroke: '#2B1D14', shadowCol: '#2B1D14',
-    capBg: '#241812', capFg: '#FFF6E0', capBorder: '#E5AD3B',
+    capBg: '#241812', capFg: '#FFF6E0', capKw: '#FCD34D', capBorder: '#E5AD3B',
     fontHead: '"Cinzel",Georgia,serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: false, crt: false, whiteGloves: false, blankHead: false, presenterPip: false, pixelMode: false, greekMode: true
+    greekMode: true
+  },
+  A1: {
+    code: 'A1', name: 'Classic Black & White',
+    stageBg: '#FFFFFF', skyTop: '#FFFFFF', skyBot: '#FFFFFF', hill: '#FFFFFF',
+    floor: '#FFFFFF', floorEdge: '#111111', ink: '#111111', strokeW: 6,
+    headFill: '#FFFFFF', headStroke: '#111111', limbColor: '#111111', limbFar: '#444444',
+    accent: '#E11D48', accent2: '#EAB308', accent3: '#2563EB',
+    panelBg: '#FFFFFF', panelStroke: '#111111', shadowCol: '#111111',
+    capBg: '#FFFFFF', capFg: '#111111', capKw: '#BE123C', capBorder: '#111111',
+    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    hollowClean: true
+  },
+  A2: {
+    code: 'A2', name: 'Modern Pop',
+    stageBg: '#F8FAFC', skyTop: '#FFFFFF', skyBot: '#F1F5F9', hill: '#E2E8F0',
+    floor: '#F1F5F9', floorEdge: '#06B6D4', ink: '#141820', strokeW: 7,
+    headFill: '#FFFFFF', headStroke: '#141820', limbColor: '#141820', limbFar: '#475569',
+    accent: '#06B6D4', accent2: '#FACC15', accent3: '#E11D48',
+    panelBg: '#FFFFFF', panelStroke: '#0E7490', shadowCol: '#0F172A',
+    capBg: '#F8FAFC', capFg: '#141820', capKw: '#0E7490', capBorder: '#0E7490',
+    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    perspGrid: true, modeA2: true
+  },
+  A3: {
+    code: 'A3', name: 'Prehistoric Cave',
+    stageBg: '#593E2B', skyTop: '#4A3121', skyBot: '#7A5438', hill: '#65452D',
+    floor: '#8C6441', floorEdge: '#2B1B12', ink: '#FFF7E8', strokeW: 8,
+    headFill: '#FFFDF7', headStroke: '#1C140E', limbColor: '#1C140E', limbFar: '#3B281B',
+    accent: '#E86A28', accent2: '#F6B83B', accent3: '#8B5E34',
+    panelBg: '#F5E7CE', panelStroke: '#2B1B12', shadowCol: '#1C120B',
+    capBg: '#2B1B12', capFg: '#FFF7E8', capKw: '#FCD34D', capBorder: '#E86A28',
+    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    modeA3: true
+  },
+  A4: {
+    code: 'A4', name: 'Cozy Storytelling',
+    stageBg: '#FDE8D7', skyTop: '#FFE9D6', skyBot: '#F7C9AA', hill: '#E4B093',
+    floor: '#D99E7D', floorEdge: '#3D2C24', ink: '#241E1A', strokeW: 6,
+    headFill: '#FFFFFF', headStroke: '#241E1A', limbColor: '#241E1A', limbFar: '#52433B',
+    accent: '#D96B43', accent2: '#F2B84B', accent3: '#5C9EAD',
+    panelBg: '#FFF8EE', panelStroke: '#241E1A', shadowCol: '#3D2C24',
+    capBg: '#FFF8EE', capFg: '#241E1A', capKw: '#B8431E', capBorder: '#241E1A',
+    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    modeA4: true
+  },
+  A5: {
+    code: 'A5', name: 'Historical Cartoon',
+    stageBg: '#CFE6F2', skyTop: '#7DB5D8', skyBot: '#E8E2CE', hill: '#8CA876',
+    floor: '#D7C096', floorEdge: '#261C15', ink: '#261C15', strokeW: 7,
+    headFill: '#FFFDF8', headStroke: '#261C15', limbColor: '#1F1813', limbFar: '#4F3E32',
+    accent: '#B93829', accent2: '#DDA43F', accent3: '#3B6E8C',
+    panelBg: '#FFF7E6', panelStroke: '#261C15', shadowCol: '#261C15',
+    capBg: '#261C15', capFg: '#FFF9EC', capKw: '#FACC15', capBorder: '#DDA43F',
+    fontHead: '"Cinzel",Georgia,serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    modeA5: true, blackMittens: true
+  },
+  A6: {
+    code: 'A6', name: 'Amber Noir',
+    stageBg: '#160E1A', skyTop: '#160E1A', skyBot: '#29172E', hill: '#211226',
+    floor: '#2F1D34', floorEdge: '#F59E0B', ink: '#FFF4DC', strokeW: 8,
+    headFill: '#0F0A12', headStroke: '#FFF4DC', limbColor: '#0F0A12', limbFar: '#322238',
+    accent: '#E85D2A', accent2: '#F59E0B', accent3: '#A855F7',
+    panelBg: '#231629', panelStroke: '#F59E0B', shadowCol: '#09050B',
+    capBg: '#160E1A', capFg: '#FFF4DC', capKw: '#FBBF24', capBorder: '#F59E0B',
+    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    modeA6: true
+  },
+  A7: {
+    code: 'A7', name: 'Rubber Hose 1930s',
+    stageBg: '#E6E2D5', skyTop: '#EAE4D3', skyBot: '#CFD3C8', hill: '#B6BEB1',
+    floor: '#A8B1A3', floorEdge: '#22211E', ink: '#1C1B18', strokeW: 7,
+    headFill: '#FBF8EF', headStroke: '#1C1B18', limbColor: '#1C1B18', limbFar: '#46443D',
+    accent: '#A94438', accent2: '#C79C48', accent3: '#5A7670',
+    panelBg: '#F4EFE4', panelStroke: '#1C1B18', shadowCol: '#2A2924',
+    capBg: '#F4EFE4', capFg: '#1C1B18', capKw: '#992D22', capBorder: '#1C1B18',
+    fontHead: '"Cinzel",Georgia,serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    modeA7: true, rubberHose: true, pieEyes: true
+  },
+  A8: {
+    code: 'A8', name: 'Studio Ghibli',
+    stageBg: '#63B3ED', skyTop: '#5EA8E6', skyBot: '#DCEEF8', hill: '#68A357',
+    floor: '#7EB767', floorEdge: '#2E5936', ink: '#1D2922', strokeW: 6,
+    headFill: '#FFF8E7', headStroke: '#2C2623', limbColor: '#2C2623', limbFar: '#594E48',
+    accent: '#D6453A', accent2: '#F2B84B', accent3: '#3B82A6',
+    panelBg: '#F7F5EA', panelStroke: '#2E5936', shadowCol: '#244028',
+    capBg: '#F7F5EA', capFg: '#1D2922', capKw: '#B91C1C', capBorder: '#2E5936',
+    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    modeA8: true
+  },
+  A9: {
+    code: 'A9', name: 'Voxel Sandbox',
+    stageBg: '#84C7F2', skyTop: '#7EC2EE', skyBot: '#D6EEFB', hill: '#5A9E4B',
+    floor: '#7D5A3B', floorEdge: '#5A9E4B', ink: '#1B2518', strokeW: 10,
+    headFill: '#FFFFFF', headStroke: '#1B2518', limbColor: '#1B2518', limbFar: '#3B4837',
+    accent: '#3B82F6', accent2: '#F59E0B', accent3: '#4D8E3E',
+    panelBg: '#F0F7EC', panelStroke: '#1B2518', shadowCol: '#1B2518',
+    capBg: '#1B2518', capFg: '#FFFDF5', capKw: '#93C5FD', capBorder: '#5A9E4B',
+    fontHead: '"IBM Plex Mono",monospace', fontCap: '"IBM Plex Mono",monospace',
+    modeA9: true, voxelMode: true
+  },
+  C1: {
+    code: 'C1', name: 'Whiteboard Marker',
+    stageBg: '#FFFFFF', skyTop: '#FFFFFF', skyBot: '#F8FAFC', hill: '#F1F5F9',
+    floor: '#F1F5F9', floorEdge: '#161B22', ink: '#161B22', strokeW: 6,
+    headFill: '#FFFFFF', headStroke: '#161B22', limbColor: '#161B22', limbFar: '#475569',
+    accent: '#DC2626', accent2: '#2563EB', accent3: '#16A34A',
+    panelBg: '#FFFFFF', panelStroke: '#161B22', shadowCol: '#334155',
+    capBg: '#FFFFFF', capFg: '#161B22', capKw: '#B91C1C', capBorder: '#161B22',
+    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    whiteboard: true, drawReveal: true
+  },
+  C2: {
+    code: 'C2', name: 'Chalkboard',
+    stageBg: '#1E382B', skyTop: '#1B3327', skyBot: '#244334', hill: '#294D3B',
+    floor: '#294D3B', floorEdge: '#E8E4C9', ink: '#FAF8F0', strokeW: 7,
+    headFill: '#1E382B', headStroke: '#F4F1DE', limbColor: '#F4F1DE', limbFar: '#C9C6B3',
+    accent: '#F2CC8F', accent2: '#E07A5F', accent3: '#81B29A',
+    panelBg: '#244032', panelStroke: '#F4F1DE', shadowCol: '#0F1F17',
+    capBg: '#192E24', capFg: '#FAF8F0', capKw: '#FDE68A', capBorder: '#8D5B34',
+    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
+    chalkboard: true
+  },
+  C3: {
+    code: 'C3', name: 'Kinetic Stick Fight',
+    stageBg: '#ECEFF4', skyTop: '#E5E9F0', skyBot: '#D8DEE9', hill: '#CBD5E1',
+    floor: '#CBD5E1', floorEdge: '#111318', ink: '#111318', strokeW: 11,
+    headFill: '#111318', headStroke: '#111318', limbColor: '#111318', limbFar: '#3B4252',
+    accent: '#E11D48', accent2: '#F59E0B', accent3: '#2563EB',
+    panelBg: '#FFFFFF', panelStroke: '#111318', shadowCol: '#0F172A',
+    capBg: '#121216', capFg: '#FFFFFF', capKw: '#FBBF24', capBorder: '#E11D48',
+    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Archivo Black","Plus Jakarta Sans",sans-serif',
+    fightMode: true
+  },
+  C4: {
+    code: 'C4', name: 'Technical Blueprint',
+    stageBg: '#0E3460', skyTop: '#0B2B52', skyBot: '#113E73', hill: '#154A8A',
+    floor: '#123D70', floorEdge: '#64DFDF', ink: '#F0F7FF', strokeW: 5,
+    headFill: '#0E3460', headStroke: '#E8F3FF', limbColor: '#E8F3FF', limbFar: '#93C5FD',
+    accent: '#64DFDF', accent2: '#FDE047', accent3: '#38BDF8',
+    panelBg: '#0B2545', panelStroke: '#64DFDF', shadowCol: '#061529',
+    capBg: '#0B2545', capFg: '#F0F7FF', capKw: '#64DFDF', capBorder: '#64DFDF',
+    fontHead: '"IBM Plex Mono",monospace', fontCap: '"IBM Plex Mono",monospace',
+    blueprint: true
   }
 };
 
-const rawStyle = (q.get('style') || 'B1').toUpperCase();
+const rawStyle = (q.get('style') || STYLE_ID || 'B1').toUpperCase();
 let ACTIVE_STYLE = THEMES[rawStyle] ? rawStyle : 'B1';
 let CUR_THEME = THEMES[ACTIVE_STYLE];
 
@@ -304,6 +465,7 @@ $$('.cap-line').forEach(el => {
 
 /* ---------- PEMBANTU SVG & RIG SENDI MANUAL J() ---------- */
 const NS = 'http://www.w3.org/2000/svg';
+const XL = 'http://www.w3.org/1999/xlink';
 const S = $('#scene');
 S.setAttribute('width', W);
 S.setAttribute('height', H);
@@ -324,6 +486,11 @@ const LN = (d, st, w, p = S, a = {}) => N('path', { d, fill: 'none', stroke: st,
 const TX = (x, y, t, size, f, p = S, a = {}) => {
   const n = N('text', { x, y, 'font-size': size, fill: f, 'font-weight': 800, 'text-anchor': 'middle', ...a }, p);
   n.textContent = t;
+  return n;
+};
+const IMG = (href, x, y, w, h, p = S, a = {}) => {
+  const n = N('image', { x, y, width: w, height: h, preserveAspectRatio: 'xMidYMid meet', ...a }, p);
+  if (href) { n.setAttributeNS(XL, 'href', href); n.setAttribute('href', href); }
   return n;
 };
 
@@ -351,6 +518,11 @@ const stopTop = N('stop', { offset: 0, 'stop-color': CUR_THEME.skyTop }, skyGrad
 const stopBot = N('stop', { offset: 1, 'stop-color': CUR_THEME.skyBot }, skyGrad);
 const patGrid = N('pattern', { id: 'paperGrid', width: 64, height: 64, patternUnits: 'userSpaceOnUse' }, defsS);
 N('path', { d: 'M 64 0 L 0 0 0 64', fill: 'none', stroke: 'rgba(76,90,105,0.065)', 'stroke-width': 1.2 }, patGrid);
+const patBpMinor = N('pattern', { id: 'bpGrid', width: 32, height: 32, patternUnits: 'userSpaceOnUse' }, defsS);
+N('path', { d: 'M 32 0 L 0 0 0 32', fill: 'none', stroke: 'rgba(100,223,223,0.16)', 'stroke-width': 1 }, patBpMinor);
+const patBpMajor = N('pattern', { id: 'bpGridMajor', width: 128, height: 128, patternUnits: 'userSpaceOnUse' }, defsS);
+N('rect', { width: 128, height: 128, fill: 'url(#bpGrid)' }, patBpMajor);
+N('path', { d: 'M 128 0 L 0 0 0 128', fill: 'none', stroke: 'rgba(100,223,223,0.34)', 'stroke-width': 2 }, patBpMajor);
 
 /* ---------- PANGGUNG & KAMERA ---------- */
 const tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
@@ -358,7 +530,13 @@ const world = $('#world');
 const scenes = [];
 const LIVE_LOOPS = [];
 const BUMPS = [];
-const THEME_REFS = { skies: [], grids: [], hills: [], floors: [], floorEdges: [], titles: [], cards: [], accents: [], accent2s: [], accent3s: [], greekCols: [], characters: [] };
+const THEME_REFS = {
+  skies: [], grids: [], bpGrids: [], perspGrids: [], hills: [], floors: [], floorEdges: [],
+  titles: [], cards: [], accents: [], accent2s: [], accent3s: [], greekCols: [],
+  a3Caves: [], a6Lamps: [], a9Blocks: [], c1Frames: [], c2Frames: [], c4Dims: [],
+  characters: [], hybridBgs: [], hybridSprites: [], hybridProps: [],
+  strokes: [], fillsStroke: [], strokeAccents: [], rayLines: []
+};
 
 function scene(name) {
   const g = G({ 'data-name': name }, S);
@@ -379,7 +557,12 @@ function scene(name) {
 function addBackdrop(p, gy) {
   const sky = R(-1000, -1400, 4000, H + 2800, 'url(#skyG)', 0, p);
   const gridRect = R(-1000, -1400, 4000, H + 2800, 'url(#paperGrid)', 0, p, { opacity: 1 });
+  const bpGrid = R(-1000, -1400, 4000, H + 2800, 'url(#bpGridMajor)', 0, p, { opacity: 0 });
   const hill = PA(`M -1000 ${gy - 180} Q -200 ${gy - 340} 340 ${gy - 210} T 1350 ${gy - 250} T 2800 ${gy - 190} L 2800 ${H + 1000} L -1000 ${H + 1000} Z`, CUR_THEME.hill, p);
+
+  const hybridBg = IMG('', -180, -180, W + 360, H + 360, p, { preserveAspectRatio: 'xMidYMid slice', opacity: 0 });
+  THEME_REFS.hybridBgs.push(hybridBg);
+
   const clouds = [];
   for (let i = 0; i < 3; i++) {
     const cg = G({ transform: `translate(${180 + i * 380},${gy - 660 - (i % 2) * 140})`, opacity: 0.45 }, p);
@@ -388,6 +571,8 @@ function addBackdrop(p, gy) {
     EL(42, -10, 48, 22, '#FFFFFF', cg);
     clouds.push({ el: cg, bx: 180 + i * 380, by: gy - 660 - (i % 2) * 140, amp: 24 + i * 8, freq: 0.35 + i * 0.12 });
   }
+
+  /* B8 Pilar Kuil Yunani */
   const greekCols = G({ opacity: 0 }, p);
   [-80, 960].forEach(cxPos => {
     const xCol = PORTRAIT ? (cxPos < 0 ? 40 : 940) : (cxPos < 0 ? 120 : 1700);
@@ -395,35 +580,108 @@ function addBackdrop(p, gy) {
     R(xCol - 12, gy - 565, 92, 28, '#F2E6D0', 4, greekCols, { stroke: '#2B1D14', 'stroke-width': 4 });
     R(xCol - 12, gy - 26, 92, 26, '#F2E6D0', 4, greekCols, { stroke: '#2B1D14', 'stroke-width': 4 });
   });
+
+  /* A3 Dinding Gua & Obor Api Deterministik */
+  const a3Cave = G({ opacity: 0 }, p);
+  PA(`M -120 ${gy - 720} L -40 ${gy - 580} L 40 ${gy - 660} L 120 ${gy - 590} L 200 ${gy - 720} Z`, '#3D291C', a3Cave);
+  const torchX = PORTRAIT ? 140 : 280;
+  R(torchX - 10, gy - 390, 20, 140, '#3D2212', 4, a3Cave);
+  const torchFlame = PA(`M ${torchX - 24} ${gy - 390} Q ${torchX} ${gy - 465} ${torchX + 24} ${gy - 390} Z`, '#F6B83B', a3Cave);
+  CI(torchX, gy - 415, 70, '#F6B83B', a3Cave, { opacity: 0.22 });
+
+  /* A6 Lampu Jalan Amber Malam */
+  const a6Lamp = G({ opacity: 0 }, p);
+  const lampX = PORTRAIT ? 155 : 310;
+  R(lampX - 8, gy - 580, 16, 580, '#0F0A12', 4, a6Lamp);
+  R(lampX - 8, gy - 580, 96, 14, '#0F0A12', 4, a6Lamp);
+  const lampBulb = CI(lampX + 76, gy - 562, 18, '#FBBF24', a6Lamp);
+  const lampCone = PA(`M ${lampX + 58} ${gy - 560} L ${lampX - 65} ${gy} L ${lampX + 225} ${gy} Z`, '#F59E0B', a6Lamp, { opacity: 0.22 });
+
+  /* A9 Blok Voxel Isometrik */
+  const a9Blk = G({ opacity: 0 }, p);
+  const vx = PORTRAIT ? 130 : 220;
+  for (let b = 0; b < 3; b++) {
+    const bx = vx + b * 66;
+    R(bx, gy - 66, 62, 66, '#7D5A3B', 0, a9Blk, { stroke: '#1B2518', 'stroke-width': 4 });
+    R(bx, gy - 66, 62, 22, '#5A9E4B', 0, a9Blk, { stroke: '#1B2518', 'stroke-width': 4 });
+  }
+
+  /* Lantai & Grid Perspektif A2 */
   const floor = R(-1000, gy, 4000, 1200, CUR_THEME.floor, 0, p);
+  const perspGrid = G({ opacity: 0 }, p);
+  for (let g = -6; g <= 6; g++) {
+    LN(`M ${CX + g * 90} ${gy} L ${CX + g * 240} ${gy + 620}`, 'rgba(148,163,184,0.38)', 2, perspGrid);
+  }
+  for (let r = 1; r <= 5; r++) {
+    LN(`M -800 ${gy + r * 85} L 2800 ${gy + r * 85}`, 'rgba(148,163,184,0.35)', 2, perspGrid);
+  }
   const floorEdge = LN(`M -1000 ${gy} L 3000 ${gy}`, CUR_THEME.floorEdge, 6, p);
+
+  /* C1 Bingkai Whiteboard & C2 Bingkai Papan Kapur */
+  const c1Frame = R(32, PORTRAIT ? 196 : 56, W - 64, H - (PORTRAIT ? 464 : 136), 'none', 12, p, { stroke: '#CBD5E1', 'stroke-width': 10, opacity: 0 });
+  const c2Frame = R(24, PORTRAIT ? 192 : 52, W - 48, H - (PORTRAIT ? 456 : 128), 'none', 8, p, { stroke: '#8D5B34', 'stroke-width': 18, opacity: 0 });
+
+  /* C4 Garis Ukur Teknis Blueprint */
+  const c4Dim = G({ opacity: 0 }, p);
+  const dimX = PORTRAIT ? 94 : 180;
+  LN(`M ${dimX} ${gy - 430} L ${dimX} ${gy}`, '#64DFDF', 3, c4Dim, { 'stroke-dasharray': '8 6' });
+  LN(`M ${dimX - 16} ${gy - 430} L ${dimX + 16} ${gy - 430} M ${dimX - 16} ${gy} L ${dimX + 16} ${gy}`, '#64DFDF', 3, c4Dim);
+  TX(dimX + 54, gy - 210, '430mm', 24, '#64DFDF', c4Dim, { 'font-family': '"IBM Plex Mono",monospace' });
 
   THEME_REFS.skies.push(sky);
   THEME_REFS.grids.push(gridRect);
+  THEME_REFS.bpGrids.push(bpGrid);
+  THEME_REFS.perspGrids.push(perspGrid);
   THEME_REFS.hills.push(hill);
   THEME_REFS.floors.push(floor);
   THEME_REFS.floorEdges.push(floorEdge);
   THEME_REFS.greekCols.push(greekCols);
+  THEME_REFS.a3Caves.push(a3Cave);
+  THEME_REFS.a6Lamps.push(a6Lamp);
+  THEME_REFS.a9Blocks.push(a9Blk);
+  THEME_REFS.c1Frames.push(c1Frame);
+  THEME_REFS.c2Frames.push(c2Frame);
+  THEME_REFS.c4Dims.push(c4Dim);
 
-  clouds.forEach((c, idx) => {
-    LIVE_LOOPS.push(t => {
+  LIVE_LOOPS.push(t => {
+    clouds.forEach((c, idx) => {
       const dx = Math.sin(t * c.freq + idx * 1.4) * c.amp;
       c.el.setAttribute('transform', `translate(${(c.bx + dx).toFixed(1)},${c.by})`);
     });
+    if (CUR_THEME.modeA3) {
+      const sc = 0.88 + 0.16 * Math.sin(t * 11.4);
+      torchFlame.setAttribute('transform', `translate(${torchX},${gy - 390}) scale(${sc.toFixed(2)},${(1 + 0.12 * Math.cos(t * 9.2)).toFixed(2)}) translate(${-torchX},${-(gy - 390)})`);
+    }
+    if (CUR_THEME.modeA6) {
+      const glow = 0.18 + 0.08 * Math.sin(t * 3.8);
+      lampCone.setAttribute('opacity', glow.toFixed(2));
+      lampBulb.setAttribute('r', (17 + 1.8 * Math.sin(t * 3.8)).toFixed(1));
+    }
   });
 }
 
-/* ---------- RIG KARAKTER STICKMAN BERLAPIS & EKSPRESIF ---------- */
+/* ---------- RIG KARAKTER STICKMAN 21 GAYA + LAYER HYBRID SPRITE ---------- */
 function createStickman(p, x, ground, scale, opts = {}) {
   const sd = EL(x, ground + 6, 56 * scale, 13 * scale, CUR_THEME.shadowCol, p, { opacity: 0.18 });
   const place = G({ transform: `translate(${x},${ground}) scale(${scale})` }, p);
   const rootEl = G({}, place);
   const root = J(rootEl);
 
+  /* Layer Hybrid Sprite (tampil bila STAGE_ASSETS.sprites terisi) */
+  const hybGrpEl = G({ opacity: 0 }, p);
+  const hybRoot = J(hybGrpEl, x, ground);
+  const hybImg = IMG('', -220 * scale, -470 * scale, 440 * scale, 470 * scale, hybGrpEl);
+  THEME_REFS.hybridSprites.push({ grp: hybGrpEl, root: hybRoot, img: hybImg, baseX: x, baseY: ground, scale });
+
   const rig = {
     root, place, sd, baseX: x, baseY: ground, scale,
+    hybGrpEl, hybRoot, hybImg,
     phase: opts.phase || 0,
-    limbs: [], farLimbs: [], strokes: [], headCircles: [], gloves: [], b7Accs: [], b8Accs: [], b4Headsets: [], b6Tufts: [],
+    sceneStart: opts.sceneStart || 0,
+    limbs: [], farLimbs: [], drawPaths: [], headCircles: [], gloves: [], mittens: [],
+    b4Headsets: [], b6Tufts: [], b7Accs: [], b8Accs: [],
+    a2Accs: [], a3Accs: [], a4Accs: [], a5Accs: [], a6Accs: [], a7Accs: [], a8Accs: [], a9Accs: [],
+    c3Smears: [], pieOverlays: [], cubeHead: null, roundHead: null,
     exprs: [{ at: 0, expr: opts.initExpr || 'neutral' }],
     talkWindows: opts.talkWindows || []
   };
@@ -441,6 +699,7 @@ function createStickman(p, x, ground, scale, opts = {}) {
     rig[side + 'thigh'] = thigh;
     rig[side + 'shin'] = shin;
     rig[side + 'foot'] = foot;
+    rig.drawPaths.push({ el: l1, len: 108 }, { el: l2, len: 108 }, { el: ftLine, len: 36 });
     if (isFar) rig.farLimbs.push(l1, l2, ftLine);
     else rig.limbs.push(l1, l2, ftLine);
   }
@@ -457,13 +716,23 @@ function createStickman(p, x, ground, scale, opts = {}) {
     const fLine = LN('M 0 0 L 0 78', isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, CUR_THEME.strokeW, fEl);
     const hEl = G({}, fEl), hand = J(hEl, 0, 78);
     const handDot = CI(0, 2, 7, isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, hEl);
+
     const glove = G({ opacity: 0 }, hEl);
     PA('M -12 -6 C -15 8 -8 18 4 18 C 14 18 17 8 12 -6 C 8 -10 -8 -10 -12 -6 Z', '#F8F9FA', glove, { stroke: '#0D131C', 'stroke-width': 4 });
     PA('M -11 0 C -18 -2 -18 8 -10 9', '#F8F9FA', glove, { stroke: '#0D131C', 'stroke-width': 3.5 });
+
+    const mitten = G({ opacity: 0 }, hEl);
+    PA('M -9 -4 C -12 7 -6 14 3 14 C 11 14 13 7 9 -4 Z', '#1F1813', mitten);
+    CI(-9, 2, 4, '#1F1813', mitten);
+
     rig[side + 'arm'] = arm;
     rig[side + 'fore'] = fore;
     rig[side + 'hand'] = hand;
+    rig[side + 'armLine'] = uLine;
+    rig[side + 'foreLine'] = fLine;
     rig.gloves.push(glove);
+    rig.mittens.push(mitten);
+    rig.drawPaths.push({ el: uLine, len: 92 }, { el: fLine, len: 86 });
     if (isFar) rig.farLimbs.push(uLine, fLine, handDot);
     else rig.limbs.push(uLine, fLine, handDot);
   }
@@ -471,18 +740,48 @@ function createStickman(p, x, ground, scale, opts = {}) {
   makeArm('R', true);
   const spine = LN('M 0 0 L 0 -168', CUR_THEME.limbColor, CUR_THEME.strokeW + 1, tEl);
   rig.limbs.push(spine);
+  rig.drawPaths.push({ el: spine, len: 172 });
 
-  /* Selempang B8 & celemek/rompi B7 */
-  const b8Sash = PA('M -22 -148 L 22 -24 L 6 -18 L -28 -140 Z', CUR_THEME.accent2, tEl, { stroke: '#2B1D14', 'stroke-width': 3, opacity: 0 });
+  /* Aksesori badan per gaya */
+  const b8Sash = PA('M -22 -148 L 22 -24 L 6 -18 L -28 -140 Z', '#B84A32', tEl, { stroke: '#2B1D14', 'stroke-width': 3, opacity: 0 });
   const b7Apron = R(-18, -116, 36, 98, '#71C4C0', 2, tEl, { opacity: 0 });
+  const a2Shirt = PA('M -28 -150 L 28 -150 L 24 0 L -24 0 Z', '#FACC15', tEl, { stroke: '#141820', 'stroke-width': 5, opacity: 0 });
+  const a3Hide = PA('M -28 -142 L 24 -120 L 28 2 L -28 2 Z', '#B46936', tEl, { stroke: '#1C140E', 'stroke-width': 5, opacity: 0 });
+  CI(-8, -72, 6, '#3B2314', a3Hide); CI(10, -34, 7, '#3B2314', a3Hide);
+  const a4Torso = PA('M -22 -150 L 22 -150 L 14 2 L -14 2 Z', '#FFFFFF', tEl, { stroke: '#241E1A', 'stroke-width': 6, opacity: 0 });
+  const a5Neck = R(-8, -176, 16, 26, '#FFFDF8', 2, tEl, { stroke: '#261C15', 'stroke-width': 4, opacity: 0 });
+  const a5Tunic = PA('M -28 -152 L 28 -152 L 32 8 L -32 8 Z', '#B93829', tEl, { stroke: '#261C15', 'stroke-width': 5, opacity: 0 });
+  const a6Hoodie = PA('M -32 -152 L 32 -152 L 34 6 L -34 6 Z', '#E85D2A', tEl, { stroke: '#0F0A12', 'stroke-width': 5, opacity: 0 });
+  PA('M -28 -152 Q 0 -132 28 -152', '#C2410C', a6Hoodie, { stroke: '#0F0A12', 'stroke-width': 4 });
+  const a8Scarf = G({ opacity: 0 }, tEl);
+  const a8ScarfTail = PA('M 8 -146 Q 48 -134 78 -144 Q 50 -116 8 -126 Z', '#D6453A', a8Scarf, { stroke: '#2C2623', 'stroke-width': 4 });
+  R(-20, -156, 40, 16, '#D6453A', 6, a8Scarf, { stroke: '#2C2623', 'stroke-width': 4 });
+
+  /* C3 Garis smear cepat deterministik */
+  const c3Smear = G({ opacity: 0 }, tEl);
+  PA('M -68 -130 Q -106 -90 -62 -52', 'none', c3Smear, { stroke: '#E11D48', 'stroke-width': 8, 'stroke-linecap': 'round' });
+  PA('M 64 -130 Q 104 -90 60 -52', 'none', c3Smear, { stroke: '#F59E0B', 'stroke-width': 8, 'stroke-linecap': 'round' });
+
   rig.b8Accs.push(b8Sash);
   rig.b7Accs.push(b7Apron);
+  rig.a2Accs.push(a2Shirt);
+  rig.a3Accs.push(a3Hide);
+  rig.a4Accs.push(a4Torso);
+  rig.a5Accs.push(a5Neck, a5Tunic);
+  rig.a6Accs.push(a6Hoodie);
+  rig.a8Accs.push(a8Scarf);
+  rig.a8ScarfTail = a8ScarfTail;
+  rig.c3Smears.push(c3Smear);
 
   /* Kepala & fitur wajah dinamis */
   const hEl = G({}, tEl), head = J(hEl, 0, -168);
   rig.head = head;
   const headCircle = CI(0, -46, 46, CUR_THEME.headFill, hEl, { stroke: CUR_THEME.headStroke, 'stroke-width': CUR_THEME.strokeW });
+  const headCube = R(-44, -90, 88, 88, '#FFFFFF', 4, hEl, { stroke: '#1B2518', 'stroke-width': 6, opacity: 0 });
+  rig.roundHead = headCircle;
+  rig.cubeHead = headCube;
   rig.headCircles.push(headCircle);
+  rig.drawPaths.push({ el: headCircle, len: 292 });
 
   const faceGroup = G({}, hEl);
   rig.faceGroup = faceGroup;
@@ -490,13 +789,15 @@ function createStickman(p, x, ground, scale, opts = {}) {
   rig.eyes = eyes;
   const eyeL = EL(-16, 0, 5.5, 7, CUR_THEME.headStroke, eyeEl);
   const eyeR = EL(16, 0, 5.5, 7, CUR_THEME.headStroke, eyeEl);
+  const pieL = PA('M -16 0 L -21 -6 A 8 9 0 1 0 -10 -4 Z', '#1C1B18', eyeEl, { opacity: 0 });
+  const pieR = PA('M 16 0 L 11 -6 A 8 9 0 1 0 22 -4 Z', '#1C1B18', eyeEl, { opacity: 0 });
   const glintL = CI(-17.5, -2.2, 2, '#FFFFFF', eyeEl, { opacity: 0 });
   const glintR = CI(14.5, -2.2, 2, '#FFFFFF', eyeEl, { opacity: 0 });
   const browL = LN('M -26 -66 L -8 -66', CUR_THEME.headStroke, 4.5, faceGroup);
   const browR = LN('M 8 -66 L 26 -66', CUR_THEME.headStroke, 4.5, faceGroup);
   const mouth = LN('M -14 -26 Q 0 -19 14 -26', CUR_THEME.headStroke, 4.5, faceGroup);
   const sweat = PA('M 38 -62 Q 48 -48 40 -42 Q 32 -48 38 -62 Z', '#5CA8E6', faceGroup, { opacity: 0 });
-  rig.faceNodes = { eyeL, eyeR, glintL, glintR, browL, browR, mouth, sweat };
+  rig.faceNodes = { eyeL, eyeR, pieL, pieR, glintL, glintR, browL, browR, mouth, sweat };
 
   /* Aksesori kepala gaya khusus */
   const b4Headset = G({ opacity: 0 }, hEl);
@@ -518,6 +819,21 @@ function createStickman(p, x, ground, scale, opts = {}) {
   PA('M -38 -64 C -54 -84 -32 -106 -14 -88', 'none', b8Laurel, { stroke: '#E5AD3B', 'stroke-width': 7, 'stroke-linecap': 'round' });
   PA('M 38 -64 C 54 -84 32 -106 14 -88', 'none', b8Laurel, { stroke: '#E5AD3B', 'stroke-width': 7, 'stroke-linecap': 'round' });
   rig.b8Accs.push(b8Laurel);
+
+  const a2Beanie = G({ opacity: 0 }, hEl);
+  PA('M -46 -58 C -46 -108 46 -108 46 -58 Z', '#E11D48', a2Beanie, { stroke: '#141820', 'stroke-width': 5 });
+  R(-48, -64, 96, 16, '#BE123C', 8, a2Beanie, { stroke: '#141820', 'stroke-width': 4 });
+  rig.a2Accs.push(a2Beanie);
+
+  const a7Tufts = G({ opacity: 0 }, hEl);
+  LN('M -12 -88 Q -24 -112 -4 -112', '#1C1B18', 5, a7Tufts);
+  LN('M 6 -90 Q 18 -114 26 -98', '#1C1B18', 5, a7Tufts);
+  rig.a7Accs.push(a7Tufts);
+
+  const a9Tufts = G({ opacity: 0 }, hEl);
+  R(-20, -106, 12, 16, '#1B2518', 0, a9Tufts);
+  R(6, -106, 12, 16, '#1B2518', 0, a9Tufts);
+  rig.a9Accs.push(a9Tufts);
 
   makeArm('L', false);
   THEME_REFS.characters.push(rig);
@@ -546,7 +862,7 @@ function evalFace(rig, t) {
   const f = rig.faceNodes;
   f.browL.setAttribute('d', spec.bl);
   f.browR.setAttribute('d', spec.br);
-  f.sweat.setAttribute('opacity', spec.sw ? '0.92' : '0');
+  f.sweat.setAttribute('opacity', spec.sw && !CUR_THEME.hollowClean ? '0.92' : '0');
 
   const blinkPeriod = 3.45 + rig.phase * 0.17;
   const bp = (t + rig.phase) % blinkPeriod;
@@ -584,6 +900,48 @@ function addIdle(rig, phase = 0) {
     rig.head.lr = Math.cos(t * 1.7 + phase) * 2.0;
     rig.Rarm.lr = Math.sin(t * 1.9 + phase) * 1.5;
     rig.Larm.lr = -Math.sin(t * 1.9 + phase) * 1.5;
+
+    if (CUR_THEME.rubberHose) {
+      const bend = (Math.sin(t * 4.2 + phase) * 12).toFixed(1);
+      rig.RarmLine.setAttribute('d', `M 0 0 Q ${bend} 42 0 84`);
+      rig.LarmLine.setAttribute('d', `M 0 0 Q ${-bend} 42 0 84`);
+      rig.RforeLine.setAttribute('d', `M 0 0 Q ${bend * 0.7} 39 0 78`);
+      rig.LforeLine.setAttribute('d', `M 0 0 Q ${-bend * 0.7} 39 0 78`);
+    } else {
+      rig.RarmLine.setAttribute('d', 'M 0 0 L 0 84');
+      rig.LarmLine.setAttribute('d', 'M 0 0 L 0 84');
+      rig.RforeLine.setAttribute('d', 'M 0 0 L 0 78');
+      rig.LforeLine.setAttribute('d', 'M 0 0 L 0 78');
+    }
+
+    if (CUR_THEME.modeA8 && rig.a8ScarfTail) {
+      const wave = (Math.sin(t * 6.2 + phase) * 12).toFixed(1);
+      rig.a8ScarfTail.setAttribute('d', `M 8 -146 Q 48 ${-134 + Number(wave)} 82 ${-144 - Number(wave) * 0.6} Q 50 ${-116 + Number(wave) * 0.7} 8 -126 Z`);
+    }
+
+    /* C1 Whiteboard Marker: animasi stroke-dashoffset deterministik di awal panggung */
+    if (CUR_THEME.drawReveal) {
+      const pDraw = clamp((t - rig.sceneStart) / 1.15, 0.05, 1);
+      rig.drawPaths.forEach((dp, i) => {
+        const localP = clamp((pDraw - i * 0.05) / 0.65, 0, 1);
+        dp.el.setAttribute('stroke-dasharray', String(dp.len));
+        dp.el.setAttribute('stroke-dashoffset', (dp.len * (1 - localP)).toFixed(1));
+      });
+    } else {
+      rig.drawPaths.forEach(dp => {
+        dp.el.removeAttribute('stroke-dasharray');
+        dp.el.removeAttribute('stroke-dashoffset');
+      });
+    }
+
+    /* C3 Kinetic Stick Fight smear saat gerak cepat */
+    if (CUR_THEME.fightMode) {
+      const fast = (t >= SEG[0] + 0.45 && t <= SEG[0] + 1.2) || (t >= SEG[1] + 1.8 && t <= SEG[1] + 2.9) || (t >= SEG[2] + 1.0 && t <= SEG[2] + 2.4);
+      rig.c3Smears.forEach(sm => sm.setAttribute('opacity', fast ? '0.92' : '0'));
+    } else {
+      rig.c3Smears.forEach(sm => sm.setAttribute('opacity', '0'));
+    }
+
     evalFace(rig, t);
   });
 }
@@ -594,6 +952,8 @@ function addWalk(rig, t0, t1, startX, endX, cycles = 4) {
       rig.root.lx = startX;
       rig.root.ly = 0;
       rig.Lthigh.lr = 0; rig.Rthigh.lr = 0; rig.Lshin.lr = 0; rig.Rshin.lr = 0;
+      rig.hybRoot.lx = startX;
+      rig.hybRoot.ly = 0;
       rig.sd.setAttribute('cx', (rig.baseX + startX * rig.scale).toFixed(1));
       return;
     }
@@ -601,6 +961,8 @@ function addWalk(rig, t0, t1, startX, endX, cycles = 4) {
       rig.root.lx = endX;
       rig.root.ly = 0;
       rig.Lthigh.lr = 0; rig.Rthigh.lr = 0; rig.Lshin.lr = 0; rig.Rshin.lr = 0;
+      rig.hybRoot.lx = endX;
+      rig.hybRoot.ly = 0;
       rig.sd.setAttribute('cx', (rig.baseX + endX * rig.scale).toFixed(1));
       return;
     }
@@ -617,17 +979,23 @@ function addWalk(rig, t0, t1, startX, endX, cycles = 4) {
     rig.Rshin.lr = Math.max(0, step) * 28 * env;
     rig.Larm.lr += -step * 18 * env;
     rig.Rarm.lr += step * 18 * env;
+    rig.hybRoot.lx = curX;
+    rig.hybRoot.ly = -Math.abs(step) * 10 * env;
     rig.sd.setAttribute('cx', (rig.baseX + curX * rig.scale).toFixed(1));
   });
 }
 
 function addJump(rig, t0, t1, height = 108) {
   LIVE_LOOPS.push(t => {
-    if (t < t0 || t > t1) return;
+    if (t < t0 || t > t1) {
+      rig.sd.setAttribute('rx', (56 * rig.scale).toFixed(1));
+      return;
+    }
     const p = (t - t0) / (t1 - t0);
     if (p < 0.16) {
       const c = p / 0.16;
       rig.root.ly = 14 * c;
+      rig.hybRoot.ly = 14 * c;
       rig.Lthigh.lr = -24 * c; rig.Rthigh.lr = -24 * c;
       rig.Lshin.lr = 44 * c; rig.Rshin.lr = 44 * c;
       rig.sd.setAttribute('rx', (56 * rig.scale * (1 + 0.08 * c)).toFixed(1));
@@ -635,12 +1003,14 @@ function addJump(rig, t0, t1, height = 108) {
       const a = (p - 0.16) / 0.68;
       const arc = 4 * a * (1 - a);
       rig.root.ly = -height * arc;
+      rig.hybRoot.ly = -height * arc;
       rig.Lthigh.lr = -18 * arc; rig.Rthigh.lr = 16 * arc;
       rig.Lshin.lr = 34 * arc; rig.Rshin.lr = 24 * arc;
       rig.sd.setAttribute('rx', (56 * rig.scale * (1 - 0.34 * arc)).toFixed(1));
     } else {
       const l = 1 - (p - 0.84) / 0.16;
       rig.root.ly = 10 * l;
+      rig.hybRoot.ly = 10 * l;
       rig.Lthigh.lr = -16 * l; rig.Rthigh.lr = -16 * l;
       rig.Lshin.lr = 30 * l; rig.Rshin.lr = 30 * l;
       rig.sd.setAttribute('rx', (56 * rig.scale).toFixed(1));
@@ -697,29 +1067,30 @@ const S1 = scene('gagasan');
   const basePlate = R(-64, -24, 128, 24, CUR_THEME.accent3, 8, stand, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
   const board = R(-136, -420, 272, 160, CUR_THEME.panelBg, 16, stand, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
   const boardBar = R(-106, -304, 212, 18, CUR_THEME.accent, 9, stand);
+  const hybProp1 = IMG('', -110, -455, 220, 220, stand, { opacity: 0 });
   THEME_REFS.cards.push(board);
   THEME_REFS.accent3s.push(basePlate);
   THEME_REFS.accents.push(boardBar);
-  THEME_REFS.strokes = THEME_REFS.strokes || [];
   THEME_REFS.strokes.push(pole, basePlate, board);
+  THEME_REFS.hybridProps.push({ img: hybProp1, baseEl: stand });
 
   /* Bohlam ide bercahaya */
   const bulb = G({ transform: 'translate(0,-485)' }, stand);
   const bulbGlow = CI(0, -30, 82, CUR_THEME.accent2, bulb, { opacity: 0 });
   const bulbRays = G({ opacity: 0 }, bulb);
-  const rayLines = [];
   for (let k = 0; k < 8; k++) {
     const ang = k * 45;
     const rg = G({ transform: `rotate(${ang}) translate(0,-92)` }, bulbRays);
-    rayLines.push(LN('M 0 0 L 0 -22', CUR_THEME.accent2, 7, rg));
+    THEME_REFS.rayLines.push(LN('M 0 0 L 0 -22', CUR_THEME.accent2, 7, rg));
   }
   const bulbGlass = CI(0, -30, 44, CUR_THEME.panelBg, bulb, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
   const bulbCap = R(-18, 10, 36, 22, CUR_THEME.panelStroke, 6, bulb);
   THEME_REFS.accent2s.push(bulbGlow);
   THEME_REFS.strokes.push(bulbGlass);
-  THEME_REFS.fillsStroke = THEME_REFS.fillsStroke || [];
   THEME_REFS.fillsStroke.push(pole, bulbCap);
-  THEME_REFS.rayLines = rayLines;
+
+  /* Kilat benturan C3 (impact flash) */
+  const impact1 = PA('M 0 -75 L 18 -20 L 72 -28 L 28 10 L 58 64 L 0 28 L -58 64 L -28 10 L -72 -28 L -18 -20 Z', CUR_THEME.accent2, bulb, { stroke: '#111318', 'stroke-width': 5, opacity: 0 });
 
   /* Partikel percikan ide deterministik */
   const sparks = [];
@@ -730,6 +1101,7 @@ const S1 = scene('gagasan');
   /* Tokoh utama panggung 1 */
   const hero1 = createStickman(p, PORTRAIT ? 350 : 660, GY1, 1.0, {
     initExpr: 'neutral',
+    sceneStart: 0,
     talkWindows: [[0.18, 4.75]]
   });
   addIdle(hero1, 0.2);
@@ -743,18 +1115,19 @@ const S1 = scene('gagasan');
   S1.bulbGlow = bulbGlow;
   S1.bulbRays = bulbRays;
   S1.bulbGlass = bulbGlass;
-  S1.sparks = sparks;
-  S1.fgLeaf = fgLeaf;
 
   LIVE_LOOPS.push(t => {
-    if (t > SEG[1] + 0.3) return;
-    const pulse = t >= 1.8 ? 0.45 + 0.25 * Math.sin((t - 1.8) * 6.5) : 0;
+    const inS1 = t <= SEG[1] + 0.3;
+    const pulse = inS1 && t >= 1.8 ? 0.45 + 0.25 * Math.sin((t - 1.8) * 6.5) : 0;
     bulbGlow.setAttribute('opacity', pulse.toFixed(3));
-    bulbGlass.setAttribute('fill', t >= 1.8 ? CUR_THEME.accent2 : CUR_THEME.panelBg);
-    bulbRays.setAttribute('opacity', t >= 1.8 ? '0.95' : '0');
+    bulbGlass.setAttribute('fill', inS1 && t >= 1.8 ? CUR_THEME.accent2 : CUR_THEME.panelBg);
+    bulbRays.setAttribute('opacity', inS1 && t >= 1.8 ? '0.95' : '0');
     bulbRays.setAttribute('transform', `translate(0,-30) rotate(${((t * 36) % 360).toFixed(1)})`);
+    const flash1 = inS1 && CUR_THEME.fightMode && t >= SEG[0] + 2.24 && t <= SEG[0] + 2.65;
+    impact1.setAttribute('opacity', flash1 ? '0.95' : '0');
+    impact1.setAttribute('transform', `translate(0,-30) scale(${flash1 ? (1.1 - (t - (SEG[0] + 2.24))).toFixed(2) : '1'})`);
     sparks.forEach((sp, i) => {
-      if (t < 1.9) { sp.setAttribute('opacity', '0'); return; }
+      if (!inS1 || t < 1.9) { sp.setAttribute('opacity', '0'); return; }
       const qVal = ((t - 1.9 + i * 0.28) % 1.4) / 1.4;
       const ang = (i / sparks.length) * Math.PI * 2 + 0.4;
       const dist = 42 + qVal * 82;
@@ -786,6 +1159,10 @@ const S2 = scene('mesin');
   EL(0, 6, 175, 18, CUR_THEME.shadowCol, mach, { opacity: 0.18 });
   const body = R(-165, -340, 330, 340, CUR_THEME.panelBg, 18, mach, { stroke: CUR_THEME.panelStroke, 'stroke-width': 6 });
   THEME_REFS.cards.push(body);
+  THEME_REFS.strokes.push(body);
+
+  const hybProp2 = IMG('', -145, -385, 290, 290, mach, { opacity: 0 });
+  THEME_REFS.hybridProps.push({ img: hybProp2, baseEl: mach });
 
   /* 2 Roda gigi berputar deterministik */
   const gears = [];
@@ -814,7 +1191,6 @@ const S2 = scene('mesin');
   const needleDot = CI(0, 0, 8, CUR_THEME.panelStroke, needleG);
   THEME_REFS.strokes.push(dialBg);
   THEME_REFS.fillsStroke.push(needleDot);
-  THEME_REFS.strokeAccents = THEME_REFS.strokeAccents || [];
   THEME_REFS.strokeAccents.push(dialArc, needleLn);
 
   const leds = [];
@@ -833,6 +1209,9 @@ const S2 = scene('mesin');
   const leverKnob = CI(-74, 0, 18, CUR_THEME.accent, leverG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
   THEME_REFS.strokes.push(leverStem, leverKnob);
   THEME_REFS.accents.push(leverKnob);
+
+  /* Kilat benturan C3 saat tuas ditekan */
+  const impact2 = PA('M 0 -75 L 18 -20 L 72 -28 L 28 10 L 58 64 L 0 28 L -58 64 L -28 10 L -72 -28 L -18 -20 Z', CUR_THEME.accent, mach, { stroke: '#111318', 'stroke-width': 5, opacity: 0 });
 
   /* Landasan & roket peluncur */
   const rocketG = G({}, mach), rocket = J(rocketG, 0, -340);
@@ -857,6 +1236,7 @@ const S2 = scene('mesin');
   /* Tokoh utama panggung 2 (jalan menuju tuas lalu lompat selebrasi) */
   const hero2 = createStickman(p, PORTRAIT ? 352 : 882, GY2, 1.0, {
     initExpr: 'neutral',
+    sceneStart: SEG[1],
     talkWindows: [[5.32, 10.22], [10.72, 15.62]]
   });
   addIdle(hero2, 0.9);
@@ -866,14 +1246,22 @@ const S2 = scene('mesin');
   S2.hero = hero2;
   S2.lever = lever;
   S2.rocket = rocket;
-  S2.flame = flame;
-  S2.gears = gears;
-  S2.needle = needle;
-  S2.leds = leds;
-  S2.puffs = puffs;
 
   LIVE_LOOPS.push(t => {
-    if (t < SEG[1] - 0.1) return;
+    if (t < SEG[1] - 0.1) {
+      gears.forEach(g => { g.j.lr = 0; });
+      needle.lr = -48;
+      leds.forEach(led => led.setAttribute('opacity', '0.25'));
+      impact2.setAttribute('opacity', '0');
+      impact2.setAttribute('transform', 'translate(-210,-250) scale(1)');
+      flame.setAttribute('opacity', '0');
+      flame.setAttribute('transform', 'scale(1,1)');
+      puffs.forEach((pf, idx) => {
+        pf.setAttribute('cy', '-345');
+        pf.setAttribute('opacity', '0');
+      });
+      return;
+    }
     const boost = t >= SEG[1] + 2.5 ? 2.6 : 0.7;
     gears.forEach(g => { g.j.lr = (((t - SEG[1]) * 42 * boost * g.dir) % 360); });
     const targetAng = t >= SEG[1] + 2.4 ? 52 + Math.sin(t * 14) * 8 : -48 + Math.sin(t * 2.4) * 10;
@@ -883,15 +1271,23 @@ const S2 = scene('mesin');
       const op = t < onAt ? 0.25 : 0.65 + 0.35 * Math.sin(t * 6.5 + idx * 1.1);
       led.setAttribute('opacity', op.toFixed(2));
     });
+    const flash2 = CUR_THEME.fightMode && t >= SEG[1] + 2.75 && t <= SEG[1] + 3.15;
+    impact2.setAttribute('opacity', flash2 ? '0.95' : '0');
+    impact2.setAttribute('transform', `translate(-210,-250) scale(${flash2 ? (1.15 - (t - (SEG[1] + 2.75))).toFixed(2) : '1'})`);
     if (t >= SEG[2] + 0.6) {
       const fScale = 0.8 + 0.35 * Math.sin(t * 28);
       flame.setAttribute('opacity', '0.96');
       flame.setAttribute('transform', `scale(1,${fScale.toFixed(2)})`);
     } else {
       flame.setAttribute('opacity', '0');
+      flame.setAttribute('transform', 'scale(1,1)');
     }
     puffs.forEach((pf, idx) => {
-      if (t < SEG[1] + 2.3) { pf.setAttribute('opacity', '0'); return; }
+      if (t < SEG[1] + 2.3) {
+        pf.setAttribute('cy', '-345');
+        pf.setAttribute('opacity', '0');
+        return;
+      }
       const pVal = ((t - (SEG[1] + 2.3) + idx * 0.32) % 1.8) / 1.8;
       pf.setAttribute('cy', (-345 - pVal * 150).toFixed(1));
       pf.setAttribute('opacity', ((1 - pVal) * 0.85).toFixed(2));
@@ -929,7 +1325,99 @@ LIVE_LOOPS.push(t => {
   }
 });
 
-/* ---------- PENERAPAN TEMA B1-B8 DINAMIS ---------- */
+/* ---------- HYBRID AI SPRITE: SINKRONISASI, PRELOAD & ANIMASI DETERMINISTIK ---------- */
+let HAS_HYBRID_BG = false;
+let HAS_HYBRID_SPRITES = false;
+let LAST_SPRITE_HREFS = [];
+
+function getStageAssets() {
+  const a = window.STAGE_ASSETS && typeof window.STAGE_ASSETS === 'object' ? window.STAGE_ASSETS : {};
+  return {
+    bg: typeof a.bg === 'string' ? a.bg.trim() : '',
+    sprites: Array.isArray(a.sprites) ? a.sprites.filter(u => typeof u === 'string' && u.trim()) : [],
+    props: Array.isArray(a.props) ? a.props.filter(u => typeof u === 'string' && u.trim()) : []
+  };
+}
+
+function syncHybridAssets() {
+  const assets = getStageAssets();
+  HAS_HYBRID_BG = Boolean(assets.bg);
+  HAS_HYBRID_SPRITES = assets.sprites.length > 0;
+
+  THEME_REFS.hybridBgs.forEach(bgImg => {
+    if (HAS_HYBRID_BG) {
+      bgImg.setAttributeNS(XL, 'href', assets.bg);
+      bgImg.setAttribute('href', assets.bg);
+      bgImg.setAttribute('opacity', '1');
+    } else {
+      bgImg.setAttribute('opacity', '0');
+    }
+  });
+
+  THEME_REFS.characters.forEach((rig, idx) => {
+    if (HAS_HYBRID_SPRITES) {
+      rig.place.setAttribute('opacity', '0');
+      rig.hybGrpEl.setAttribute('opacity', '1');
+      const url = assets.sprites[idx % assets.sprites.length];
+      rig.hybImg.setAttributeNS(XL, 'href', url);
+      rig.hybImg.setAttribute('href', url);
+    } else {
+      rig.place.setAttribute('opacity', '1');
+      rig.hybGrpEl.setAttribute('opacity', '0');
+    }
+  });
+
+  THEME_REFS.hybridProps.forEach((hp, idx) => {
+    const pUrl = assets.props[idx] || assets.props[0] || '';
+    if (pUrl) {
+      hp.img.setAttributeNS(XL, 'href', pUrl);
+      hp.img.setAttribute('href', pUrl);
+      hp.img.setAttribute('opacity', '1');
+    } else {
+      hp.img.setAttribute('opacity', '0');
+    }
+  });
+  LAST_SPRITE_HREFS = [];
+}
+
+function preloadStageAssets() {
+  syncHybridAssets();
+  const assets = getStageAssets();
+  const urls = [];
+  if (assets.bg) urls.push(assets.bg);
+  assets.sprites.forEach(u => urls.push(u));
+  assets.props.forEach(u => urls.push(u));
+  if (!urls.length || typeof Image !== 'function') return Promise.resolve();
+  return Promise.all(urls.map(url => new Promise(res => {
+    const img = new Image();
+    const done = () => { clearTimeout(tm); res(); };
+    const tm = setTimeout(done, 4000);
+    img.onload = done;
+    img.onerror = done;
+    img.src = url;
+  })));
+}
+
+LIVE_LOOPS.push(t => {
+  if (!HAS_HYBRID_SPRITES) return;
+  const assets = getStageAssets();
+  if (!assets.sprites.length) return;
+  const segIdx = t >= SEG[2] ? 2 : (t >= SEG[1] ? 1 : 0);
+  const url = assets.sprites[segIdx % assets.sprites.length];
+  THEME_REFS.characters.forEach((rig, idx) => {
+    if (LAST_SPRITE_HREFS[idx] !== url) {
+      rig.hybImg.setAttributeNS(XL, 'href', url);
+      rig.hybImg.setAttribute('href', url);
+      LAST_SPRITE_HREFS[idx] = url;
+    }
+    const breath = 0.024 * Math.sin(t * 3.1 + rig.phase);
+    rig.hybRoot.sx = 1 + breath;
+    rig.hybRoot.sy = 1 - breath;
+    rig.hybRoot.lr = Math.sin(t * 1.9 + rig.phase) * 2.2;
+  });
+});
+
+/* ---------- PENERAPAN 21 TEMA DINAMIS ---------- */
 function applyTheme(code) {
   const key = String(code || 'B1').toUpperCase();
   const th = THEMES[key] || THEMES.B1;
@@ -943,6 +1431,7 @@ function applyTheme(code) {
   st.style.setProperty('--accent', th.accent);
   st.style.setProperty('--cap-bg', th.capBg);
   st.style.setProperty('--cap-fg', th.capFg);
+  st.style.setProperty('--cap-kw', th.capKw);
   st.style.setProperty('--cap-border', th.capBorder);
   st.style.setProperty('--cap-font', th.fontCap);
 
@@ -953,6 +1442,8 @@ function applyTheme(code) {
   stopTop.setAttribute('stop-color', th.skyTop);
   stopBot.setAttribute('stop-color', th.skyBot);
   THEME_REFS.grids.forEach(g => g.setAttribute('opacity', th.grid ? '1' : '0'));
+  THEME_REFS.bpGrids.forEach(g => g.setAttribute('opacity', th.blueprint ? '1' : '0'));
+  THEME_REFS.perspGrids.forEach(g => g.setAttribute('opacity', th.perspGrid ? '1' : '0'));
   THEME_REFS.hills.forEach(h => h.setAttribute('fill', th.hill));
   THEME_REFS.floors.forEach(f => f.setAttribute('fill', th.floor));
   THEME_REFS.floorEdges.forEach(fe => fe.setAttribute('stroke', th.floorEdge));
@@ -961,28 +1452,51 @@ function applyTheme(code) {
   THEME_REFS.accents.forEach(a => a.setAttribute('fill', th.accent));
   THEME_REFS.accent2s.forEach(a => a.setAttribute('fill', th.accent2));
   THEME_REFS.accent3s.forEach(a => a.setAttribute('fill', th.accent3));
-  (THEME_REFS.strokes || []).forEach(s => s.setAttribute('stroke', th.panelStroke));
-  (THEME_REFS.fillsStroke || []).forEach(fs => fs.setAttribute('fill', th.panelStroke));
-  (THEME_REFS.strokeAccents || []).forEach(sa => sa.setAttribute('stroke', th.accent));
-  (THEME_REFS.rayLines || []).forEach(rl => rl.setAttribute('stroke', th.accent2));
+  THEME_REFS.strokes.forEach(s => s.setAttribute('stroke', th.panelStroke));
+  THEME_REFS.fillsStroke.forEach(fs => fs.setAttribute('fill', th.panelStroke));
+  THEME_REFS.strokeAccents.forEach(sa => sa.setAttribute('stroke', th.accent));
+  THEME_REFS.rayLines.forEach(rl => rl.setAttribute('stroke', th.accent2));
+
   THEME_REFS.greekCols.forEach(gc => gc.setAttribute('opacity', th.greekMode ? '1' : '0'));
+  THEME_REFS.a3Caves.forEach(c => c.setAttribute('opacity', th.modeA3 ? '1' : '0'));
+  THEME_REFS.a6Lamps.forEach(l => l.setAttribute('opacity', th.modeA6 ? '1' : '0'));
+  THEME_REFS.a9Blocks.forEach(b => b.setAttribute('opacity', th.modeA9 ? '1' : '0'));
+  THEME_REFS.c1Frames.forEach(f => f.setAttribute('opacity', th.whiteboard ? '1' : '0'));
+  THEME_REFS.c2Frames.forEach(f => f.setAttribute('opacity', th.chalkboard ? '1' : '0'));
+  THEME_REFS.c4Dims.forEach(d => d.setAttribute('opacity', th.blueprint ? '1' : '0'));
 
   THEME_REFS.characters.forEach(rig => {
     rig.sd.setAttribute('fill', th.shadowCol);
+    const capStyle = th.voxelMode ? 'butt' : 'round';
     rig.limbs.forEach(n => {
       if (n.tagName === 'circle') n.setAttribute('fill', th.limbColor);
-      else { n.setAttribute('stroke', th.limbColor); n.setAttribute('stroke-width', th.strokeW); }
+      else {
+        n.setAttribute('stroke', th.limbColor);
+        n.setAttribute('stroke-width', th.strokeW);
+        n.setAttribute('stroke-linecap', capStyle);
+      }
     });
     rig.farLimbs.forEach(n => {
       if (n.tagName === 'circle') n.setAttribute('fill', th.limbFar);
-      else { n.setAttribute('stroke', th.limbFar); n.setAttribute('stroke-width', th.strokeW); }
+      else {
+        n.setAttribute('stroke', th.limbFar);
+        n.setAttribute('stroke-width', th.strokeW);
+        n.setAttribute('stroke-linecap', capStyle);
+      }
     });
+    rig.roundHead.setAttribute('opacity', th.voxelMode ? '0' : '1');
+    rig.cubeHead.setAttribute('opacity', th.voxelMode ? '1' : '0');
     rig.headCircles.forEach(hc => {
       hc.setAttribute('fill', th.headFill);
       hc.setAttribute('stroke', th.headStroke);
       hc.setAttribute('stroke-width', th.strokeW);
     });
-    rig.faceGroup.setAttribute('opacity', th.blankHead ? '0' : '1');
+    const showFace = !(th.blankHead || th.hollowClean);
+    rig.faceGroup.setAttribute('opacity', showFace ? '1' : '0');
+    rig.faceNodes.eyeL.setAttribute('opacity', th.pieEyes ? '0' : '1');
+    rig.faceNodes.eyeR.setAttribute('opacity', th.pieEyes ? '0' : '1');
+    rig.faceNodes.pieL.setAttribute('opacity', th.pieEyes ? '1' : '0');
+    rig.faceNodes.pieR.setAttribute('opacity', th.pieEyes ? '1' : '0');
     rig.faceNodes.eyeL.setAttribute('fill', th.headStroke);
     rig.faceNodes.eyeR.setAttribute('fill', th.headStroke);
     rig.faceNodes.browL.setAttribute('stroke', th.headStroke);
@@ -991,12 +1505,22 @@ function applyTheme(code) {
     rig.faceNodes.glintL.setAttribute('opacity', th.greekMode ? '1' : '0');
     rig.faceNodes.glintR.setAttribute('opacity', th.greekMode ? '1' : '0');
     rig.gloves.forEach(gl => gl.setAttribute('opacity', th.whiteGloves ? '1' : '0'));
+    rig.mittens.forEach(mt => mt.setAttribute('opacity', th.blackMittens ? '1' : '0'));
     rig.b4Headsets.forEach(hs => hs.setAttribute('opacity', th.code === 'B4' ? '1' : '0'));
     rig.b6Tufts.forEach(tf => tf.setAttribute('opacity', th.code === 'B6' ? '1' : '0'));
     rig.b7Accs.forEach(ac => ac.setAttribute('opacity', th.code === 'B7' ? '1' : '0'));
     rig.b8Accs.forEach(ac => ac.setAttribute('opacity', th.code === 'B8' ? '1' : '0'));
+    rig.a2Accs.forEach(ac => ac.setAttribute('opacity', th.modeA2 ? '1' : '0'));
+    rig.a3Accs.forEach(ac => ac.setAttribute('opacity', th.modeA3 ? '1' : '0'));
+    rig.a4Accs.forEach(ac => ac.setAttribute('opacity', th.modeA4 ? '1' : '0'));
+    rig.a5Accs.forEach(ac => ac.setAttribute('opacity', th.modeA5 ? '1' : '0'));
+    rig.a6Accs.forEach(ac => ac.setAttribute('opacity', th.modeA6 ? '1' : '0'));
+    rig.a7Accs.forEach(ac => ac.setAttribute('opacity', th.modeA7 ? '1' : '0'));
+    rig.a9Accs.forEach(ac => ac.setAttribute('opacity', th.modeA9 ? '1' : '0'));
+    rig.a8Accs.forEach(ac => ac.setAttribute('opacity', th.modeA8 ? '1' : '0'));
   });
 
+  syncHybridAssets();
   const sel = $('#dStyle');
   if (sel && sel.value !== th.code) sel.value = th.code;
   live(tl.time());
@@ -1057,6 +1581,46 @@ rot(S2.hero.Rfore, SEG[2] + 1.15, -12, 0.35);
 unsay('#cap3', DUR - 0.58);
 tl.to({}, { duration: 0.01 }, DUR);
 
+/* ---------- PEMETAAN SFX_CUES DETERMINISTIK (AKTIF SAAT PUTAR MAJU) ---------- */
+const SFX_CUES = [
+  { id: 'cue_paper', at: SEG[0] + 0.15, src: 'sfx/paper.wav', vol: 0.35 },
+  { id: 'cue_pop', at: SEG[0] + 2.30, src: 'sfx/pop.mp3', vol: 0.45 },
+  { id: 'cue_swish', at: SEG[1], src: 'sfx/swish.wav', vol: 0.40 },
+  { id: 'cue_lever', at: SEG[1] + 2.45, src: 'sfx/lever.wav', vol: 0.45 },
+  { id: 'cue_shutter', at: SEG[2] + 0.65, src: 'sfx/shutter.wav', vol: 0.40 },
+  { id: 'cue_boing', at: SEG[2] + 1.15, src: 'sfx/boing.mp3', vol: 0.45 }
+];
+const firedSfx = new Set();
+let lastSfxT = -1;
+let recording = false;
+
+function resolveSfxUrl(rel) {
+  if (location.protocol === 'blob:' && location.origin && location.origin !== 'null') {
+    return location.origin.replace(/\/$/, '') + '/assets/' + rel;
+  }
+  return rel;
+}
+
+function syncSfx(t) {
+  if (recording || q.has('clean') || tl.paused()) { lastSfxT = t; return; }
+  if (t < lastSfxT - 0.05) firedSfx.clear();
+  for (let i = 0; i < SFX_CUES.length; i++) {
+    const c = SFX_CUES[i];
+    if (firedSfx.has(c.id)) continue;
+    if ((lastSfxT <= c.at && t >= c.at) || (t >= c.at && t <= c.at + 0.08)) {
+      firedSfx.add(c.id);
+      try {
+        if (typeof Audio === 'function') {
+          const a = new Audio(resolveSfxUrl(c.src));
+          a.volume = c.vol;
+          a.play().catch(() => {});
+        }
+      } catch (_) {}
+    }
+  }
+  lastSfxT = t;
+}
+
 /* ---------- LOOP RENDER DETERMINISTIK & KONTROL OPENER ---------- */
 function live(t) {
   for (const sc of scenes) { sc.cam.bx = 0; sc.cam.by = 0; }
@@ -1076,6 +1640,8 @@ function live(t) {
 const vo = $('#vo'), hasVO = !!vo.getAttribute('src');
 let audioOn = false;
 function start() {
+  firedSfx.clear();
+  lastSfxT = -1;
   tl.play(0);
   if (hasVO) {
     vo.currentTime = 0;
@@ -1084,15 +1650,21 @@ function start() {
 }
 tl.eventCallback('onComplete', () => start());
 gsap.ticker.add(() => {
+  const cur = tl.time();
+  syncSfx(cur);
   if (!audioOn || tl.paused()) return;
-  if (Math.abs(vo.currentTime - tl.time()) > .12) vo.currentTime = tl.time();
+  if (Math.abs(vo.currentTime - cur) > .12) vo.currentTime = cur;
 });
 
 window.OPENER = {
   W, H, DURATION: DUR, tl, ready: false,
   seek(t) { tl.pause(t, false); live(t); if (gsap.ticker.tick) gsap.ticker.tick(); },
   play: start,
-  setStyle: applyTheme
+  setStyle: applyTheme,
+  setAssets(nextAssets) {
+    window.STAGE_ASSETS = nextAssets || { bg: '', sprites: [], props: [] };
+    return preloadStageAssets().then(() => { live(tl.time()); });
+  }
 };
 
 /* Helper footage terikat timeline agar seekFrame dan clipsReady patuh kontrak global */
@@ -1153,7 +1725,7 @@ addEventListener('keydown', e => {
 if (q.has('debug')) {
   const dbg = $('#dbg'); dbg.style.display = 'flex';
   const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), stSel = $('#dStyle'), expBtn = $('#dExport');
-  let drag = false, recording = false, resetTm = 0;
+  let drag = false, resetTm = 0;
 
   stSel.value = ACTIVE_STYLE;
   stSel.addEventListener('change', () => { if (!recording) applyTheme(stSel.value); });
@@ -1193,7 +1765,7 @@ if (q.has('debug')) {
     expBtn.style.setProperty('--p', '0%'); expBtn.textContent = 'Menyiapkan...';
     let ssCtx = null, destroyCtx = null, ok = false;
     try {
-      await document.fonts.ready;
+      await Promise.all([document.fonts.ready, preloadStageAssets()]);
       const stageEl = $('#stage'), fps = Math.max(12, Math.min(60, Number(q.get('fps')) || 30));
       const total = Math.max(1, Math.ceil(DUR * fps));
       const outCv = document.createElement('canvas'); outCv.width = W; outCv.height = H;
@@ -1285,7 +1857,7 @@ if (q.has('debug')) {
   };
 }
 
-document.fonts.ready.then(() => {
+Promise.all([document.fonts.ready, preloadStageAssets()]).then(() => {
   applyTheme(ACTIVE_STYLE);
   live(0);
   window.OPENER.ready = true;

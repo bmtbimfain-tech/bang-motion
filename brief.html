@@ -17,7 +17,15 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+.stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
+.stickman-panel[hidden]{display:none}
+.stickman-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stickman-head h4{margin:0;font-size:13.5px;color:var(--ink)}
+.asset-thumb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.asset-thumb-card{display:grid;gap:4px;padding:6px;border-radius:6px;border:1px solid var(--rule);background:var(--card)}
+.asset-thumb-card img{width:100%;height:112px;object-fit:contain;border-radius:4px;background:repeating-conic-gradient(#e5e7eb 0% 25%,#ffffff 0% 50%) 50% / 12px 12px}
+.asset-thumb-card span{font-size:11.5px;font-weight:600;color:var(--ink-soft)}
 .voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 .voice-picker-row select optgroup{font-weight:700}
 .voice-picker-row .btn{white-space:nowrap;padding:0 14px}
@@ -118,11 +126,27 @@
                 <option value="visual-journalism">Jurnalisme Visual (Foto Dokumenter + Highlighter)</option>
                 <option value="white-catalog">Katalog Putih (Bedah Objek + Cap Bukti)</option>
                 <option value="cartoon-stage">Kartun Panggung (Karakter Bersendi Tanpa Caption)</option>
-                <option value="stickman">Stickman Director (8 Gaya B1-B8 + Rig Sendi)</option>
+                <option value="stickman">Stickman Director (21 Gaya + Hybrid Sprite)</option>
               </select>
             </div>
           </div>
           <p id="bfStyleHint" class="helper-note style-hint-box" aria-live="polite"></p>
+          <div id="bfStickmanPanel" class="stickman-panel" hidden>
+            <div class="stickman-head">
+              <h4>Pengaturan Stickman Director (21 Gaya &amp; Aset AI)</h4>
+              <span class="step-tag">09 Stickman</span>
+            </div>
+            <div class="field">
+              <label for="bfStickmanStyle">Preset Gaya Visual Stickman (B1-B8, A1-A9, C1-C4)</label>
+              <select id="bfStickmanStyle"></select>
+            </div>
+            <div class="controls-bar" style="margin-top:0">
+              <button id="bfGenAssetsBtn" class="btn btn-secondary" type="button">Buat Aset Visual Stickman (AI Sprite &amp; Latar)</button>
+              <button id="bfClearAssetsBtn" class="btn" type="button" hidden>Hapus Aset AI</button>
+            </div>
+            <p id="bfAssetsStatus" class="status-banner" role="status" aria-live="polite">Mode Vektor SVG aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.</p>
+            <div id="bfAssetsPreview" class="asset-thumb-grid" hidden></div>
+          </div>
           <div class="preset-save-box">
             <div class="field">
               <label for="bfPresetName">Simpan Pengaturan Gaya Ini</label>
@@ -288,7 +312,15 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '.stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
+      '.stickman-panel[hidden]{display:none}' +
+      '.stickman-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
+      '.stickman-head h4{margin:0;font-size:13.5px;color:var(--ink)}' +
+      '.asset-thumb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}' +
+      '.asset-thumb-card{display:grid;gap:4px;padding:6px;border-radius:6px;border:1px solid var(--rule);background:var(--card)}' +
+      '.asset-thumb-card img{width:100%;height:112px;object-fit:contain;border-radius:4px;background:repeating-conic-gradient(#e5e7eb 0% 25%,#ffffff 0% 50%) 50% / 12px 12px}' +
+      '.asset-thumb-card span{font-size:11.5px;font-weight:600;color:var(--ink-soft)}' +
       '.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}' +
       '.voice-picker-row select optgroup{font-weight:700}' +
       '.voice-picker-row .btn{white-space:nowrap;padding:0 14px}' +
@@ -311,6 +343,12 @@ BM.registerPage('brief', function () {
   const bfStyleDirEl = $('#bfStyleDir');
   const bfConceptEl = $('#bfConcept');
   const bfStyleHintEl = $('#bfStyleHint');
+  const bfStickmanPanelEl = $('#bfStickmanPanel');
+  const bfStickmanStyleEl = $('#bfStickmanStyle');
+  const bfGenAssetsBtn = $('#bfGenAssetsBtn');
+  const bfClearAssetsBtn = $('#bfClearAssetsBtn');
+  const bfAssetsStatusEl = $('#bfAssetsStatus');
+  const bfAssetsPreviewEl = $('#bfAssetsPreview');
   const bfPresetNameEl = $('#bfPresetName');
   const bfSavePresetBtn = $('#bfSavePresetBtn');
   const bfPresetStatusEl = $('#bfPresetStatus');
@@ -340,6 +378,7 @@ BM.registerPage('brief', function () {
   const bfOutputEl = $('#bfOutput');
 
   let activeAudioPayload = null;
+  let activeStickmanAssets = null;
   let audioObjectUrl = '';
   let busy = false;
   let disposed = false;
@@ -350,6 +389,25 @@ BM.registerPage('brief', function () {
     opt.textContent = `${s.num} ${s.name} (${s.file})`;
     bfStyleEl.appendChild(opt);
   });
+
+  if (bfStickmanStyleEl && Array.isArray(BM.STICKMAN_STYLES)) {
+    const styleGroups = {};
+    BM.STICKMAN_STYLES.forEach(s => {
+      if (!styleGroups[s.group]) styleGroups[s.group] = [];
+      styleGroups[s.group].push(s);
+    });
+    Object.keys(styleGroups).forEach(groupName => {
+      const og = document.createElement('optgroup');
+      og.label = groupName;
+      styleGroups[groupName].forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.label;
+        og.appendChild(opt);
+      });
+      bfStickmanStyleEl.appendChild(og);
+    });
+  }
 
   BM.populateVoiceSelect(bfVoiceEl, BM.getProjectState().voiceName);
 
@@ -370,7 +428,8 @@ BM.registerPage('brief', function () {
     const strongKey = document.createElement('strong');
     strongKey.textContent = keyText;
     briefModelSummary.appendChild(strongKey);
-    briefModelSummary.appendChild(document.createTextNode(` · Naskah: ${prefs.script} · TTS: ${prefs.tts} · Kode: ${isManual ? 'Manual Antigravity' : prefs.code}`));
+    const imgModelLabel = prefs.image === 'vector-fallback' ? 'Vektor SVG' : (prefs.image || BM.DEFAULT_MODELS.image);
+    briefModelSummary.appendChild(document.createTextNode(` · Naskah: ${prefs.script} · TTS: ${prefs.tts} · Gambar: ${imgModelLabel} · Kode: ${isManual ? 'Manual Antigravity' : prefs.code}`));
 
     genVideoBtn.disabled = busy || isManual;
     codeModeNote.textContent = isManual
@@ -378,13 +437,85 @@ BM.registerPage('brief', function () {
       : `Mode API aktif menggunakan ${prefs.code}. Hasil HTML akan otomatis disuntik WAV audio (jika ada) dan dibuka di Sandbox.`;
   }
 
+  function renderStickmanAssetsUI(payload, stateKind = '', msg = '') {
+    activeStickmanAssets = payload && typeof payload === 'object' ? payload : null;
+    if (!bfAssetsStatusEl || !bfAssetsPreviewEl || !bfClearAssetsBtn) return;
+
+    if (stateKind === 'loading') {
+      BM.setStatus(bfAssetsStatusEl, msg || 'Membuat aset visual Stickman via Gemini Image API...', 'busy');
+      bfClearAssetsBtn.hidden = true;
+      return;
+    }
+    if (stateKind === 'err') {
+      BM.setStatus(bfAssetsStatusEl, msg || 'Gagal membuat aset visual Stickman.', 'err');
+      const hasImages = Boolean(activeStickmanAssets && (activeStickmanAssets.bg || (activeStickmanAssets.sprites && activeStickmanAssets.sprites.length)));
+      bfClearAssetsBtn.hidden = !hasImages;
+      return;
+    }
+
+    const bg = activeStickmanAssets && activeStickmanAssets.bg ? activeStickmanAssets.bg : '';
+    const sprites = activeStickmanAssets && Array.isArray(activeStickmanAssets.sprites) ? activeStickmanAssets.sprites.filter(Boolean) : [];
+    const hasImages = Boolean(bg || sprites.length);
+
+    if (hasImages) {
+      BM.setStatus(
+        bfAssetsStatusEl,
+        activeStickmanAssets.summary || `Aset AI (${activeStickmanAssets.styleId || 'B1'}): ${bg ? '1 latar' : '0 latar'} + ${sprites.length} sprite tersimpan & siap disuntik ke HTML.`,
+        'ok'
+      );
+      bfAssetsPreviewEl.textContent = '';
+      if (bg) {
+        const card = document.createElement('div');
+        card.className = 'asset-thumb-card';
+        const img = document.createElement('img');
+        img.src = bg;
+        img.alt = 'Pratinjau latar panggung AI';
+        const cap = document.createElement('span');
+        cap.textContent = `Latar Panggung (${activeStickmanAssets.styleId || 'B1'})`;
+        card.appendChild(img);
+        card.appendChild(cap);
+        bfAssetsPreviewEl.appendChild(card);
+      }
+      sprites.forEach((src, idx) => {
+        const card = document.createElement('div');
+        card.className = 'asset-thumb-card';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `Pratinjau sprite karakter ${idx + 1}`;
+        const cap = document.createElement('span');
+        cap.textContent = `Sprite Karakter #${idx + 1}`;
+        card.appendChild(img);
+        card.appendChild(cap);
+        bfAssetsPreviewEl.appendChild(card);
+      });
+      bfAssetsPreviewEl.hidden = false;
+      bfClearAssetsBtn.hidden = false;
+    } else if (activeStickmanAssets && activeStickmanAssets.mode === 'vector-fallback') {
+      BM.setStatus(bfAssetsStatusEl, activeStickmanAssets.summary || 'Mode Vektor SVG aktif (hemat kuota / offline).', 'ok');
+      bfAssetsPreviewEl.textContent = '';
+      bfAssetsPreviewEl.hidden = true;
+      bfClearAssetsBtn.hidden = true;
+    } else {
+      BM.setStatus(bfAssetsStatusEl, 'Mode Vektor SVG 21 gaya aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.');
+      bfAssetsPreviewEl.textContent = '';
+      bfAssetsPreviewEl.hidden = true;
+      bfClearAssetsBtn.hidden = true;
+    }
+  }
+
   function updateStyleHint() {
     const styleDir = BM.getStyleDir(bfStyleDirEl.value);
     const concept = BM.getSceneConcept(bfConceptEl.value);
+    const isStickman = bfStyleEl.value === 'stickman' || concept.id === 'stickman';
+    if (bfStickmanPanelEl) bfStickmanPanelEl.hidden = !isStickman;
+    const stStyle = BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1');
     const parts = [
       `Gaya (${styleDir.shortLabel}): ${styleDir.hint}`,
       `Konsep (${concept.shortLabel}): ${concept.hint}`
     ];
+    if (isStickman) {
+      parts.push(`Tema Stickman (${stStyle.id}): ${stStyle.name}.`);
+    }
     if (concept.prefersOpener) {
       if (bfStyleEl.value !== 'opener') {
         bfStyleHintEl.dataset.openerWarn = '1';
@@ -408,6 +539,7 @@ BM.registerPage('brief', function () {
       ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
       styleDir: bfStyleDirEl.value || 'auto',
       concept: bfConceptEl.value || 'auto',
+      stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
       dur: Math.max(3, Math.min(180, Number(bfDurEl.value) || 30)),
       topic: bfTopicEl.value.trim(),
       mood: bfMoodEl.value.trim(),
@@ -467,7 +599,7 @@ BM.registerPage('brief', function () {
   }
 
   function composeAntigravityPrompt({ spec, starter, scriptText, voMeta }) {
-    const base = BM.buildPrompt({ spec, starter, scriptText, voMeta });
+    const base = BM.buildPrompt({ spec, starter, scriptText, voMeta, stickmanAssets: activeStickmanAssets });
     const slug = makeTopicSlug(spec.topic);
     const outPath = `/storage/emulated/0/Download/bangmotion-hasil/${slug}.html`;
     const langkahKerja = spec.execMode === 'brief-first'
@@ -476,7 +608,7 @@ BM.registerPage('brief', function () {
     return base.replace(/\nLangkah Kerja:[\s\S]*$/, '\n' + langkahKerja);
   }
 
-  function getStarterSpecificGuide(starter) {
+  function getStarterSpecificGuide(starter, stickmanStyle = 'B1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -519,13 +651,15 @@ BM.registerPage('brief', function () {
       ];
     }
     if (id === 'stickman') {
+      const st = BM.getStickmanStyle(stickmanStyle);
       return [
-        `Mesin aktif: 09 Stickman Director (SVG Rig B1-B8, merujuk references/stickman-director.md).`,
-        `- Pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
-        `- Putar rig karakter stickman SVG berlapis (mata/alis/mulut dinamis, lengan dan kaki bersendi, serta properti kontak panggung) HANYA lewat proxy manual J() tanpa transformOrigin/rotation GSAP pada sendi.`,
+        `Mesin aktif: 09 Stickman Director (21 Gaya + Hybrid AI Sprite, merujuk references/stickman-director.md).`,
+        `- Kunci tema terpilih ${st.id} (${st.label}) dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra) dengan kontras caption WCAG AA (>= 4.5:1).`,
+        `- Dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) dengan preload sebelum OPENER.ready = true, atau putar rig karakter stickman SVG berlapis HANYA lewat proxy manual J() tanpa transformOrigin/rotation GSAP.`,
+        `- Gunakan SFX ringan CC0 di assets/sfx/ (SFX_CUES) secara sinkron tanpa suara saat scrub/?clean=1.`,
         `- Gunakan default kanvas 9:16 (1080x1920) dengan safe zone .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
         `- Terapkan Audio-First Sync: say() di SEG[i] + 0.12, kamera paralel, puncak aksi di [SEG[i], SEG[i+1]], dan unsay() selesai 0.30 dtk sebelum SEG[i+1].`,
-        `- Jalankan seluruh gerak berkala (napas, kedip, mulut bicara, jalan, lompat, partikel, roda gigi, uap) murni secara deterministik di live(t) tanpa repeat: -1, Math.random(), Date.now(), atau requestAnimationFrame mandiri.`
+        `- Jalankan seluruh gerak berkala (napas, kedip, mulut bicara, jalan, lompat, partikel, pose sprite) murni secara deterministik di live(t) tanpa repeat: -1, Math.random(), Date.now(), atau requestAnimationFrame mandiri.`
       ];
     }
     const collageVariant = {
@@ -554,7 +688,7 @@ BM.registerPage('brief', function () {
     ];
   }
 
-  async function buildExternalAiPackage({ spec, starter, scriptText, voMeta }) {
+  async function buildExternalAiPackage({ spec, starter, scriptText, voMeta, stickmanAssets }) {
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
@@ -562,8 +696,11 @@ BM.registerPage('brief', function () {
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
     const styleDir = BM.getStyleDir(spec.styleDir);
     const concept = BM.getSceneConcept(spec.concept);
+    const stStyle = BM.getStickmanStyle(spec.stickmanStyle);
     const hasScript = String(scriptText || '').trim();
     const starterRel = String(starter.file || '').replace(/^\.\//, '');
+    const assetsObj = stickmanAssets !== undefined ? stickmanAssets : activeStickmanAssets;
+    const hasAiAssets = Boolean(assetsObj && (assetsObj.bg || (Array.isArray(assetsObj.sprites) && assetsObj.sprites.length)));
 
     let audioBlock = '- Suara / VO: Tanpa suara/VO (visual murni).';
     if (voMeta && voMeta.snippet && hasScript) {
@@ -631,6 +768,10 @@ BM.registerPage('brief', function () {
     let stickmanRefErr = '';
     let stickmanStarterExtra = '';
     if (isStickman) {
+      if (starter.id === 'stickman' && starterIncluded) {
+        starterCode = BM.patchStickmanStyleInHtml(starterCode, stStyle.id);
+        if (hasAiAssets) starterCode = BM.injectStageAssets(starterCode, assetsObj);
+      }
       try {
         const refRes = await fetch('./references/stickman-director.md', { cache: 'no-store' });
         if (!refRes.ok) throw new Error(`HTTP ${refRes.status}`);
@@ -646,7 +787,11 @@ BM.registerPage('brief', function () {
           const stRes = await fetch('./assets/starter-stickman.html', { cache: 'no-store' });
           if (stRes.ok) {
             const rawExtra = await stRes.text();
-            if (rawExtra.trim()) stickmanStarterExtra = rawExtra.trimEnd();
+            if (rawExtra.trim()) {
+              let patchedExtra = BM.patchStickmanStyleInHtml(rawExtra.trimEnd(), stStyle.id);
+              if (hasAiAssets) patchedExtra = BM.injectStageAssets(patchedExtra, assetsObj);
+              stickmanStarterExtra = patchedExtra;
+            }
           }
         } catch (_) {}
       }
@@ -664,8 +809,8 @@ BM.registerPage('brief', function () {
       ? [``, `=== TEMPLATE STICKMAN DIRECTOR: assets/starter-stickman.html ===`, stickmanStarterExtra]
       : [];
     const starterGuideLines = isStickman && starter.id !== 'stickman'
-      ? [...getStarterSpecificGuide(starter), ...getStarterSpecificGuide(BM.getStarter('stickman'))]
-      : getStarterSpecificGuide(starter);
+      ? [...getStarterSpecificGuide(starter, stStyle.id), ...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id)]
+      : getStarterSpecificGuide(starter, stStyle.id);
 
     const closingLines = spec.execMode === 'brief-first'
       ? [
@@ -718,7 +863,14 @@ BM.registerPage('brief', function () {
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Basis: ${starterRel} (${starter.name})`,
-      ...(isStickman ? [`- Referensi Modul Stickman: references/stickman-director.md (dan assets/starter-stickman.html)`] : []),
+      ...(isStickman ? [
+        `- Referensi Modul Stickman: references/stickman-director.md (dan assets/starter-stickman.html)`,
+        `- Gaya Stickman Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})`,
+        `- Style-Lock Prompt: ${stStyle.promptLock}`,
+        hasAiAssets
+          ? `- Mode Hybrid AI Asset: window.STAGE_ASSETS (${assetsObj.bg ? '1 latar' : '0 latar'} + ${(assetsObj.sprites || []).length} sprite karakter AI) sudah disuntikkan langsung ke starter di bawah.`
+          : `- Mode Visual Stickman: pakai rig sendi vektor 21 gaya atau jalankan node scripts/generate-stickman-assets.mjs bila merakit aset AI secara lokal.`
+      ] : []),
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
       `- Mood & Warna Brand: ${mood}`,
@@ -833,7 +985,9 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn].forEach(el => { el.disabled = flag; });
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn].forEach(el => {
+      if (el) el.disabled = flag;
+    });
     const hasTopic = Boolean(bfTopicEl.value.trim());
     bfCopyPromptBtn.disabled = flag || !hasTopic;
     bfCopyExternalBtn.disabled = flag || !hasTopic;
@@ -853,6 +1007,7 @@ BM.registerPage('brief', function () {
     bfRatioEl.value = p.ratio === '9:16' ? '9:16' : '16:9';
     bfStyleDirEl.value = BM.getStyleDir(p.styleDir).id;
     bfConceptEl.value = BM.getSceneConcept(p.concept).id;
+    if (bfStickmanStyleEl) bfStickmanStyleEl.value = BM.getStickmanStyle(p.stickmanStyle).id;
     bfDurEl.value = String(p.dur || 30);
     bfTopicEl.value = p.topic || '';
     bfMoodEl.value = p.mood || '';
@@ -873,6 +1028,13 @@ BM.registerPage('brief', function () {
     if (!disposed && payload && payload.dataUrl) attachAudioPreview(payload);
   });
 
+  BM.getPayload('stickman_assets').then(payload => {
+    if (!disposed && payload) {
+      renderStickmanAssetsUI(payload);
+      if (bfTopicEl.value.trim()) buildAndShowPrompt(false);
+    }
+  });
+
   function onPresetApplied() {
     hydrateFormFromState(BM.getProjectState());
     buildAndShowPrompt(false);
@@ -881,6 +1043,7 @@ BM.registerPage('brief', function () {
   function onWorkspaceReset() {
     hydrateFormFromState(BM.getProjectState());
     attachAudioPreview(null);
+    renderStickmanAssetsUI(null);
     bfPresetNameEl.value = '';
     bfPresetStatusEl.hidden = true;
     bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
@@ -919,8 +1082,13 @@ BM.registerPage('brief', function () {
     updateStyleHint();
     buildAndShowPrompt(false);
   });
-  [bfStyleDirEl, bfConceptEl].forEach(el => {
+  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl].forEach(el => {
+    if (!el) return;
     el.addEventListener('change', () => {
+      if (el === bfConceptEl && bfConceptEl.value === 'stickman' && bfRatioEl.value !== '9:16') {
+        bfRatioEl.value = '9:16';
+        BM.setStatus(pipelineStatusEl, 'Konsep Stickman Director memakai default rasio vertikal 9:16 (1080x1920).', 'ok');
+      }
       updateStyleHint();
       buildAndShowPrompt(false);
     });
@@ -937,7 +1105,8 @@ BM.registerPage('brief', function () {
         ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
         moodColor: bfMoodEl.value.trim(),
         styleDir: bfStyleDirEl.value,
-        concept: bfConceptEl.value
+        concept: bfConceptEl.value,
+        stickmanStyle: bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1'
       });
       bfPresetNameEl.value = '';
       bfPresetStatusEl.hidden = false;
@@ -957,7 +1126,7 @@ BM.registerPage('brief', function () {
     }
   });
 
-  bfResetBtn.onclick = () => {
+  bfResetBtn.onclick = async () => {
     bfTopicEl.value = '';
     bfMoodEl.value = '';
     bfPointsEl.value = '';
@@ -965,6 +1134,7 @@ BM.registerPage('brief', function () {
     bfRatioEl.value = '16:9';
     bfStyleDirEl.value = 'auto';
     bfConceptEl.value = 'auto';
+    if (bfStickmanStyleEl) bfStickmanStyleEl.value = 'B1';
     bfPresetNameEl.value = '';
     bfPresetStatusEl.hidden = true;
     bfAudioEl.value = 'use-vo';
@@ -973,6 +1143,8 @@ BM.registerPage('brief', function () {
     bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
     bfCopyPromptBtn.disabled = true;
     bfCopyExternalBtn.disabled = true;
+    await BM.deletePayload('stickman_assets');
+    renderStickmanAssetsUI(null);
     updateStyleHint();
     BM.saveProjectState({
       topic: '',
@@ -982,15 +1154,20 @@ BM.registerPage('brief', function () {
       ratio: '16:9',
       styleDir: 'auto',
       concept: 'auto',
+      stickmanStyle: 'B1',
+      stickmanAssetsMeta: null,
       scriptText: ''
     });
     BM.setStatus(pipelineStatusEl, 'Spesifikasi dikembalikan ke awal.');
   };
 
   async function runStepScript() {
-    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
     const spec = persistForm();
-    if (!spec.topic) throw new Error('Topik / Nama Produk wajib diisi lebih dulu.');
+    if (!spec.topic) {
+      bfTopicEl.focus();
+      throw new Error('Isi kolom Topik / Nama Produk terlebih dahulu sebelum membuat naskah VO.');
+    }
+    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
     const prefs = BM.getModelPrefs();
     BM.setStatus(pipelineStatusEl, `Langkah A: menyusun naskah VO via ${prefs.script}...`, 'busy');
     const starter = BM.getStarter(spec.starterId);
@@ -1045,10 +1222,13 @@ BM.registerPage('brief', function () {
   }
 
   async function runStepVideo() {
-    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
     const spec = persistForm();
+    if (!spec.topic) {
+      bfTopicEl.focus();
+      throw new Error('Isi kolom Topik / Nama Produk terlebih dahulu.');
+    }
+    if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
     const prefs = BM.getModelPrefs();
-    if (!spec.topic) throw new Error('Topik / Nama Produk wajib diisi.');
     if (!prefs.code || prefs.code === 'manual') throw new Error('Pilih model Gemini pada pengaturan Model Kode Animasi.');
 
     BM.setStatus(pipelineStatusEl, `Langkah C: merakit kode video HTML via ${prefs.code}...`, 'busy');
@@ -1062,7 +1242,8 @@ BM.registerPage('brief', function () {
       starter,
       scriptText: bfScriptEl.value.trim(),
       voMeta: curState.voMeta,
-      wavDataUrl
+      wavDataUrl,
+      stickmanAssets: activeStickmanAssets
     });
 
     const slug = (spec.topic || starter.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'motion-video';
@@ -1074,6 +1255,57 @@ BM.registerPage('brief', function () {
     });
     BM.setStatus(pipelineStatusEl, 'Video HTML selesai dirakit dan disinkronkan dengan audio VO. Membuka Sandbox...', 'ok');
     BM.navigate('sandbox.html?autorun=1');
+  }
+
+  if (bfGenAssetsBtn) {
+    bfGenAssetsBtn.onclick = async () => {
+      if (busy) return;
+      const spec = persistForm();
+      if (!spec.topic) {
+        bfTopicEl.focus();
+        const msg = 'Isi kolom Topik / Nama Produk terlebih dahulu sebelum membuat aset visual Stickman.';
+        renderStickmanAssetsUI(activeStickmanAssets, 'err', msg);
+        BM.setStatus(pipelineStatusEl, msg, 'err');
+        return;
+      }
+      const prefs = BM.getModelPrefs();
+      const imageModel = prefs.image || BM.DEFAULT_MODELS.image;
+      if (imageModel !== 'vector-fallback' && !requireApiKeyOrOpenModal()) {
+        renderStickmanAssetsUI(activeStickmanAssets, 'err', 'Tambahkan Gemini API Key di Pengaturan untuk membuat sprite & latar AI (atau pilih Fallback Vektor SVG).');
+        return;
+      }
+      setBusyState(true);
+      renderStickmanAssetsUI(activeStickmanAssets, 'loading', `Menghasilkan aset visual gaya ${spec.stickmanStyle} via ${imageModel}...`);
+      try {
+        const payload = await BM.generateStickmanAssets({
+          model: imageModel,
+          spec,
+          onProgress: msg => {
+            renderStickmanAssetsUI(activeStickmanAssets, 'loading', msg);
+            BM.setStatus(pipelineStatusEl, msg, 'busy');
+          }
+        });
+        renderStickmanAssetsUI(payload, 'ok');
+        buildAndShowPrompt(false);
+        BM.setStatus(pipelineStatusEl, payload.summary || 'Aset visual Stickman siap dipakai.', 'ok');
+      } catch (err) {
+        renderStickmanAssetsUI(activeStickmanAssets, 'err', `Gagal membuat aset AI: ${err.message}. Kamu bisa mengulang atau memilih Fallback Vektor SVG di Pengaturan.`);
+        BM.setStatus(pipelineStatusEl, `Gagal membuat aset Stickman: ${err.message}`, 'err');
+      } finally {
+        setBusyState(false);
+      }
+    };
+  }
+
+  if (bfClearAssetsBtn) {
+    bfClearAssetsBtn.onclick = async () => {
+      if (busy) return;
+      await BM.deletePayload('stickman_assets');
+      BM.saveProjectState({ stickmanAssetsMeta: null });
+      renderStickmanAssetsUI(null);
+      buildAndShowPrompt(false);
+      BM.setStatus(pipelineStatusEl, 'Aset gambar AI Stickman dihapus. Kembali ke rig vektor SVG 21 gaya.', 'ok');
+    };
   }
 
   genScriptBtn.onclick = async () => {
@@ -1189,7 +1421,8 @@ BM.registerPage('brief', function () {
         spec,
         starter,
         scriptText: bfScriptEl.value,
-        voMeta
+        voMeta,
+        stickmanAssets: activeStickmanAssets
       });
       const charStr = pkg.text.length.toLocaleString('id-ID');
       const kbStr = (new Blob([pkg.text]).size / 1024).toFixed(1);

@@ -290,6 +290,10 @@ BM.registerPage('studio', function () {
     params.set('ratio', state.ratio);
     if (state.debug) params.set('debug', '1');
     if (state.demo && s.supportsDemo) params.set('demo', '1');
+    if (s.id === 'stickman') {
+      const cur = BM.getProjectState();
+      params.set('style', BM.getStickmanStyle(cur.stickmanStyle).id);
+    }
     return `${s.file}?${params.toString()}`;
   }
 
@@ -302,6 +306,13 @@ BM.registerPage('studio', function () {
     dashProjTopic.textContent = cur.topic && cur.topic.trim() ? cur.topic.trim() : 'Belum ada proyek';
     const styleParts = [`${s.num} ${s.name}`, sd.shortLabel];
     if (sc.id !== 'auto') styleParts.push(sc.shortLabel);
+    if (s.id === 'stickman' || sc.id === 'stickman') {
+      const st = BM.getStickmanStyle(cur.stickmanStyle);
+      styleParts.push(st.id);
+      if (cur.stickmanAssetsMeta && cur.stickmanAssetsMeta.mode === 'hybrid-ai') {
+        styleParts.push('AI Sprite');
+      }
+    }
     dashProjStyle.textContent = styleParts.join(' · ');
     dashProjRatio.textContent = cur.ratio === '9:16'
       ? '9:16 Vertikal (1080x1920)'

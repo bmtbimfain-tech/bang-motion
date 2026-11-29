@@ -1,7 +1,7 @@
 /* Offline-first Service Worker for Bang Motion Studio app shell and local starters */
 'use strict';
 
-const CACHE_NAME = 'bm-studio-v8';
+const CACHE_NAME = 'bm-studio-v9';
 
 const APP_SHELL = [
   './',
@@ -18,6 +18,12 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './assets/sfx/boing.mp3',
+  './assets/sfx/lever.wav',
+  './assets/sfx/paper.wav',
+  './assets/sfx/pop.mp3',
+  './assets/sfx/shutter.wav',
+  './assets/sfx/swish.wav',
   './assets/starter-opener.html',
   './assets/starter-explainer.html',
   './assets/starter-explainer-kartun.html',

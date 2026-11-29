@@ -91,9 +91,9 @@
       num: '09',
       name: 'Stickman Director',
       file: 'assets/starter-stickman.html',
-      engine: 'SVG Rig B1-B8',
+      engine: 'SVG/Sprite 21 Gaya',
       refs: 'references/stickman-director.md, references/kartun-panggung.md, references/anti-ppt.md',
-      desc: 'Rig stickman bersendi 8 gaya (B1-B8), ekspresif, default 9:16.',
+      desc: 'Rig stickman 21 gaya (B1-B8, A1-A9, C1-C4) + mode Hybrid AI Sprite, default 9:16.',
       supportsDemo: false
     }
   ];
@@ -306,19 +306,49 @@
     },
     {
       id: 'stickman',
-      label: 'Stickman Director (8 Gaya B1-B8 + Rig Sendi)',
+      label: 'Stickman Director (21 Gaya + Hybrid Sprite)',
       shortLabel: 'Stickman Director',
       prefersOpener: false,
       recommendedStarter: '09 Stickman Director (assets/starter-stickman.html)',
-      hint: 'Karakter stickman SVG bersendi ekspresif dalam 8 gaya Code Engine (B1-B8), default 9:16 safe zone, gerak 100% deterministik live(t).',
-      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology), gunakan rig sendi SVG manual J() dengan ekspresi wajah dinamis dan kontak properti panggung, minimal 3 lapis kedalaman, default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), serta determinisme penuh di live(t).'
+      hint: 'Karakter stickman bersendi + opsi AI Sprite dalam 21 gaya (B1-B8, A1-A9, C1-C4), default 9:16 safe zone, gerak 100% deterministik live(t).',
+      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau rig sendi SVG manual J() dengan ekspresi wajah dinamis + kontak properti, minimal 3 lapis kedalaman, default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync, SFX ringan CC0, serta determinisme penuh di live(t).'
     }
   ];
+
+  const STICKMAN_STYLES = [
+    { id: 'B1', group: 'Code Engine (B1-B8)', name: 'Minimal Line Art', label: 'B1 Minimal Line Art', promptLock: 'crisp black ink stickman on light #F8FAFC cream-paper studio, thin hand-drawn vector strokes, 2D flat editorial minimalism, clean silhouette, no text' },
+    { id: 'B2', group: 'Code Engine (B1-B8)', name: 'Colorful Hand-Drawn', label: 'B2 Colorful Hand-Drawn', promptLock: 'pastel paper craft stickman illustration, warm rounded brush lines, coral orange and sky teal accents on soft #FFFDF7 off-white background, no text' },
+    { id: 'B3', group: 'Code Engine (B1-B8)', name: 'Retro TV', label: 'B3 Retro TV', promptLock: '1970s retro television broadcast animation, slate charcoal stage #0F172A, vintage halftone glow, muted cyan and cream highlights, no text' },
+    { id: 'B4', group: 'Code Engine (B1-B8)', name: 'Survival Thriller', label: 'B4 Survival Thriller', promptLock: 'high-tension survival thriller stickman scene, deep charcoal #18181B fog backdrop, crimson warning rim light #DC2626, dramatic spotlight contrast, no text' },
+    { id: 'B5', group: 'Code Engine (B1-B8)', name: 'Avatar Explainer', label: 'B5 Avatar Explainer', promptLock: 'clean indigo vector explainer avatar character on #1E1B4B deep violet studio stage, crisp rim glow, flat shaded vector polish, no text' },
+    { id: 'B6', group: 'Code Engine (B1-B8)', name: 'Dynamic Meme', label: 'B6 Dynamic Meme', promptLock: 'expressive comic meme stickman art, stark #FFFFFF backdrop, bold ink outlines, energetic punchy pose, vibrant yellow comic burst accent, no text' },
+    { id: 'B7', group: 'Code Engine (B1-B8)', name: 'Pixel Theater', label: 'B7 Pixel Theater', promptLock: '16-bit retro pixel art theater sprite and stage, crisp blocky pixels on deep navy #0B1020 backdrop, neon mint highlights, zero blur, no text' },
+    { id: 'B8', group: 'Code Engine (B1-B8)', name: 'Greek Mythology', label: 'B8 Greek Mythology', promptLock: 'classical Greek amphora pottery illustration, marble parchment #F4EFE6 and terracotta sienna #B45309 palette, laurel geometric border motif, no text' },
+    { id: 'A1', group: 'Mode A Adaptasi (A1-A9)', name: 'Classic Black & White', label: 'A1 Classic Black & White', promptLock: 'classic ink-on-paper black stickman with expressive round eyes on crisp warm ivory #F6F5F0 backdrop, storybook linework, no text' },
+    { id: 'A2', group: 'Mode A Adaptasi (A1-A9)', name: 'Modern Pop (Red Beanie)', label: 'A2 Modern Pop', promptLock: 'modern pop 2D vector stickman wearing a bright crimson red knit beanie and golden yellow t-shirt on clean #F8FAFC studio backdrop, crisp outlines, no text' },
+    { id: 'A3', group: 'Mode A Adaptasi (A1-A9)', name: 'Prehistoric Cave', label: 'A3 Prehistoric Cave', promptLock: 'prehistoric dark-comedy cave painting aesthetic, rocky cave arch frame and flickering warm torch glow over sandstone #3A2518 wall, ochre ink strokes, no text' },
+    { id: 'A4', group: 'Mode A Adaptasi (A1-A9)', name: 'Cozy Storytelling', label: 'A4 Cozy Storytelling', promptLock: 'warm golden-hour cozy storybook stickman with tapered white torso in #231915 sepia dusk cafe lighting, soft paper texture, no text' },
+    { id: 'A5', group: 'Mode A Adaptasi (A1-A9)', name: 'Historical Cartoon', label: 'A5 Historical Cartoon', promptLock: 'historical educational cartoon character with short white neck, period tunic, and black mittens on warm archival parchment #EFE7D3 backdrop, no text' },
+    { id: 'A6', group: 'Mode A Adaptasi (A1-A9)', name: 'Amber Noir', label: 'A6 Amber Noir', promptLock: 'moody amber noir comic thriller scene, matte-black head stickman wearing a vibrant orange hoodie under an amber streetlamp cone in #0C0E14 night rain, no text' },
+    { id: 'A7', group: 'Mode A Adaptasi (A1-A9)', name: 'Rubber Hose 1930s', label: 'A7 Rubber Hose 1930s', promptLock: '1930s vintage rubber-hose cartoon character with bent noodle limbs, pie-cut eyes, and two curved head tufts on aged sepia #F5EEDB backdrop, no text' },
+    { id: 'A8', group: 'Mode A Adaptasi (A1-A9)', name: 'Studio Ghibli', label: 'A8 Studio Ghibli', promptLock: 'hand-painted Studio Ghibli gouache countryside scenery with expressive stickman wearing a flowing crimson red scarf, painterly brushwork, soft sky clouds, no text' },
+    { id: 'A9', group: 'Mode A Adaptasi (A1-A9)', name: 'Voxel Sandbox', label: 'A9 Voxel Sandbox', promptLock: 'isometric 3D voxel block sandbox world, blocky cube-headed stickman with square voxel limbs, emerald grass and cobalt #162238 twilight blocks, no text' },
+    { id: 'C1', group: 'Gaya Ekstra (C1-C4)', name: 'Whiteboard Marker', label: 'C1 Whiteboard Marker', promptLock: 'clean dry-erase whiteboard explainer drawing, glossy marker strokes in cobalt blue and red on crisp #FAFBFD whiteboard surface, minimal shadows, no text' },
+    { id: 'C2', group: 'Gaya Ekstra (C1-C4)', name: 'Chalkboard', label: 'C2 Chalkboard', promptLock: 'hand-drawn school chalkboard illustration on dusty dark slate #1D2D24 green board with crisp white and warm yellow chalk strokes, no text' },
+    { id: 'C3', group: 'Gaya Ekstra (C1-C4)', name: 'Kinetic Stick Fight', label: 'C3 Kinetic Stick Fight', promptLock: 'high-velocity kinetic stickman action silhouette with dynamic motion smear trails and crisp starburst impact arcs on #0B0D12 dark arena backdrop, no text' },
+    { id: 'C4', group: 'Gaya Ekstra (C1-C4)', name: 'Technical Blueprint', label: 'C4 Technical Blueprint', promptLock: 'engineering cyanotype CAD blueprint schematic on deep cobalt #0B2545 background, crisp white technical grid lines, wireframe stickman rig, no text' }
+  ];
+
+  function getStickmanStyle(id) {
+    const clean = String(id || '').trim().toUpperCase();
+    return STICKMAN_STYLES.find(s => s.id === clean) || STICKMAN_STYLES[0];
+  }
 
   const DEFAULT_MODELS = {
     script: 'gemini-2.5-flash',
     tts: 'gemini-2.5-flash-preview-tts',
-    code: 'manual'
+    code: 'manual',
+    image: 'gemini-2.5-flash-image'
   };
 
   const DEFAULT_MODEL_LISTS = {
@@ -334,6 +364,11 @@
       { id: 'manual', label: 'Pakai Antigravity Manual (Salin Prompt)' },
       { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Kode Animasi Kompleks)' },
       { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Cepat)' }
+    ],
+    image: [
+      { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image (Sprite & Latar AI)' },
+      { id: 'imagen-3.0-generate-002', label: 'Imagen 3.0 (High Detail Sprite & Latar)' },
+      { id: 'vector-fallback', label: 'Fallback Vektor SVG (Offline / Hemat Kuota)' }
     ]
   };
 
@@ -391,6 +426,8 @@
     mood: '',
     styleDir: 'auto',
     concept: 'auto',
+    stickmanStyle: 'B1',
+    stickmanAssetsMeta: null,
     points: '',
     audioMode: 'use-vo',
     execMode: 'build-now',
@@ -676,13 +713,20 @@
       script: DEFAULT_MODELS.script,
       tts: DEFAULT_MODELS.tts,
       code: DEFAULT_MODELS.code,
-      models: []
+      image: DEFAULT_MODELS.image,
+      models: [],
+      imageModels: []
     };
     const raw = safeStorageGet('local', KEYS.modelPrefs);
     if (!raw) return fallback;
     try {
       const parsed = JSON.parse(raw);
-      return { ...fallback, ...parsed, models: Array.isArray(parsed.models) ? parsed.models : [] };
+      return {
+        ...fallback,
+        ...parsed,
+        models: Array.isArray(parsed.models) ? parsed.models : [],
+        imageModels: Array.isArray(parsed.imageModels) ? parsed.imageModels : []
+      };
     } catch (_) {
       return fallback;
     }
@@ -1003,7 +1047,8 @@
       await Promise.all([
         deletePayload('vo_audio'),
         deletePayload('vo_wav'),
-        deletePayload('sandbox_html')
+        deletePayload('sandbox_html'),
+        deletePayload('stickman_assets')
       ]);
       return false;
     }
@@ -1015,7 +1060,7 @@
     safeStorageRemove('session', KEYS.projectState);
     safeStorageRemove('local', KEYS.projectState);
     clearCloudRenderSession();
-    ['vo_audio', 'vo_wav', 'sandbox_html'].forEach(id => {
+    ['vo_audio', 'vo_wav', 'sandbox_html', 'stickman_assets'].forEach(id => {
       safeStorageRemove('session', KEYS.payloadPrefix + id);
       safeStorageRemove('local', KEYS.payloadPrefix + id);
     });
@@ -1041,7 +1086,8 @@
       ratio,
       moodColor: String(moodRaw || '').trim().replace(/\u2014/g, '-'),
       styleDir: getStyleDir(src.styleDir).id,
-      concept: getSceneConcept(src.concept).id
+      concept: getSceneConcept(src.concept).id,
+      stickmanStyle: getStickmanStyle(src.stickmanStyle).id
     };
   }
 
@@ -1075,7 +1121,8 @@
       ratio: config.ratio || curState.ratio,
       moodColor: config.moodColor !== undefined ? config.moodColor : (config.mood !== undefined ? config.mood : curState.mood),
       styleDir: config.styleDir || curState.styleDir,
-      concept: config.concept || curState.concept
+      concept: config.concept || curState.concept,
+      stickmanStyle: config.stickmanStyle || curState.stickmanStyle
     };
     const existingIdx = list.findIndex(item => item.name.toLowerCase() === cleanName.toLowerCase());
     const id = existingIdx !== -1
@@ -1097,7 +1144,8 @@
       ratio: preset.ratio,
       mood: preset.moodColor,
       styleDir: preset.styleDir,
-      concept: preset.concept
+      concept: preset.concept,
+      stickmanStyle: preset.stickmanStyle
     });
 
     const bfStyle = $('#bfStyle');
@@ -1105,11 +1153,13 @@
     const bfMood = $('#bfMood');
     const bfStyleDir = $('#bfStyleDir');
     const bfConcept = $('#bfConcept');
+    const bfStickmanStyle = $('#bfStickmanStyle');
     if (bfStyle) bfStyle.value = preset.starterId;
     if (bfRatio) bfRatio.value = preset.ratio;
     if (bfMood) bfMood.value = preset.moodColor;
     if (bfStyleDir) bfStyleDir.value = preset.styleDir;
     if (bfConcept) bfConcept.value = preset.concept;
+    if (bfStickmanStyle && preset.stickmanStyle) bfStickmanStyle.value = preset.stickmanStyle;
 
     const starter = getStarter(preset.starterId);
     const styleDir = getStyleDir(preset.styleDir);
@@ -1587,6 +1637,27 @@
       })
       .filter(m => m.id && !/embedding|aqa|imagen|veo/i.test(m.id));
 
+    const discoveredImageModels = raw
+      .map(m => {
+        const id = String(m.name || '').replace(/^models\//, '');
+        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        return {
+          id,
+          label: m.displayName ? `${m.displayName} (${id})` : id,
+          methods
+        };
+      })
+      .filter(m => m.id && (
+        (/imagen/i.test(m.id) && (m.methods.includes('predict') || m.methods.includes('generateImages') || !m.methods.length)) ||
+        (/image/i.test(m.id) && m.methods.includes('generateContent'))
+      ))
+      .map(({ id, label }) => ({ id, label }));
+
+    const imageModels = [];
+    [...discoveredImageModels, ...DEFAULT_MODEL_LISTS.image].forEach(item => {
+      if (item && item.id && !imageModels.some(x => x.id === item.id)) imageModels.push(item);
+    });
+
     const scriptModels = usable.filter(m => !/tts|native-audio/i.test(m.id));
     const ttsCandidates = usable.filter(m => /tts|native-audio|audio/i.test(m.id) || /tts|audio/i.test(m.label));
     const ttsModels = ttsCandidates.length ? ttsCandidates : [
@@ -1608,16 +1679,28 @@
         list.find(m => /tts/i.test(m.id)) || list[0];
       return preferred ? preferred.id : DEFAULT_MODELS.tts;
     };
+    const pickImage = (list) => {
+      const preferred = list.find(m => /gemini-2\.5-flash-image/i.test(m.id)) ||
+        list.find(m => /imagen-3\.0/i.test(m.id)) ||
+        list.find(m => itemIsApiImage(m.id)) ||
+        list[0];
+      return preferred ? preferred.id : DEFAULT_MODELS.image;
+    };
+    function itemIsApiImage(id) {
+      return id && id !== 'vector-fallback';
+    }
 
     return {
-      rawCount: usable.length,
+      rawCount: usable.length + discoveredImageModels.length,
       scriptModels: scriptModels.length ? scriptModels : usable,
       ttsModels,
       codeModels,
+      imageModels,
       defaults: {
         script: pickFlash(scriptModels.length ? scriptModels : usable, DEFAULT_MODELS.script),
         tts: pickTts(ttsModels),
-        code: 'manual'
+        code: 'manual',
+        image: pickImage(imageModels)
       }
     };
   }
@@ -1629,9 +1712,12 @@
     return parts.map(p => p.text || '').join('\n').trim();
   }
 
-  async function generateScript({ apiKey, model, spec, starter }) {
-    const prefs = getModelPrefs();
-    const targetModel = model || prefs.script || DEFAULT_MODELS.script;
+  // Strictly exclude visual starter/style/rig metadata from script prompts so VO stays pure narrative.
+  function buildScriptPrompt(spec = {}) {
+    const topic = String(spec.topic || '').trim();
+    if (!topic) {
+      throw new Error('Isi kolom Topik / Nama Produk terlebih dahulu sebelum membuat naskah VO.');
+    }
     const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
     const targetWords = Math.max(12, Math.round(dur * 2.4));
     const minWords = Math.max(10, Math.round(targetWords * 0.96));
@@ -1639,22 +1725,21 @@
     const minScenes = Math.max(3, Math.min(26, Math.floor(dur / 6.5)));
     const maxScenes = Math.max(minScenes + 1, Math.min(30, Math.ceil(dur / 5.5)));
     const hookSec = Math.max(2, Math.round(dur * 0.1));
-    const styleDir = getStyleDir(spec.styleDir);
-    const concept = getSceneConcept(spec.concept);
     const longDurRule = dur > 60
       ? `- WAJIB DURASI PANJANG (${dur} detik): kembangkan detail cerita secara penuh hingga mencapai ${minWords} - ${maxWords} kata dalam ${minScenes} - ${maxScenes} paragraf. DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS benar-benar mencapai target > 60 detik.`
       : `- Jaga kepadatan naskah tepat di kisaran ${minWords} - ${maxWords} kata dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan ${dur} detik.`;
-    const prompt = [
+
+    return [
       `Tulis naskah Voice Over (VO) berbahasa Indonesia dengan gaya bahasa lisan obrolan sehari-hari yang natural, mengalir satu napas antar-paragraf, dan siap dibacakan oleh sistem Text-to-Speech.`,
       ``,
-      `Detail proyek:`,
-      `- Topik / Produk: ${spec.topic}`,
-      `- Gaya Visual: ${starter.name} (${starter.desc})`,
-      `- Arah Gaya Visual: ${styleDir.label}`,
-      `- Konsep & Kerangka Adegan: ${concept.label}`,
+      `Detail topik cerita:`,
+      `- Topik / Produk: ${topic}`,
       `- Target Durasi & Kalibrasi Kata: ${dur} detik wajib berisi ${minWords} - ${maxWords} kata (target tepat ${targetWords} kata dengan rasio 2.4 kata/detik), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
       `- Mood / Nada: ${spec.mood || 'Santai, dekat, jelas, dan komunikatif seperti mengobrol langsung'}`,
       `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan langkah konkret.'}`,
+      ``,
+      `Aturan pemisahan topik & larangan kebocoran teknis (WAJIB DIPATUHI):`,
+      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah teknis animasi, sutradara tongkat, rig sendi, kode gaya visual, atau elemen antarmuka di dalam naskah.`,
       ``,
       `Aturan gaya bahasa & struktur alur (WAJIB DIPATUHI):`,
       `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
@@ -1670,6 +1755,12 @@
       `- DILARANG menyertakan label adegan, penomoran, tanda kurung panggung, bullet, markdown (**/#), angka waktu, atau karakter em dash.`,
       `- Gunakan kalimat pendek, tanda koma, dan tanda titik untuk mengatur intonasi dan ritme napas.`
     ].join('\n');
+  }
+
+  async function generateScript({ apiKey, model, spec }) {
+    const prefs = getModelPrefs();
+    const targetModel = model || prefs.script || DEFAULT_MODELS.script;
+    const prompt = buildScriptPrompt(spec);
 
     const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
       method: 'POST',
@@ -1827,7 +1918,7 @@
     return { ...entry, cached };
   }
 
-  function getStarterPromptGuide(starter) {
+  function getStarterPromptGuide(starter, stickmanStyle = 'B1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -1851,7 +1942,7 @@
     }
     if (id === 'stickman') {
       return [
-        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology), putar rig sendi stickman HANYA lewat proxy manual J(), hadirkan ekspresi wajah dinamis + kontak properti panggung, minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync (say di SEG[i]+0.12, unsay selesai 0.30 dtk sebelum SEG[i+1]), dan gerak 100% deterministik lewat live(t).`
+        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 21 gaya (${getStickmanStyle(stickmanStyle).id} = ${getStickmanStyle(stickmanStyle).label} di grup B1-B8 Code Engine, A1-A9 adaptasi Mode A, atau C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau putar rig sendi stickman HANYA lewat proxy manual J(), hadirkan ekspresi wajah dinamis + kontak properti panggung, minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync + SFX CC0 ringan (assets/sfx/), dan gerak 100% deterministik lewat live(t).`
       ];
     }
     return [
@@ -1859,7 +1950,7 @@
     ];
   }
 
-  function buildPrompt({ spec, starter, scriptText, voMeta }) {
+  function buildPrompt({ spec, starter, scriptText, voMeta, stickmanAssets }) {
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
@@ -1867,6 +1958,7 @@
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
+    const stStyle = getStickmanStyle(spec.stickmanStyle);
     const hasScript = String(scriptText || '').trim();
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const refList = starter.refs && starter.refs.includes('references/stickman-director.md')
@@ -1875,10 +1967,21 @@
         ? `references/stickman-director.md, ${starter.refs}, references/architecture.md`
         : `${starter.refs}, references/architecture.md`);
     const starterGuides = isStickman && starter.id !== 'stickman'
-      ? [...getStarterPromptGuide(starter), ...getStarterPromptGuide(getStarter('stickman'))]
-      : getStarterPromptGuide(starter);
+      ? [...getStarterPromptGuide(starter, stStyle.id), ...getStarterPromptGuide(getStarter('stickman'), stStyle.id)]
+      : getStarterPromptGuide(starter, stStyle.id);
     const extraStickmanStarterLine = isStickman && starter.id !== 'stickman'
       ? [`- Starter Referensi Stickman: assets/starter-stickman.html`]
+      : [];
+    const safeTopicCmd = String(spec.topic || 'topik video').replace(/["`$\r\n]/g, ' ').trim() || 'topik video';
+    const hasAiAssets = Boolean(stickmanAssets && (stickmanAssets.bg || (Array.isArray(stickmanAssets.sprites) && stickmanAssets.sprites.length)));
+    const stickmanExtraLines = isStickman
+      ? [
+        `- Gaya Stickman Wajib: ${stStyle.id} (${stStyle.label})`,
+        `- Style-Lock Prompt Gaya ${stStyle.id}: ${stStyle.promptLock}`,
+        hasAiAssets
+          ? `- Mode Hybrid AI Asset Aktif: window.STAGE_ASSETS berisi ${stickmanAssets.bg ? '1 latar panggung AI' : 'latar vektor'} dan ${(stickmanAssets.sprites || []).length} sprite karakter AI sudah disuntikkan otomatis ke HTML starter/akhir.`
+          : `- Alur Aset Lokal Antigravity/Termux (jika pakai Gemini Image API): jalankan node scripts/generate-stickman-assets.mjs --kind bg --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/bg.png dan node scripts/generate-stickman-assets.mjs --kind sprite --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/sprite.png sebelum menyuntikkan window.STAGE_ASSETS ke index.html final (atau gunakan mode fallback vektor 21 gaya).`
+      ]
       : [];
 
     let audioInstr = 'Tanpa suara/VO (visual murni).';
@@ -1921,6 +2024,7 @@
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Wajib: ${starter.file} (${starter.name})`,
       ...extraStickmanStarterLine,
+      ...stickmanExtraLines,
       `- Referensi Wajib Dibaca: ${refList}`,
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
@@ -2019,7 +2123,212 @@
     return loadLocalTextFile(starter.file, 120000);
   }
 
-  async function generateVideoHtml({ apiKey, model, spec, starter, scriptText, voMeta, wavDataUrl }) {
+  function extractImageCandidate(json) {
+    const preds = json && json.predictions;
+    if (Array.isArray(preds) && preds[0] && preds[0].bytesBase64Encoded) {
+      const mime = preds[0].mimeType || 'image/png';
+      return { mimeType: mime, base64: preds[0].bytesBase64Encoded };
+    }
+    const candidates = json && json.candidates;
+    if (Array.isArray(candidates)) {
+      for (const c of candidates) {
+        const parts = c && c.content && c.content.parts;
+        if (!Array.isArray(parts)) continue;
+        for (const p of parts) {
+          const inline = p.inlineData || p.inline_data;
+          if (inline && inline.data) {
+            return { mimeType: inline.mimeType || inline.mime_type || 'image/png', base64: inline.data };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  async function compressImageDataUrl(dataUrl, { maxDim = 960, quality = 0.84 } = {}) {
+    const src = String(dataUrl || '');
+    if (!src.startsWith('data:image/') || typeof document === 'undefined' || typeof Image === 'undefined') {
+      return src;
+    }
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Image load failed'));
+        el.src = src;
+      });
+      const w0 = img.naturalWidth || img.width || maxDim;
+      const h0 = img.naturalHeight || img.height || maxDim;
+      const scale = Math.min(1, maxDim / Math.max(1, Math.max(w0, h0)));
+      const w = Math.max(1, Math.round(w0 * scale));
+      const h = Math.max(1, Math.round(h0 * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return src;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      let out = '';
+      try {
+        out = cv.toDataURL('image/webp', quality);
+      } catch (_) {}
+      if (!out || !out.startsWith('data:image/webp')) {
+        out = cv.toDataURL('image/png');
+      }
+      return out && out.length < src.length ? out : src;
+    } catch (_) {
+      return src;
+    }
+  }
+
+  async function callGeminiImageApi({ apiKey, model, prompt, ratio }) {
+    const cleanModel = String(model || DEFAULT_MODELS.image).trim();
+    const isImagen = /^imagen-/i.test(cleanModel);
+    const aspect = ratio === '9:16' ? '9:16' : '16:9';
+    const path = isImagen
+      ? `/models/${encodeURIComponent(cleanModel)}:predict`
+      : `/models/${encodeURIComponent(cleanModel)}:generateContent`;
+    const body = isImagen
+      ? { instances: [{ prompt }], parameters: { sampleCount: 1, aspectRatio: aspect } }
+      : { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } };
+
+    const json = await geminiFetch(path, {
+      method: 'POST',
+      apiKey,
+      stage: 'image',
+      body: JSON.stringify(body)
+    });
+    const extracted = extractImageCandidate(json);
+    if (!extracted || !extracted.base64) {
+      throw new Error(`Model gambar ${cleanModel} tidak mengembalikan payload gambar.`);
+    }
+    return `data:${extracted.mimeType};base64,${extracted.base64}`;
+  }
+
+  async function generateStickmanAssets({ apiKey, model, spec = {}, onProgress }) {
+    const topic = String(spec.topic || '').trim();
+    if (!topic) {
+      throw new Error('Isi kolom Topik / Nama Produk terlebih dahulu sebelum membuat aset visual Stickman.');
+    }
+    const prefs = getModelPrefs();
+    const targetModel = model || prefs.image || DEFAULT_MODELS.image;
+    const style = getStickmanStyle(spec.stickmanStyle);
+    const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
+
+    if (targetModel === 'vector-fallback') {
+      const fallbackPayload = {
+        mode: 'vector-fallback',
+        model: 'vector-fallback',
+        styleId: style.id,
+        styleLabel: style.label,
+        topic,
+        updatedAt: Date.now(),
+        bg: '',
+        sprites: [],
+        props: [],
+        summary: `Mode Vektor SVG (${style.id} ${style.name}) aktif tanpa aset gambar API.`
+      };
+      await putPayload('stickman_assets', fallbackPayload);
+      saveProjectState({
+        stickmanStyle: style.id,
+        stickmanAssetsMeta: {
+          mode: fallbackPayload.mode,
+          model: 'vector-fallback',
+          styleId: style.id,
+          count: 0,
+          updatedAt: fallbackPayload.updatedAt
+        }
+      });
+      return fallbackPayload;
+    }
+
+    const moodHint = String(spec.mood || '').trim() || 'Clean theatrical contrast and balanced lighting';
+    const sceneCue = String(spec.points || spec.scriptText || topic).replace(/\s+/g, ' ').trim().slice(0, 220);
+
+    if (typeof onProgress === 'function') {
+      onProgress(`Membuat latar panggung bertekstur gaya ${style.id} via ${targetModel}...`);
+    }
+    const bgPrompt = [
+      `Create a textured 2D animation stage background for topic: "${topic}".`,
+      `Mood and lighting: ${moodHint}.`,
+      `Visual style lock (${style.id} ${style.name}): ${style.promptLock}.`,
+      `Composition: ${ratio === '9:16' ? 'vertical 9:16 stage with calm uncluttered lower-middle pocket for character visibility and subtitle safety' : 'horizontal 16:9 stage with clean central horizon'}.`,
+      `STRICT RULES: NO text, NO letters, NO numbers, NO watermarks, NO speech bubbles, NO UI chrome, and NO characters.`
+    ].join(' ');
+    const rawBg = await callGeminiImageApi({ apiKey, model: targetModel, prompt: bgPrompt, ratio });
+    const bg = await compressImageDataUrl(rawBg, { maxDim: 960, quality: 0.84 });
+
+    if (typeof onProgress === 'function') {
+      onProgress(`Membuat sprite karakter & properti gaya ${style.id} via ${targetModel}...`);
+    }
+    const spritePrompt = [
+      `Create one expressive hero stickman character holding a contextual prop matching topic: "${topic}".`,
+      `Action / scene context: "${sceneCue}".`,
+      `Visual style lock (${style.id} ${style.name}): ${style.promptLock}.`,
+      `Framing: full-body centered silhouette with expressive eyes and dynamic gesture isolated cleanly on a uniform studio backdrop so it overlays cleanly on stage.`,
+      `STRICT RULES: NO text, NO letters, NO speech bubbles, NO grid panels, NO watermarks.`
+    ].join(' ');
+    const rawSprite = await callGeminiImageApi({ apiKey, model: targetModel, prompt: spritePrompt, ratio: '1:1' });
+    const sprite = await compressImageDataUrl(rawSprite, { maxDim: 720, quality: 0.86 });
+
+    const payload = {
+      mode: 'hybrid-ai',
+      model: targetModel,
+      styleId: style.id,
+      styleLabel: style.label,
+      topic,
+      updatedAt: Date.now(),
+      bg,
+      sprites: sprite ? [sprite] : [],
+      props: [],
+      summary: `Aset Hybrid AI (${style.id} ${style.name}): 1 latar + ${sprite ? 1 : 0} sprite karakter siap dipakai.`
+    };
+    await putPayload('stickman_assets', payload);
+    saveProjectState({
+      stickmanStyle: style.id,
+      stickmanAssetsMeta: {
+        mode: payload.mode,
+        model: targetModel,
+        styleId: style.id,
+        count: (bg ? 1 : 0) + payload.sprites.length,
+        updatedAt: payload.updatedAt
+      }
+    });
+    return payload;
+  }
+
+  function patchStickmanStyleInHtml(html, styleId) {
+    const cleanStyle = getStickmanStyle(styleId).id;
+    let out = String(html || '');
+    out = out.replace(/(\b(?:const|let|var)\s+STYLE_ID\s*=\s*['"])[^'"]*(['"])/, `$1${cleanStyle}$2`);
+    return out;
+  }
+
+  function injectStageAssets(html, assetsPayload) {
+    let out = String(html || '');
+    out = out.replace(/<script\s+id=["']bm-stage-assets["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+    if (!assetsPayload || typeof assetsPayload !== 'object') return out;
+    const hasBg = Boolean(assetsPayload.bg);
+    const sprites = Array.isArray(assetsPayload.sprites) ? assetsPayload.sprites.filter(Boolean) : [];
+    const props = Array.isArray(assetsPayload.props) ? assetsPayload.props.filter(Boolean) : [];
+    if (!hasBg && !sprites.length && !props.length) return out;
+    const safeObj = {
+      mode: assetsPayload.mode || 'hybrid-ai',
+      styleId: assetsPayload.styleId ? getStickmanStyle(assetsPayload.styleId).id : 'B1',
+      bg: assetsPayload.bg || '',
+      sprites,
+      props
+    };
+    const jsonStr = JSON.stringify(safeObj).replace(/<\/script>/gi, '<\\/script>');
+    const assetTag = `<script id="bm-stage-assets">window.STAGE_ASSETS = ${jsonStr};</script>\n`;
+    if (/<body[^>]*>/i.test(out)) {
+      return out.replace(/<body[^>]*>/i, match => `${match}\n${assetTag}`);
+    }
+    return assetTag + out;
+  }
+
+  async function generateVideoHtml({ apiKey, model, spec, starter, scriptText, voMeta, wavDataUrl, stickmanAssets }) {
     const targetModel = model || getModelPrefs().code || 'manual';
     if (!targetModel || targetModel === 'manual') {
       throw new Error('Pilih model Gemini pada pengaturan Model Kode Animasi untuk generate otomatis.');
@@ -2029,9 +2338,12 @@
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(5, Math.min(180, Number(spec.dur) || 30));
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
+    const stStyle = getStickmanStyle(spec.stickmanStyle);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
+    const savedAssets = stickmanAssets !== undefined ? stickmanAssets : (isStickman ? await getPayload('stickman_assets') : null);
+    const hasAiAssets = Boolean(savedAssets && (savedAssets.bg || (Array.isArray(savedAssets.sprites) && savedAssets.sprites.length)));
     const templateCode = await loadStarterTemplate(starter);
-    const stickmanRefDoc = isStickman ? await loadLocalTextFile('references/stickman-director.md', 60000) : '';
+    const stickmanRefDoc = isStickman ? await loadLocalTextFile('references/stickman-director.md', 80000) : '';
     const stickmanStarterDoc = (isStickman && starter.id !== 'stickman')
       ? await loadLocalTextFile('assets/starter-stickman.html', 120000)
       : '';
@@ -2046,11 +2358,13 @@
       ].join('\n')
       : (isStickman
         ? [
-          `Aturan Khusus Stickman Director (8 Gaya B1-B8, references/stickman-director.md):`,
-          `- Pilih 1 dari 8 gaya Code Engine (B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV, B4 Survival Thriller, B5 Avatar Explainer, B6 Dynamic Meme, B7 Pixel Theater, B8 Greek Mythology) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
+          `Aturan Khusus Stickman Director (21 Gaya + Hybrid AI Sprite, references/stickman-director.md):`,
+          `- Kunci const STYLE_ID = '${stStyle.id}'; (${stStyle.label}) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
           `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), lengkapi dengan ekspresi wajah dinamis + kontak properti panggung.`,
+          `- Dukung window.STAGE_ASSETS = { bg, sprites, props } untuk mode Hybrid AI Sprite (pose switching per SEG[i] & squash-stretch deterministik) dengan fallback otomatis ke rig vektor SVG 21 gaya.`,
+          hasAiAssets ? `- Aset AI Stickman (${stStyle.id}) sudah disiapkan di proyek dan akan disuntikkan otomatis ke window.STAGE_ASSETS pada HTML hasil.` : '',
           `- Terapkan Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), deterministik murni di live(t), serta panel #dbg di luar #stage dengan kontrol >= 48px.`
-        ].join('\n')
+        ].filter(Boolean).join('\n')
         : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`);
 
     const prompt = [
@@ -2059,6 +2373,7 @@
       `Spesifikasi Produksi:`,
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Rujukan: ${starter.file} (${starter.name})`,
+      isStickman ? `- Gaya Stickman Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})` : '',
       `- Rasio & Resolusi Wajib: const ASPECT = '${ratio}'; (${dim} px, dukung juga ?ratio=16:9 dan ?ratio=9:16)`,
       `- Total Durasi (DUR): ${dur} detik`,
       `- Mood & Warna: ${spec.mood || 'Harmonis sesuai topik, kontras tinggi WCAG AA'}`,
@@ -2100,9 +2415,15 @@
 
     const raw = extractTextCandidate(json);
     const finishReason = json && json.candidates && json.candidates[0] && json.candidates[0].finishReason;
-    const cleanHtml = extractHtmlCode(raw);
+    let cleanHtml = extractHtmlCode(raw);
     if (finishReason === 'MAX_TOKENS' && !/<\/html>\s*$/i.test(cleanHtml)) {
       throw new Error('Keluaran HTML model terpotong sebelum </html> (batas token tercapai). Gunakan fungsi builder SVG/Canvas modular atau bangun lewat Salin Antigravity / Salin AI Luar.');
+    }
+    if (isStickman) {
+      cleanHtml = patchStickmanStyleInHtml(cleanHtml, stStyle.id);
+      if (hasAiAssets) {
+        cleanHtml = injectStageAssets(cleanHtml, savedAssets);
+      }
     }
     return injectVoDataUrl(cleanHtml, wavDataUrl);
   }
@@ -3144,13 +3465,17 @@
         { id: 'manual', label: 'Pakai Antigravity Manual (Salin Prompt)' },
         ...(scriptModels.length ? scriptModels : cached)
       ];
+      const imgList = (prefs.imageModels && prefs.imageModels.length) ? prefs.imageModels : DEFAULT_MODEL_LISTS.image;
       populateSelectOptions($('#bmModelScript', modalEl), scriptModels.length ? scriptModels : DEFAULT_MODEL_LISTS.script, prefs.script);
       populateSelectOptions($('#bmModelTts', modalEl), ttsCandidates.length ? ttsCandidates : DEFAULT_MODEL_LISTS.tts, prefs.tts);
       populateSelectOptions($('#bmModelCode', modalEl), codeModels, prefs.code);
+      populateSelectOptions($('#bmModelImage', modalEl), imgList, prefs.image);
     } else {
+      const imgList = (prefs.imageModels && prefs.imageModels.length) ? prefs.imageModels : DEFAULT_MODEL_LISTS.image;
       populateSelectOptions($('#bmModelScript', modalEl), DEFAULT_MODEL_LISTS.script, prefs.script);
       populateSelectOptions($('#bmModelTts', modalEl), DEFAULT_MODEL_LISTS.tts, prefs.tts);
       populateSelectOptions($('#bmModelCode', modalEl), DEFAULT_MODEL_LISTS.code, prefs.code);
+      populateSelectOptions($('#bmModelImage', modalEl), imgList, prefs.image);
     }
 
     /* Real token monitor from usageMetadata */
@@ -3256,6 +3581,7 @@
       '        <div class="field"><label for="bmModelScript">1. Model Naskah (Langkah A)</label><select id="bmModelScript"></select></div>',
       '        <div class="field"><label for="bmModelTts">2. Model Audio TTS (Langkah B)</label><select id="bmModelTts"></select></div>',
       '        <div class="field"><label for="bmModelCode">3. Model Kode Animasi (Langkah C)</label><select id="bmModelCode"></select></div>',
+      '        <div class="field"><label for="bmModelImage">4. Model Gambar Stickman (Sprite &amp; Latar)</label><select id="bmModelImage"></select></div>',
       '      </div>',
       '      <p id="bmModelStatus" class="status-banner" role="status" aria-live="polite">Pilih model default yang disimpan ke localStorage perangkat.</p>',
       '    </section>',
@@ -3327,6 +3653,7 @@
     const modelScriptSel = $('#bmModelScript', modalEl);
     const modelTtsSel = $('#bmModelTts', modalEl);
     const modelCodeSel = $('#bmModelCode', modalEl);
+    const modelImageSel = $('#bmModelImage', modalEl);
     const modelStatus = $('#bmModelStatus', modalEl);
     const resetStatsBtn = $('#bmResetStatsBtn', modalEl);
 
@@ -3386,10 +3713,12 @@
         const catalog = await fetchGeminiModels();
         saveModelPrefs({
           models: catalog.scriptModels.concat(catalog.ttsModels.filter(t => !catalog.scriptModels.some(s => s.id === t.id))),
+          imageModels: catalog.imageModels,
           script: catalog.defaults.script,
-          tts: catalog.defaults.tts
+          tts: catalog.defaults.tts,
+          image: catalog.defaults.image
         });
-        setStatus(modelStatus, `Berhasil memuat ${catalog.rawCount} model Gemini. Default Naskah dan TTS diperbarui.`, 'ok');
+        setStatus(modelStatus, `Berhasil memuat ${catalog.rawCount} model Gemini. Default Naskah, TTS, dan Gambar diperbarui.`, 'ok');
       } catch (err) {
         setStatus(modelStatus, `Gagal memuat model: ${err.message}`, 'err');
       } finally {
@@ -3398,12 +3727,14 @@
       }
     };
 
-    [modelScriptSel, modelTtsSel, modelCodeSel].forEach(sel => {
+    [modelScriptSel, modelTtsSel, modelCodeSel, modelImageSel].forEach(sel => {
+      if (!sel) return;
       sel.addEventListener('change', () => {
         saveModelPrefs({
           script: modelScriptSel.value,
           tts: modelTtsSel.value,
-          code: modelCodeSel.value
+          code: modelCodeSel.value,
+          image: modelImageSel ? modelImageSel.value : DEFAULT_MODELS.image
         });
         setStatus(modelStatus, 'Pilihan model default disimpan.', 'ok');
       });
@@ -3912,12 +4243,14 @@
     VOICES,
     STYLE_DIRECTIONS,
     SCENE_CONCEPTS,
+    STICKMAN_STYLES,
     DEFAULT_MODELS,
     getStarter,
     getVoice,
     populateVoiceSelect,
     getStyleDir,
     getSceneConcept,
+    getStickmanStyle,
     setStatus,
     copyText,
     initShell,
@@ -3965,6 +4298,7 @@
     analyzeAudioBuffer,
     drawWaveform,
     fetchGeminiModels,
+    buildScriptPrompt,
     generateScript,
     generateTtsWav,
     previewVoiceSample,
@@ -3972,6 +4306,9 @@
     buildPrompt,
     extractHtmlCode,
     injectVoDataUrl,
+    patchStickmanStyleInHtml,
+    injectStageAssets,
+    generateStickmanAssets,
     generateVideoHtml,
     normalizeGithubRepo,
     getGithubConfig,
