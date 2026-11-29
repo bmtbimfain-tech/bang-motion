@@ -1,7 +1,7 @@
 /* Offline-first Service Worker for Bang Motion Studio app shell and local starters */
 'use strict';
 
-const CACHE_NAME = 'bm-studio-v1';
+const CACHE_NAME = 'bm-studio-v2';
 
 const APP_SHELL = [
   './',
@@ -12,10 +12,18 @@ const APP_SHELL = [
   './studio.css',
   './studio.js',
   './manifest.webmanifest',
+  './SKILL.md',
   './icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './assets/starter-opener.html',
+  './assets/starter-explainer.html',
+  './assets/starter-explainer-kartun.html',
+  './assets/starter-explainer-jurnalisme.html',
+  './assets/starter-explainer-katalog.html',
+  './assets/starter-explainer-sketsa.html',
+  './assets/starter-explainer-panggung.html',
   './assets/starter-canvas-shorts.html'
 ];
 
@@ -57,6 +65,7 @@ self.addEventListener('fetch', event => {
   const isHtmlLike =
     event.request.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.md') ||
     url.pathname.endsWith('/');
 
   event.respondWith(

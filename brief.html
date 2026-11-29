@@ -14,6 +14,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="studio.css">
+<style id="bmBriefPromptStyle">
+.prompt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}
+.prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}
+@media (min-width:640px){
+  .prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .prompt-actions #bfCopyExternalBtn{grid-column:auto}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Langsung ke area kerja</a>
@@ -37,7 +46,7 @@
   <div class="panel-head">
     <div>
       <h2>Brief AI &amp; Pipeline Gemini</h2>
-      <p>Tentukan spesifikasi proyek di atas, jalankan pipeline Naskah, TTS WAV + deteksi jeda otomatis, atau susun prompt siap pakai untuk Antigravity.</p>
+      <p>Tentukan spesifikasi proyek di atas, jalankan pipeline Naskah, TTS WAV + deteksi jeda otomatis, atau susun paket prompt untuk Antigravity dan AI luar.</p>
     </div>
   </div>
 
@@ -171,17 +180,18 @@
           <div class="controls-bar" style="margin-top:0">
             <button id="genVideoBtn" class="btn btn-primary" type="button" disabled>Generate Video Otomatis (via API)</button>
           </div>
-          <p id="codeModeNote" class="helper-note">Model Kode Animasi disetel ke Pakai Antigravity Manual. Gunakan Salin Prompt di bawah, atau ubah lewat tombol Atur di Pengaturan.</p>
+          <p id="codeModeNote" class="helper-note">Model Kode Animasi disetel ke Pakai Antigravity Manual. Gunakan Salin Antigravity atau Salin AI Luar (+Bahan) di bawah, atau ubah lewat tombol Atur di Pengaturan.</p>
         </div>
       </section>
 
       <section class="surface-box" aria-labelledby="secPromptHead">
-        <h3 id="secPromptHead">Prompt Lengkap untuk Antigravity</h3>
-        <div class="controls-grid" style="margin-top:0">
-          <button id="bfBuildPromptBtn" class="btn" type="button">Susun / Perbarui Prompt</button>
-          <button id="bfCopyPromptBtn" class="btn btn-primary" type="button" disabled>Salin Prompt untuk Antigravity</button>
+        <h3 id="secPromptHead">Prompt Antigravity &amp; Paket AI Luar</h3>
+        <div class="prompt-actions">
+          <button id="bfBuildPromptBtn" class="btn" type="button">Perbarui</button>
+          <button id="bfCopyPromptBtn" class="btn" type="button" disabled>Salin Antigravity</button>
+          <button id="bfCopyExternalBtn" class="btn btn-primary" type="button" disabled>Salin AI Luar (+Bahan)</button>
         </div>
-        <pre id="bfOutput" class="code-out">Isi Topik / Nama Produk untuk menyusun prompt lengkap berisi gaya starter, naskah VO, dan array SEG/PARA/DUR.</pre>
+        <pre id="bfOutput" class="code-out">Isi Topik / Nama Produk untuk menyusun prompt Antigravity atau menyalin paket lengkap beserta bahan untuk AI luar.</pre>
       </section>
     </div>
   </div>
@@ -214,6 +224,17 @@ BM.registerPage('brief', function () {
   'use strict';
   const $ = BM.$;
 
+  if (!document.getElementById('bmBriefPromptStyle')) {
+    const st = document.createElement('style');
+    st.id = 'bmBriefPromptStyle';
+    st.textContent =
+      '.prompt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}' +
+      '.prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}' +
+      '.prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}' +
+      '@media (min-width:640px){.prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.prompt-actions #bfCopyExternalBtn{grid-column:auto}}';
+    document.head.appendChild(st);
+  }
+
   const briefModelSummary = $('#briefModelSummary');
   const openSettingsInlineBtn = $('#openSettingsInlineBtn');
 
@@ -241,6 +262,7 @@ BM.registerPage('brief', function () {
   const codeModeNote = $('#codeModeNote');
   const bfBuildPromptBtn = $('#bfBuildPromptBtn');
   const bfCopyPromptBtn = $('#bfCopyPromptBtn');
+  const bfCopyExternalBtn = $('#bfCopyExternalBtn');
   const bfOutputEl = $('#bfOutput');
 
   let activeAudioPayload = null;
@@ -283,7 +305,7 @@ BM.registerPage('brief', function () {
 
     genVideoBtn.disabled = busy || isManual;
     codeModeNote.textContent = isManual
-      ? 'Model Kode Animasi disetel ke Pakai Antigravity Manual. Gunakan Salin Prompt di bawah, atau ubah lewat tombol Atur di Pengaturan.'
+      ? 'Model Kode Animasi disetel ke Pakai Antigravity Manual. Gunakan Salin Antigravity atau Salin AI Luar (+Bahan) di bawah, atau ubah lewat tombol Atur di Pengaturan.'
       : `Mode API aktif menggunakan ${prefs.code}. Hasil HTML akan otomatis disuntik WAV audio (jika ada) dan dibuka di Sandbox.`;
   }
 
@@ -337,31 +359,186 @@ BM.registerPage('brief', function () {
     bfDownloadWavBtn.disabled = false;
   }
 
+  const EMPTY_PROMPT_TEXT = 'Isi Topik / Nama Produk untuk menyusun prompt Antigravity atau menyalin paket lengkap beserta bahan untuk AI luar.';
+
+  function makeTopicSlug(rawTopic) {
+    return String(rawTopic || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48)
+      .replace(/-+$/g, '') || 'motion-video';
+  }
+
+  function composeAntigravityPrompt({ spec, starter, scriptText, voMeta }) {
+    const base = BM.buildPrompt({ spec, starter, scriptText, voMeta });
+    const slug = makeTopicSlug(spec.topic);
+    const outPath = `/storage/emulated/0/Download/bangmotion-hasil/${slug}.html`;
+    const langkahKerja = spec.execMode === 'brief-first'
+      ? `Langkah Kerja: Tulis Style Brief maksimal 5 baris beserta rundown detik absolut untuk disetujui lebih dulu, lalu simpan hasil video sebagai berkas HTML mandiri di \`${outPath}\` (buat foldernya jika belum ada). DILARANG menyimpan berkas hasil ke dalam \`/storage/emulated/0/projects/bangmotion\` maupun mengubah \`index.html\`, \`vo.html\`, \`brief.html\`, \`sandbox.html\`, \`studio.js\`, dan \`studio.css\`.`
+      : `Langkah Kerja: Tulis Style Brief maksimal 5 baris, lalu simpan hasil video sebagai berkas HTML mandiri di \`${outPath}\` (buat foldernya jika belum ada). DILARANG menyimpan berkas hasil ke dalam \`/storage/emulated/0/projects/bangmotion\` maupun mengubah \`index.html\`, \`vo.html\`, \`brief.html\`, \`sandbox.html\`, \`studio.js\`, dan \`studio.css\`.`;
+    return base.replace(/\nLangkah Kerja:[\s\S]*$/, '\n' + langkahKerja);
+  }
+
+  function composeExternalTaskSection({ spec, starter, scriptText, voMeta }) {
+    const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
+    const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
+    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
+    const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
+    const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
+    const hasScript = String(scriptText || '').trim();
+    const starterRel = String(starter.file || '').replace(/^\.\//, '');
+
+    let audioBlock = '- Suara / VO: Tanpa suara/VO (visual murni).';
+    if (voMeta && voMeta.snippet && hasScript) {
+      audioBlock = [
+        `- Suara / VO: Sinkronkan <audio id="vo" src="" preload="auto"></audio> (biarkan src="" kosong agar Sandbox otomatis menyuntikkan WAV) dengan naskah dan timing berikut:`,
+        ``,
+        `Naskah VO:`,
+        hasScript,
+        ``,
+        `Timing Deteksi Jeda (SEG / PARA / DUR):`,
+        voMeta.snippet
+      ].join('\n');
+    } else if (voMeta && voMeta.snippet) {
+      audioBlock = [
+        `- Suara / VO: Sinkronkan adegan dan <audio id="vo" src="" preload="auto"></audio> (biarkan src="" kosong untuk injeksi Sandbox) dengan timing berikut:`,
+        ``,
+        `Timing Deteksi Jeda (SEG / PARA / DUR):`,
+        voMeta.snippet
+      ].join('\n');
+    } else if (hasScript) {
+      audioBlock = [
+        `- Suara / VO: Gunakan <audio id="vo" src="" preload="auto"></audio> dengan naskah VO berikut:`,
+        ``,
+        `Naskah VO:`,
+        hasScript
+      ].join('\n');
+    } else if (spec.audioMode === 'new-vo') {
+      audioBlock = '- Suara / VO: Sertakan naskah VO lengkap berbahasa Indonesia sesuai durasi di pesan penyerahan serta siapkan <audio id="vo" src="" preload="auto"></audio> beserta konstanta SEG, PARA, dan DUR.';
+    } else if (spec.audioMode === 'use-vo') {
+      audioBlock = '- Suara / VO: Siapkan <audio id="vo" src="" preload="auto"></audio> beserta konstanta SEG, PARA, dan DUR.';
+    }
+
+    const portraitNotes = ratio === '9:16'
+      ? `- Setel ASPECT = '9:16' (1080x1920). Wajib me-reflow layout secara vertikal (atas, tengah, bawah), membungkus teks judul max-width 920px, mengutamakan gerak kamera Y dan Z berpusat di (CX, CY), dan menjaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
+      : `- Setel ASPECT = '16:9' (1920x1080).`;
+
+    const canvasInstr = starter.id === 'canvas'
+      ? `\n- Khusus Canvas Shorts (Paket C): susun setiap adegan di array SCENES menggunakan draw(ctx, s) dengan s.t, s.dur, s.p, s.rand(seed), s.sfx(type, at, vol, pitch), dan s.caption(words) berpenanda key: true.`
+      : '';
+
+    const closingInstr = spec.execMode === 'brief-first'
+      ? `Instruksi Penutup: Tulis Style Brief maksimal 5 baris beserta rundown detik absolut, lalu keluarkan SELURUH kode hasil modifikasi dari FILE 2 (${starterRel}) dalam SATU blok kode HTML mandiri lengkap (dari <!doctype html> hingga </html>) tanpa dipotong dan siap ditempel ke Sandbox.`
+      : `Instruksi Penutup: Tulis Style Brief maksimal 5 baris, lalu langsung keluarkan SELURUH kode hasil modifikasi dari FILE 2 (${starterRel}) dalam SATU blok kode HTML mandiri lengkap (dari <!doctype html> hingga </html>) tanpa dipotong dan siap ditempel ke Sandbox.`;
+
+    return [
+      `Modifikasi kode starter pada FILE 2 (${starterRel}) mengikuti seluruh aturan pada FILE 1 (SKILL.md).`,
+      ``,
+      `Spesifikasi Proyek:`,
+      `- Topik / Produk: ${spec.topic}`,
+      `- Starter Basis (FILE 2): ${starterRel} (${starter.name})`,
+      `- Rasio & Resolusi: ${ratio} (${dim})`,
+      `- Target Durasi (DUR): ${dur} detik`,
+      `- Mood & Warna Brand: ${mood}`,
+      audioBlock,
+      ``,
+      `Poin Utama / Alur Cerita:`,
+      points,
+      ``,
+      `Aturan Teknis & Anti-PPT:`,
+      `- Patuhi seluruh Larangan Struktural Anti-PPT pada SKILL.md (bukan slide <section> yang di-fade, <= 2 tingkat teks per adegan, gerak kamera dan latar yang hidup setiap detik).${canvasInstr}`,
+      portraitNotes,
+      `- Pertahankan determinisme murni berbasis tl.time() (nol Date.now(), Math.random(), atau performance.now() per frame), kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), dan kompatibilitas file:// satu berkas HTML mandiri.`,
+      `- Pertahankan atau sertakan panel ?debug=1 (#dbg di luar #stage) dengan tombol kontrol ramah layar sentuh dan Export Video.`,
+      ``,
+      closingInstr
+    ].join('\n');
+  }
+
+  async function fetchLocalText(relUrl) {
+    const res = await fetch(relUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${relUrl}`);
+    const text = await res.text();
+    if (!text.trim()) throw new Error(`Isi ${relUrl} kosong`);
+    return text;
+  }
+
+  function downloadBackupTxt(fileName, content) {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async function tryCopyLargeText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    const prevFocus = document.activeElement;
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus({ preventScroll: true });
+    ta.select();
+    let ok = false;
+    try {
+      ok = Boolean(document.execCommand && document.execCommand('copy'));
+    } catch (_) {
+      ok = false;
+    }
+    ta.remove();
+    if (prevFocus && typeof prevFocus.focus === 'function') {
+      try { prevFocus.focus({ preventScroll: true }); } catch (_) {}
+    }
+    return ok;
+  }
+
   function buildAndShowPrompt(focusOnError = false) {
     const spec = persistForm();
     if (!spec.topic) {
+      bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
       if (focusOnError) {
         BM.setStatus(pipelineStatusEl, 'Kolom Topik / Nama Produk wajib diisi sebelum menyusun prompt atau memanggil API.', 'err');
         bfTopicEl.focus();
       }
       bfCopyPromptBtn.disabled = true;
+      bfCopyExternalBtn.disabled = true;
       return '';
     }
     const starter = BM.getStarter(spec.starterId);
-    const prompt = BM.buildPrompt({
+    const prompt = composeAntigravityPrompt({
       spec,
       starter,
       scriptText: bfScriptEl.value,
       voMeta: BM.getProjectState().voMeta
     });
     bfOutputEl.textContent = prompt;
-    bfCopyPromptBtn.disabled = false;
+    bfCopyPromptBtn.disabled = busy;
+    bfCopyExternalBtn.disabled = busy;
     return prompt;
   }
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn].forEach(el => { el.disabled = flag; });
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn].forEach(el => { el.disabled = flag; });
+    const hasTopic = Boolean(bfTopicEl.value.trim());
+    bfCopyPromptBtn.disabled = flag || !hasTopic;
+    bfCopyExternalBtn.disabled = flag || !hasTopic;
     refreshConfigSummary();
   }
 
@@ -401,7 +578,7 @@ BM.registerPage('brief', function () {
       bfRatioEl.value = '9:16';
       BM.setStatus(pipelineStatusEl, 'Kata kunci video vertikal terdeteksi. Rasio otomatis disesuaikan ke 9:16 (1080x1920).', 'ok');
     }
-    persistForm();
+    buildAndShowPrompt(false);
   }
 
   bfTopicEl.addEventListener('input', maybeAutoPortrait);
@@ -411,12 +588,11 @@ BM.registerPage('brief', function () {
       bfRatioEl.value = '9:16';
       BM.setStatus(pipelineStatusEl, 'Starter Canvas Shorts memakai default rasio vertikal 9:16 (1080x1920).', 'ok');
     }
-    persistForm();
-    if (bfTopicEl.value.trim()) buildAndShowPrompt(false);
+    buildAndShowPrompt(false);
   });
   [bfRatioEl, bfDurEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
-    el.addEventListener('change', persistForm);
-    el.addEventListener('input', persistForm);
+    el.addEventListener('change', () => buildAndShowPrompt(false));
+    el.addEventListener('input', () => buildAndShowPrompt(false));
   });
 
   bfResetBtn.onclick = () => {
@@ -428,8 +604,9 @@ BM.registerPage('brief', function () {
     bfAudioEl.value = 'use-vo';
     bfModeEl.value = 'build-now';
     bfScriptEl.value = '';
-    bfOutputEl.textContent = 'Isi Topik / Nama Produk untuk menyusun prompt lengkap berisi gaya starter, naskah VO, dan array SEG/PARA/DUR.';
+    bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
     bfCopyPromptBtn.disabled = true;
+    bfCopyExternalBtn.disabled = true;
     BM.saveProjectState({ topic: '', mood: '', points: '', dur: 30, ratio: '16:9', scriptText: '' });
     BM.setStatus(pipelineStatusEl, 'Spesifikasi dikembalikan ke awal.');
   };
@@ -568,7 +745,7 @@ BM.registerPage('brief', function () {
         await runStepVideo();
       } else {
         buildAndShowPrompt(true);
-        BM.setStatus(pipelineStatusEl, `Pipeline A+B selesai (${voMeta.dur.toFixed(2)} dtk). Salin Prompt untuk Antigravity di bawah agar kode animasi dibangun manual.`, 'ok');
+        BM.setStatus(pipelineStatusEl, `Pipeline A+B selesai (${voMeta.dur.toFixed(2)} dtk). Gunakan Salin Antigravity atau Salin AI Luar (+Bahan) di bawah agar kode animasi dibangun manual.`, 'ok');
       }
     } catch (err) {
       BM.setStatus(pipelineStatusEl, `Pipeline berhenti: ${err.message}`, 'err');
@@ -595,8 +772,93 @@ BM.registerPage('brief', function () {
   };
 
   bfCopyPromptBtn.onclick = () => {
-    if (!bfCopyPromptBtn.disabled) {
-      BM.copyText(bfOutputEl.textContent, pipelineStatusEl, 'Prompt lengkap siap tempel berhasil disalin ke clipboard.');
+    if (busy) return;
+    const out = buildAndShowPrompt(true);
+    if (out) {
+      BM.copyText(out, pipelineStatusEl, 'Prompt Antigravity siap tempel berhasil disalin ke clipboard.');
+    }
+  };
+
+  bfCopyExternalBtn.onclick = async () => {
+    if (busy) return;
+    const out = buildAndShowPrompt(true);
+    if (!out) return;
+
+    const spec = readSpecFromForm();
+    const starter = BM.getStarter(spec.starterId);
+    const voMeta = BM.getProjectState().voMeta;
+    const slug = makeTopicSlug(spec.topic);
+    const starterRel = String(starter.file || '').replace(/^\.\//, '');
+    const backupName = `bahan-${slug}.txt`;
+    const taskSection = composeExternalTaskSection({
+      spec,
+      starter,
+      scriptText: bfScriptEl.value,
+      voMeta
+    });
+
+    setBusyState(true);
+    BM.setStatus(pipelineStatusEl, `Mengambil SKILL.md dan ${starterRel}...`, 'busy');
+    try {
+      const [skillText, starterText] = await Promise.all([
+        fetchLocalText('./SKILL.md'),
+        fetchLocalText(`./${starterRel}`)
+      ]);
+      const fullBundle = [
+        `=== FILE 1: SKILL.md ===`,
+        skillText.trimEnd(),
+        ``,
+        `=== FILE 2: ${starterRel} ===`,
+        starterText.trimEnd(),
+        ``,
+        `=== TUGAS & SPESIFIKASI VIDEO ===`,
+        taskSection
+      ].join('\n');
+
+      const charStr = fullBundle.length.toLocaleString('id-ID');
+      const kbStr = (new Blob([fullBundle]).size / 1024).toFixed(1);
+      const copied = await tryCopyLargeText(fullBundle);
+      if (copied) {
+        BM.setStatus(
+          pipelineStatusEl,
+          `Paket AI Luar berhasil disalin (${charStr} karakter / ${kbStr} KB: SKILL.md + ${starterRel} + tugas).`,
+          'ok'
+        );
+      } else {
+        downloadBackupTxt(backupName, fullBundle);
+        BM.setStatus(
+          pipelineStatusEl,
+          `Clipboard menolak teks besar (${charStr} karakter / ${kbStr} KB). Berkas cadangan "${backupName}" otomatis diunduh.`,
+          'ok'
+        );
+      }
+    } catch (err) {
+      const fallbackNote = window.location.protocol === 'file:'
+        ? `Catatan: Browser memblokir fetch() otomatis pada mode file://. Lampirkan SKILL.md dan ${starterRel} secara manual bersama isi tugas di bawah ini.`
+        : `Catatan: Gagal mengambil SKILL.md atau ${starterRel} (${err.message}). Lampirkan kedua berkas tersebut secara manual bersama isi tugas di bawah ini.`;
+      const fallbackBundle = [
+        fallbackNote,
+        ``,
+        `=== TUGAS & SPESIFIKASI VIDEO ===`,
+        taskSection
+      ].join('\n');
+      downloadBackupTxt(backupName, fallbackBundle);
+
+      if (window.location.protocol === 'file:') {
+        BM.setStatus(
+          pipelineStatusEl,
+          `Mode file:// memblokir fetch() SKILL.md & ${starterRel}. Berkas cadangan "${backupName}" berisi tugas telah diunduh otomatis; buka Studio lewat server lokal/PWA atau lampirkan SKILL.md dan ${starterRel} secara manual.`,
+          'err'
+        );
+      } else {
+        BM.setStatus(
+          pipelineStatusEl,
+          `Gagal memuat bahan (${err.message}). Spesifikasi tugas telah diunduh otomatis sebagai "${backupName}"; muat ulang saat online atau lampirkan SKILL.md dan ${starterRel} secara manual.`,
+          'err'
+        );
+      }
+    } finally {
+      setBusyState(false);
     }
   };
 
