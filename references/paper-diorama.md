@@ -1,77 +1,84 @@
-# Paper Diorama: Panggung Karton 3D Berlapis, Paralaks & Word-Synced Caption
+# Paper Diorama: 8 Gaya Karton 3D, Paralaks & Word-Synced Caption
 
-Modul **Paper Diorama** (Starter ke-10: `assets/starter-paper-diorama.html`) menghadirkan estetika panggung potongan kertas karton 3D berlapis dengan bayangan jatuh bertingkat, tekstur serat kertas halus, pergerakan kamera paralaks `#world` yang deterministik di `live(t)`, serta tipografi *Word-Synced Caption* di dalam zona aman vertikal `9:16`.
+Modul **Paper Diorama** (Starter ke-10: `assets/starter-paper-diorama.html`) menghadirkan panggung potongan kertas 3D berlapis yang dikalibrasi dari spesifikasi `cartoon-3d-short` (`PD1`-`PD4`) beserta 4 variasi suasana turunan (`PD5`-`PD8`), dengan bayangan jatuh bertingkat (`feDropShadow`), serat kertas (`feTurbulence`), kamera paralaks `#world` deterministik di `live(t)`, serta *Word-Synced Caption* WCAG AA di dalam safe zone vertikal `9:16`.
 
 ---
 
-## 1. Estetika Panggung Karton 3D Berlapis (>= 4 Lapis)
+## 1. Katalog 8 Preset Gaya Turunan (`PD1`-`PD8`)
 
-Setiap adegan Paper Diorama wajib memiliki **minimal 4 lapis kedalaman fisik** yang disusun terurut dari belakang ke depan di dalam `<svg id="scene">` (starter standar menyediakan 5 lapis):
+Pemilihan gaya aktif dapat diatur melalui konstanta `STYLE_ID`, parameter URL `?style=PD1`..`PD8`, dropdown `#dStyle` (`min-height: 48px`) di panel `?debug=1`, fungsi internal `applyTheme(code)`, maupun `window.OPENER.setStyle(code)`.
 
-| Lapisan | ID Grup | Faktor Paralaks | Fungsi & Elemen Visual | Filter Bayangan |
+### A. Empat Gaya Utama Kalibrasi `cartoon-3d-short` (`PD1`-`PD4`)
+
+| Kode | Nama Gaya | Sumber Kalibrasi & Karakter Visual SVG | Filter & Tekstur |
+|---|---|---|---|
+| **`PD1`** | **Paper Diorama** | Terinspirasi `templates/diorama/` + `bible/modes/pbr.md`: tepi potongan kertas hangat (`#FFF8EB`, `stroke-width: 3.5`), bukit zaitun hangat, kertas krem (`#FFF8EB -> #EAD8B8`), terakota (`#E06D4E`), cahaya sore hangat | `feDropShadow` 4 tingkat bertingkat + `feTurbulence` serat karton (`baseFrequency: 0.68`, `opacity: 0.11`) |
+| **`PD2`** | **Ink-Painted** | Terinspirasi `bible/modes/painted.md` + `templates/rail/lights.ts` (day): outline tinta dunia hitam pekat (`#0B0A0C`, `stroke-width: 4`), outline subjek plum (`#241726`), langit biru cerah (`#3E7FD2 -> #B8D0EC`), sungai cyan-biru (`#22A7B6 -> #0E4A80`) | `feDropShadow` plum (`#241726`, blur sempit 3-9) + `feTurbulence` sapuan kuas cat air (`baseFrequency: 0.04 0.22`) |
+| **`PD3`** | **PBR / Soft Clay** | Terinspirasi `templates/court/` + `bible/modes/pbr.md`: **tanpa outline tinta dunia** (`edgeStroke: none`), tepi dibentuk oleh batu/karton krem hangat (`#D7CFC0 -> #B4AA9A`), rumput hijau segar (`#57A020 -> #22400C`), pencahayaan lembut | `feDropShadow` AO lebar lembut (`stdDeviation: 12-30`, `opacity: 0.22-0.42`) + micro-grain tanah liat (`opacity: 0.05`) |
+| **`PD4`** | **Minecraft Voxel** | Terinspirasi `bible/modes/minecraft.md` + `VoxelWorld.tsx`: sub-grup `[data-mode="voxel"]` persegi bertangga + `shape-rendering="crispEdges"`, tint plains resmi (`#91BD59` rumput, `#77AB2F` dedaunan, `#3F76E4` air), kayu oak & obor | `feDropShadow` piksel keras bernada `dx: 4..10`, `dy: 4..10`, `stdDeviation: 0..1` + overlay noise dimatikan (`opacity: 0`) |
+
+### B. Empat Variasi Suasana Turunan (`PD5`-`PD8`)
+
+| Kode | Nama Gaya | Karakter Suasana & Pencahayaan | Filter & Bayangan |
+|---|---|---|---|
+| **`PD5`** | **Midnight Nocturne** | Terinspirasi `lights.ts` (night): langit malam biru indigo (`#070B1F -> #1B2650`), bulan pucat (`#F5F8FF`), jendela & lentera amber hangat (`#FFB45A` / `#FFD88A`), siluet bukit biru-ungu gelap | Bayangan indigo pekat (`#040714`, `opacity: 0.48-0.76`) + serat malam (`opacity: 0.08`) |
+| **`PD6`** | **Botanical Pastel** | Kertas linen tertekstur (`#FAF6EE -> #E8DFCE`), perbukitan sage & eucalyptus (`#8EAD95 -> #4A6D57`), aksen terakota debu (`#D47B63`), tepi kertas linen cerah (`stroke-opacity: 0.65`) | Bayangan sage lembut (`#26382E`, `opacity: 0.18-0.36`) + serat linen tinggi (`opacity: 0.12`) |
+| **`PD7`** | **Noir Cutout** | Siluet teater bayangan hitam-arang (`#0B0D12`, `#1D2028`), bulan gading kontras (`#F4F1E8`), garis tepi perak tipis, satu aksen merah editorial (`#D93838`) | Bayangan diagonal dramatis (`dx: 10..28`, `dy: 12..30`, `stdDeviation: 3..8`, `#050609`) |
+| **`PD8`** | **Retro Storybook** | Terinspirasi `lights.ts` (golden): langit senja ungu-persik (`#6A4F8C -> #E8967C -> #FFD08A`), bukit violet-plum (`#444380`), bangunan okera hangat & air senja | Bayangan plum hangat (`#241630`) + serat buku cerita vintage (`opacity: 0.14`) |
+
+---
+
+## 2. Arsitektur Panggung 5 Lapis Kedalaman
+
+Setiap adegan Paper Diorama memiliki 5 grup kedalaman di dalam `<svg id="scene">` yang di-parallax dari `CAM` & `data-depth`:
+
+| Lapisan | ID Grup | Faktor Paralaks | Mode Render & Elemen | Filter Bayangan |
 |---|---|---|---|---|
-| **Lapis 1 (Terjauh)** | `#layerSky` | `0.18` | Latar langit gradien karton, bulan/matahari cincin kertas, bintang gantung benang, dan awan potongan tipis | `#shadowFar` |
-| **Lapis 2 (Jauh)** | `#layerFarHills` | `0.38` | Siluet pegunungan dan perbukitan kertas bertingkat dengan sorotan tepi potongan tipis | `#shadowFar` |
-| **Lapis 3 (Tengah)** | `#layerMidArch` | `0.62` | Arsitektur kertas tengah lintas zona: deretan rumah berjendela hangat, kincir angin berputar, jembatan lengkung, dan pohon pinus berlapis | `#shadowMid` |
-| **Lapis 4 (Subjek Utama)** | `#layerHero` | `1.00` | Objek pencerita utama tiap segmen (kompas origami, balon udara kertas, roda gigi, mercusuar bersinar, kapal kertas di atas dua lapis ombak berombak, plus partikel cahaya deterministik) | `#shadowHero` |
-| **Lapis 5 (Latar Depan)** | `#layerFg` | `1.38` | Bingkai proscenium karton gelap, cabang pepohonan, dan daun pakis sudut yang membingkai komposisi tanpa menutupi caption | `#shadowFg` |
+| **Lapis 1 (Terjauh)** | `#layerSky` | `0.18` | Gradien langit, cincin matahari/bulan, bintang gantung benang, awan (`smooth` & `voxel`) | `#shadowFar` |
+| **Lapis 2 (Jauh)** | `#layerFarHills` | `0.38` | Siluet gunung & perbukitan lapis ganda atau bukit bertangga kubik pada `PD4` | `#shadowFar` |
+| **Lapis 3 (Tengah)** | `#layerMidArch` | `0.62` | Rumah teras berjendela hangat/obor, kincir angin berputar, jembatan lengkung, pepohonan | `#shadowMid` |
+| **Lapis 4 (Subjek Utama)** | `#layerHero` | `1.00` | Kompas origami, roda gigi & balon udara, mercusuar bersinar, dua lapis ombak, kapal, partikel deterministik | `#shadowHero` |
+| **Lapis 5 (Latar Depan)** | `#layerFg` | `1.38` | Bingkai proscenium atas & pakis/dedaunan sudut yang membingkai komposisi | `#shadowFg` |
 
-### Bayangan Jatuh Bertingkat (`feDropShadow`) & Serat Kertas (`feTurbulence`)
-
-1. **Bayangan bertingkat:** Definisikan `<filter>` terpisah (`#shadowFar`, `#shadowMid`, `#shadowHero`, `#shadowFg`) dengan `feDropShadow` yang semakin dalam dan melebar ke arah depan. Lebarkan kotak filter (`x="-25%" y="-25%" width="150%" height="150%"`) agar ekor bayangan tidak terpotong batas grup SVG.
-2. **Tekstur serat kertas halus:** Gunakan `<filter id="paperGrain">` berbasis `<feTurbulence type="fractalNoise" baseFrequency="0.68" numOctaves="3" seed="7" />` + `<feColorMatrix type="saturate" values="0" />` pada lapisan overlay tipis (`opacity` sekitar `0.10`, `pointer-events: none`) agar seluruh bidang karton terasa taktil tanpa menurunkan kontras teks.
-3. **Tepi potongan kertas:** Berikan `stroke` tipis bernuansa krem hangat (`#F5EFE2` dengan opasitas rendah) pada tepi bukit dan objek utama untuk meniru ketebalan sisi karton yang terpotong pisau.
+- Seluruh transform paralaks dan gerak mikro dihitung sebagai fungsi murni `t = tl.time()` di dalam `live(t)` (nol `repeat: -1`, `Math.random()`, `Date.now()`, `performance.now()`).
+- `#layerSky` diperluas (`x="-2400" y="-2400" width="6800" height="6800"`) agar kamera `#world` bebas bergerak menyusuri 3 zona cerita tanpa menyingkap tepi kosong.
 
 ---
 
-## 2. Kontrak Arsitektur, Rasio 9:16 & `window.OPENER`
+## 3. Kontrak Arsitektur, Safe Zone 9:16 & `window.OPENER`
 
 1. **Rasio & Safe Zone 9:16:**
-   - Default `ASPECT = '9:16'` (`1080x1920`, `CX = 540`, `CY = 960`), mendukung `16:9` (`1920x1080`) serta parameter URL `?ratio=9:16` / `?ratio=16:9`.
-   - Area aman `.safe` pada `9:16`: `inset: 190px 72px 260px` sehingga elemen teks utama dan *Word-Synced Caption* selalu berada pada rentang vertikal `y >= 190` dan `y + height <= 1660`, serta bebas sisi `>= 72px`.
-   - Lapisan `#layerSky` diperlebar melewati batas kanvas (`x="-2400" y="-2400" width="6800" height="6800"`) agar kamera dapat menyusuri seluruh zona cerita tanpa menyingkap tepi kosong.
+   - Default `ASPECT = '9:16'` (`1080x1920`, `CX = 540`, `CY = 960`), mendukung `16:9` (`1920x1080`) serta `?ratio=9:16` / `?ratio=16:9`.
+   - Area `.safe` pada `9:16`: `inset: 190px 72px 260px` menjaga seluruh *Word-Synced Caption* berada di `y >= 190`, `y + height <= 1660`, dan margin sisi `>= 72px`.
 2. **Kontrak Global `window.OPENER`:**
-   - Wajib mengekspos lengkap `window.OPENER = { W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }`.
-   - `seek(t)` menjalankan `tl.pause(t, false)`, mengeksekusi `live(t)`, dan memanggil `gsap.ticker.tick()`.
-   - `window.OPENER.ready` bernilai `true` setelah `document.fonts.ready` selesai.
+   - Wajib mengekspos `{ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play, setStyle, STYLES }`.
+   - `window.OPENER.setStyle(code)` memanggil `applyTheme(code)`, menyinkronkan `#stage[data-style]`, `#dStyle`, dan langsung memperbarui frame saat ini lewat `live(tl.time())`.
 3. **Standalone (`file://`) & Panel `?debug=1`:**
-   - Seluruh CSS, JS, dan SVG ditulis inline dalam satu berkas HTML mandiri tanpa bundler.
-   - Autoplay + loop (`onComplete -> start()`), pintasan papan ketik `R` (ulang) dan `Space` (jeda/putar), serta `?clean=1` untuk menahan autoplay dan panel saat ekspor CLI.
-   - Panel `#dbg` berada di luar `#stage` dengan seluruh tombol dan slider ber-`min-height: 48px` serta tombol **Export Video** (`WebCodecs` + `mp4-muxer@5.1.3` / cadangan `MediaRecorder`).
+   - Satu berkas HTML mandiri tanpa bundler, kontrol `#dbg` berada di luar `#stage`, semua tombol & dropdown `#dStyle` wajib memiliki `min-height: 48px`.
 
 ---
 
-## 3. Kamera Paralaks `#world` & Determinisme `live(t)`
+## 4. Tipografi *Word-Synced Caption* & Kontras WCAG AA (`>= 4.5:1`)
 
-1. **Prinsip One-World Shotlist:** Semua zona adegan (`SEG[0]`, `SEG[1]`, `SEG[2]`) berada di dalam satu dunia panggung yang saling terhubung. Kamera `CAM = { x, y, z, bx, by }` meluncur menyusuri zona dengan `power2.inOut` atau `power3.inOut` tanpa cut fade antar-kartu kosong.
-2. **Paralaks Deterministik:** Di dalam `live(t)`, setiap lapis membaca `CAM` dan faktor `data-depth`:
-   ```js
-   const dx = (CX - (CAM.x + bx)) * depth;
-   const dy = (CY - (CAM.y + by)) * depth;
-   const layerScale = Math.max(0.55, 1 + (CAM.z - 1) * (0.35 + 0.65 * depth));
-   ```
-3. **Zero Dead Frame & Larangan Non-Determinisme:**
-   - Seluruh gerak mikro (bintang bergoyang, awan melayang, kincir angin berputar, balon udara naik-turun, roda gigi, sapuan lampu mercusuar, dua lapis ombak, kapal kertas, kunang-kunang kertas, serta daun pakis depan) dihitung sebagai fungsi murni `t = tl.time()` di `live(t)`.
-   - Dilarang keras memakai `repeat: -1`, `Math.random()`, `Date.now()`, `performance.now()`, atau loop `requestAnimationFrame` mandiri.
+Fungsi `say()` memecah kalimat ke elemen `.w` terboboti panjang karakter dan menyorot `.is-active` & `.is-spoken` secara deterministik terhadap `[SEG[i], SEG[i+1]]`. Variabel `--cap-spoken` dipakai pada `.is-spoken` agar tema kartu terang (`PD6`) maupun gelap (`PD1`-`PD5`, `PD7`-`PD8`) selalu lolos WCAG AA:
 
----
-
-## 4. Tipografi *Word-Synced Caption* (`say()`) & Kontras WCAG AA
-
-1. **Sinkronisasi Audio-First:** `say(sel, SEG[i] + 0.12)` muncul paling lambat `0.15` detik setelah segmen suara dimulai, dan otomatis menghilang `0.30` detik sebelum `SEG[i+1]` (atau `DUR - 0.30` pada segmen akhir).
-2. **Pemecahan & Sorotan Per-Kata Deterministik:**
-   - Saat inisialisasi `say()`, kalimat dipecah ke elemen `.w` per kata (mempertahankan penanda kata kunci `.kw`) dan dihitung batas progres terboboti berdasarkan panjang karakter tiap kata (`bounds`).
-   - Pada setiap pemanggilan `live(t)`, progres `p = (t - start) / (end - start)` menentukan indeks kata aktif untuk memasang kelas `.is-active` dan `.is-spoken` secara identik baik saat diputar normal maupun di-`seek(t)`.
-3. **Kontras Tinggi WCAG AA (`>= 4.5:1`):**
-   - Pita caption dasar memakai teks `#E6ECF5` di atas kartu gelap `#18202B` (`13.81:1`).
-   - Pill sorotan kata aktif (`.w.is-active`) memakai teks gelap `#14181F` di atas latar amber hangat `#F5C249` (`10.76:1`).
+| Preset | Latar Kartu | Teks Dasar (`>= 4.5:1`) | Kata Kunci (`.kw`) | Pill Aktif (Latar / Teks) |
+|---|---|---|---|---|
+| `PD1` Paper Diorama | `#18202B` | `#E6ECF5` (13.81:1) | `#F5C249` (9.92:1) | `#F5C249` / `#14181F` (10.76:1) |
+| `PD2` Ink-Painted | `#241726` | `#FAF5EC` (15.78:1) | `#FFD180` (11.98:1) | `#FFD180` / `#1C111E` (12.79:1) |
+| `PD3` PBR / Soft Clay | `#1F2622` | `#F5F2EB` (13.83:1) | `#E6D870` (10.61:1) | `#E6D870` / `#171D19` (11.76:1) |
+| `PD4` Minecraft Voxel | `#1B1D24` | `#F7F9FC` (15.96:1) | `#9FE259` (10.82:1) | `#9FE259` / `#12170F` (11.68:1) |
+| `PD5` Midnight Nocturne | `#0D142E` | `#EBF1FF` (16.05:1) | `#FFC56B` (11.63:1) | `#FFC56B` / `#0D142E` (11.63:1) |
+| `PD6` Botanical Pastel | `#FAF6EE` | `#1E3127` (12.78:1) | `#8E3724` (7.16:1) | `#244032` / `#FAF6EE` (10.51:1) |
+| `PD7` Noir Cutout | `#0E1015` | `#F4F1E8` (16.85:1) | `#FF7878` (7.44:1) | `#F4F1E8` / `#0E1015` (16.85:1) |
+| `PD8` Retro Storybook | `#2A1D3D` | `#FFF5E4` (14.49:1) | `#FFCC70` (10.53:1) | `#FFCC70` / `#241636` (11.36:1) |
 
 ---
 
 ## 5. Checklist Audit Sebelum Penyerahan
 
-- [ ] Minimal 4 lapis kedalaman SVG kertas (`#layerSky`, `#layerFarHills`, `#layerMidArch`, `#layerHero`, `#layerFg`) dengan filter `feDropShadow` bertingkat dan tekstur `feTurbulence`.
-- [ ] Kamera `#world` / `CAM` meluncur menyusuri zona dengan faktor paralaks berbeda antar-lapis tanpa menyingkap tepi kosong kanvas.
-- [ ] Seluruh animasi dan partikel dihitung deterministik di `live(t)` (nol `repeat: -1`, `Math.random()`, `Date.now()`, `performance.now()`).
-- [ ] *Word-Synced Caption* muncul di `SEG[i] + 0.12`, menyorot kata aktif berdasarkan progres `t`, keluar bersih `0.30` dtk sebelum `SEG[i+1]`, dan terkunci di safe zone `9:16` (`y >= 190`, `y + height <= 1660`).
-- [ ] `window.OPENER` lengkap, panel `?debug=1` di luar `#stage` (`min-height: 48px`), berjalan mandiri via `file://`, dan nol karakter em dash (`\u2014`).
+- [ ] Seluruh 8 preset (`PD1`-`PD8`) dapat diakses lewat `?style=PD1..PD8`, `#dStyle` (`min-height: 48px`), `applyTheme()`, dan `window.OPENER.setStyle()`.
+- [ ] `PD2` menampilkan outline tinta dunia `#0B0A0C`, `PD3` nol outline dunia dengan bayangan AO lembut, dan `PD4` mengaktifkan grup `[data-mode="voxel"]` bertepi tajam `crispEdges`.
+- [ ] Minimal 4 lapis kedalaman SVG (`#layerSky`..`#layerFg`), 4 `feDropShadow` bertingkat, `feTurbulence`, serta gerak paralaks `#world` murni deterministik di `live(t)`.
+- [ ] Seluruh *Word-Synced Caption* lolos WCAG AA (`>= 4.5:1`) dan terkunci di safe zone `9:16` (`y >= 190`, `y + height <= 1660`, sisi `>= 72px`).
+- [ ] `window.OPENER` lengkap, kompatibel `file://`, dan nol karakter em dash (`\u2014`).

@@ -4,22 +4,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starter Paper Diorama: Panggung Karton 3D &amp; Word-Synced Caption</title>
+<title>Starter Paper Diorama: 8 Gaya Karton 3D &amp; Word-Synced Caption</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --w:1080px;--h:1920px;
-    --stage-bg:#141E2B;
-    --cap-bg:#18202B;--cap-fg:#E6ECF5;--cap-border:#F5EFE2;
+    --stage-bg:#2C4663;
+    --cap-bg:#18202B;--cap-fg:#E6ECF5;--cap-spoken:#FFFFFF;--cap-border:#FFF8EB;
     --cap-act-bg:#F5C249;--cap-act-fg:#14181F;--cap-kw:#F5C249;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#0C1118;overflow:hidden}
   #stage{
     position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;
-    background:var(--stage-bg);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#E6ECF5;
+    background:var(--stage-bg);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--cap-fg);
   }
   #world{position:absolute;inset:0;will-change:transform,filter}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -28,7 +28,7 @@
   [data-ratio="9:16"] .safe{inset:190px 72px 260px}
   .vignette{
     position:absolute;inset:0;pointer-events:none;
-    box-shadow:inset 0 0 130px rgba(8,12,20,.46);
+    box-shadow:inset 0 0 130px rgba(12,16,24,.44);
   }
   #captionLayer{
     position:absolute;left:0;right:0;bottom:14px;min-height:118px;
@@ -51,7 +51,7 @@
   .cap-line .kw{
     color:var(--cap-kw);font-family:"Fraunces",Georgia,serif;font-weight:800;
   }
-  .cap-line .w.is-spoken{color:#FFFFFF}
+  .cap-line .w.is-spoken{color:var(--cap-spoken)}
   .cap-line .w.is-active{
     background:var(--cap-act-bg);color:var(--cap-act-fg);
     box-shadow:0 4px 0 rgba(8,12,20,.38);transform:translateY(-2px) scale(1.05);
@@ -61,20 +61,21 @@
   #dbg,#dbg *{box-sizing:border-box}
   #dbg{
     position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);
-    width:min(94vw,820px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
+    width:min(94vw,920px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
     padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.18);
     color:#F2F4F8;font:600 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;z-index:50;
     touch-action:manipulation;user-select:none;
   }
-  #dbg button{
-    min-height:48px;min-width:74px;padding:0 16px;background:#282E3B;color:#FFFFFF;
+  #dbg button,#dbg select{
+    min-height:48px;min-width:74px;padding:0 14px;background:#282E3B;color:#FFFFFF;
     border:1px solid rgba(255,255,255,.18);border-radius:10px;font:inherit;cursor:pointer;
     transition:transform .1s,background .15s,opacity .15s;
   }
-  #dbg button:not(:disabled):hover{background:#343C4D}
+  #dbg select{min-width:210px}
+  #dbg button:not(:disabled):hover,#dbg select:not(:disabled):hover{background:#343C4D}
   #dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
-  #dbg button:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
-  #dbg button:focus-visible,#dScrub:focus-visible{outline:2px solid #F5C249;outline-offset:2px}
+  #dbg button:disabled,#dbg select:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
+  #dbg button:focus-visible,#dbg select:focus-visible,#dScrub:focus-visible{outline:2px solid #F5C249;outline-offset:2px}
   #dbg #dExport{
     min-width:142px;background:#1E3A5F;border-color:rgba(140,185,255,.35);
     font-variant-numeric:tabular-nums;
@@ -101,17 +102,17 @@
     background:#F5C249;border:2px solid #14181F;box-shadow:0 2px 6px rgba(0,0,0,.45);
   }
   #dClock{font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right;font-size:14px;color:#DCE1EC}
-  @media(max-width:600px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}}
+  @media(max-width:640px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}#dbg select{flex:1 1 160px}}
   @media(max-width:420px){#dbg #dExport{flex:1 1 100%;order:2}}
 </style>
 </head>
 <body>
-<div id="stage">
+<div id="stage" data-style="PD1">
   <svg id="filters"><defs></defs></svg>
   <div id="world">
     <svg id="scene" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
   </div>
-  <div class="vignette" aria-hidden="true"></div>
+  <div class="vignette" id="vignetteEl" aria-hidden="true"></div>
   <div class="safe">
     <div id="captionLayer">
       <div class="say cap-line" id="cap1">Setiap lapisan kertas membentuk <span class="kw">ruang</span> cerita</div>
@@ -124,6 +125,20 @@
 <div id="dbg" role="region" aria-label="Kontrol timeline Paper Diorama">
   <button id="dPlay" type="button">Pause</button>
   <button id="dReset" type="button">Reset</button>
+  <select id="dStyle" aria-label="Pilih gaya Paper Diorama">
+    <optgroup label="Gaya Utama Kalibrasi (PD1-PD4)">
+      <option value="PD1">PD1 Paper Diorama</option>
+      <option value="PD2">PD2 Ink-Painted</option>
+      <option value="PD3">PD3 PBR / Soft Clay</option>
+      <option value="PD4">PD4 Minecraft Voxel</option>
+    </optgroup>
+    <optgroup label="Variasi Suasana Turunan (PD5-PD8)">
+      <option value="PD5">PD5 Midnight Nocturne</option>
+      <option value="PD6">PD6 Botanical Pastel</option>
+      <option value="PD7">PD7 Noir Cutout</option>
+      <option value="PD8">PD8 Retro Storybook</option>
+    </optgroup>
+  </select>
   <input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
   <span id="dClock">0.00s</span>
   <button id="dExport" type="button">Export Video</button>
@@ -136,8 +151,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
 
-/* Konfigurasi kanvas 9:16 default dan konstanta audio-first */
+/* Konfigurasi kanvas 9:16 default, gaya default, dan konstanta audio-first */
 const ASPECT = '9:16';
+const STYLE_ID = 'PD1';
 const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
 const PORTRAIT = RATIO === '9:16';
 const W = PORTRAIT ? 1080 : 1920;
@@ -147,6 +163,466 @@ const CY = H / 2;
 const SEG = [0, 5.2, 10.6];
 const PARA = [0, 5.2, 10.6];
 const DUR = 16;
+
+/* Kamus 8 preset gaya turunan (PD1-PD4 kalibrasi cartoon-3d-short + PD5-PD8 variasi suasana) */
+const THEMES = {
+  PD1: {
+    id: 'PD1',
+    name: 'Paper Diorama',
+    stageBg: '#2C4663',
+    vignette: 'inset 0 0 130px rgba(12,16,24,.44)',
+    capBg: '#18202B',
+    capFg: '#E6ECF5',
+    capSpoken: '#FFFFFF',
+    capBorder: '#FFF8EB',
+    capActBg: '#F5C249',
+    capActFg: '#14181F',
+    capKw: '#F5C249',
+    edgeStroke: '#FFF8EB',
+    edgeWidth: 3.5,
+    edgeOpacity: 0.42,
+    heroInk: 'none',
+    heroInkWidth: 0,
+    grainFreq: '0.68',
+    grainOct: 3,
+    grainOp: 0.11,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 0, dy: 8, std: 6, col: '#090E16', op: 0.34 },
+      { id: 'shadowMid', dx: 0, dy: 14, std: 11, col: '#090E16', op: 0.44 },
+      { id: 'shadowHero', dx: 0, dy: 20, std: 14, col: '#090E16', op: 0.54 },
+      { id: 'shadowFg', dx: 0, dy: 26, std: 18, col: '#090E16', op: 0.64 }
+    ],
+    sky: ['#3A5878', '#82A6C4', '#FFE0B0'],
+    sun: ['#FFE39C', '#F5AF45'],
+    sunRings: ['#FFE0B0', '#F5C249'],
+    starLine: '#EAD8B8',
+    star: '#FFE39C',
+    hillFar: ['#5B6E68', '#3F504B'],
+    hillMid: ['#7D7C6B', '#5B5B4D'],
+    hillNear: ['#636E52', '#454F38'],
+    waveBack: ['#2E677D', '#1A4254'],
+    waveFront: ['#3C7E96', '#215368'],
+    cream: ['#FFF8EB', '#EAD8B8'],
+    accent: ['#E06D4E', '#B5442D'],
+    beam: '#FFE39C',
+    houses: ['#E06D4E', '#FFF8EB', '#6B8A99'],
+    roof: '#B5442D',
+    win: '#FFE39C',
+    millBlade: '#2C3B47',
+    bridge: '#D7CFC0',
+    tree1: '#476B45',
+    tree2: '#5B8456',
+    deck: '#3A4B59',
+    badgeBg: '#E06D4E',
+    badgeFg: '#FFF8EB',
+    fg1: '#1D2E28',
+    fg2: '#2A4239',
+    topFrame: '#18242C',
+    firefly: ['#FFE39C', '#F5C249']
+  },
+  PD2: {
+    id: 'PD2',
+    name: 'Ink-Painted',
+    stageBg: '#3E7FD2',
+    vignette: 'inset 0 0 115px rgba(36,23,38,.36)',
+    capBg: '#241726',
+    capFg: '#FAF5EC',
+    capSpoken: '#FFFFFF',
+    capBorder: '#0B0A0C',
+    capActBg: '#FFD180',
+    capActFg: '#1C111E',
+    capKw: '#FFD180',
+    edgeStroke: '#0B0A0C',
+    edgeWidth: 4.0,
+    edgeOpacity: 0.95,
+    heroInk: '#241726',
+    heroInkWidth: 3.4,
+    grainFreq: '0.04 0.22',
+    grainOct: 3,
+    grainOp: 0.09,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 0, dy: 5, std: 3, col: '#241726', op: 0.32 },
+      { id: 'shadowMid', dx: 0, dy: 9, std: 5, col: '#241726', op: 0.40 },
+      { id: 'shadowHero', dx: 0, dy: 13, std: 7, col: '#241726', op: 0.48 },
+      { id: 'shadowFg', dx: 0, dy: 17, std: 9, col: '#241726', op: 0.56 }
+    ],
+    sky: ['#3E7FD2', '#82B2E6', '#B8D0EC'],
+    sun: ['#FFF3E0', '#FFB36B'],
+    sunRings: ['#FFE7BF', '#FFD098'],
+    starLine: '#241726',
+    star: '#FFF3E0',
+    hillFar: ['#4B5878', '#353D62'],
+    hillMid: ['#4A6D60', '#2F4D44'],
+    hillNear: ['#3B785A', '#25523D'],
+    waveBack: ['#22A7B6', '#167FB2'],
+    waveFront: ['#7DDFE8', '#0E4A80'],
+    cream: ['#EFE2C6', '#D9C7A3'],
+    accent: ['#B84A39', '#8C3325'],
+    beam: '#FFF3E0',
+    houses: ['#B84A39', '#EFE2C6', '#D99455'],
+    roof: '#7D3127',
+    win: '#FFD08A',
+    millBlade: '#241726',
+    bridge: '#C9B89C',
+    tree1: '#2E6650',
+    tree2: '#4A8B64',
+    deck: '#4A3C4E',
+    badgeBg: '#B84A39',
+    badgeFg: '#FAF5EC',
+    fg1: '#241726',
+    fg2: '#35273D',
+    topFrame: '#1D1221',
+    firefly: ['#FFF3E0', '#FFD180']
+  },
+  PD3: {
+    id: 'PD3',
+    name: 'PBR / Soft Clay',
+    stageBg: '#5A96DC',
+    vignette: 'inset 0 0 120px rgba(24,28,22,.28)',
+    capBg: '#1F2622',
+    capFg: '#F5F2EB',
+    capSpoken: '#FFFFFF',
+    capBorder: '#DDD4C3',
+    capActBg: '#E6D870',
+    capActFg: '#171D19',
+    capKw: '#E6D870',
+    edgeStroke: 'none',
+    edgeWidth: 0,
+    edgeOpacity: 0,
+    heroInk: 'none',
+    heroInkWidth: 0,
+    grainFreq: '0.95',
+    grainOct: 2,
+    grainOp: 0.05,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 0, dy: 10, std: 12, col: '#1A2118', op: 0.22 },
+      { id: 'shadowMid', dx: 0, dy: 18, std: 18, col: '#1A2118', op: 0.28 },
+      { id: 'shadowHero', dx: 0, dy: 26, std: 24, col: '#1A2118', op: 0.35 },
+      { id: 'shadowFg', dx: 0, dy: 34, std: 30, col: '#1A2118', op: 0.42 }
+    ],
+    sky: ['#5A96DC', '#A9CEF0', '#F4EDE0'],
+    sun: ['#FFF8EB', '#FFE6B8'],
+    sunRings: ['#FFF8EB', '#F2E3C4'],
+    starLine: '#B4AA9A',
+    star: '#FFF8EB',
+    hillFar: ['#8EA18B', '#687C66'],
+    hillMid: ['#7DA343', '#57A020'],
+    hillNear: ['#57A020', '#22400C'],
+    waveBack: ['#528E9E', '#366A78'],
+    waveFront: ['#68A8B8', '#427B8C'],
+    cream: ['#F2ECE0', '#D7CFC0'],
+    accent: ['#C44234', '#8F2B22'],
+    beam: '#FFF8EB',
+    houses: ['#D7CFC0', '#B4AA9A', '#C44234'],
+    roof: '#8F2B22',
+    win: '#FFE6B8',
+    millBlade: '#5C544B',
+    bridge: '#D7CFC0',
+    tree1: '#22400C',
+    tree2: '#57A020',
+    deck: '#9C9283',
+    badgeBg: '#C44234',
+    badgeFg: '#FAF6EE',
+    fg1: '#22400C',
+    fg2: '#3E6E16',
+    topFrame: '#3A352E',
+    firefly: ['#FFF8EB', '#CDE246']
+  },
+  PD4: {
+    id: 'PD4',
+    name: 'Minecraft Voxel',
+    stageBg: '#86B5FF',
+    vignette: 'inset 0 0 90px rgba(15,24,42,.22)',
+    capBg: '#1B1D24',
+    capFg: '#F7F9FC',
+    capSpoken: '#FFFFFF',
+    capBorder: '#D9DFEB',
+    capActBg: '#9FE259',
+    capActFg: '#12170F',
+    capKw: '#9FE259',
+    edgeStroke: '#2A3122',
+    edgeWidth: 2.0,
+    edgeOpacity: 0.35,
+    heroInk: '#1E241C',
+    heroInkWidth: 2.0,
+    grainFreq: '0.68',
+    grainOct: 2,
+    grainOp: 0,
+    isVoxel: true,
+    crispEdges: true,
+    shadows: [
+      { id: 'shadowFar', dx: 4, dy: 4, std: 0, col: '#1B2433', op: 0.32 },
+      { id: 'shadowMid', dx: 6, dy: 6, std: 0, col: '#1B2433', op: 0.38 },
+      { id: 'shadowHero', dx: 8, dy: 8, std: 1, col: '#1B2433', op: 0.44 },
+      { id: 'shadowFg', dx: 10, dy: 10, std: 1, col: '#1B2433', op: 0.50 }
+    ],
+    sky: ['#86B5FF', '#A5C8FF', '#BCD6FF'],
+    sun: ['#FFF7D6', '#FFE680'],
+    sunRings: ['#FFE680', '#FFD447'],
+    starLine: '#6B5132',
+    star: '#FFE680',
+    hillFar: ['#7D7D7D', '#5B5B5B'],
+    hillMid: ['#91BD59', '#6E9440'],
+    hillNear: ['#77AB2F', '#5C432B'],
+    waveBack: ['#3F76E4', '#2B59B8'],
+    waveFront: ['#558DF2', '#3265C8'],
+    cream: ['#F2EFE9', '#D5CFC7'],
+    accent: ['#C9372C', '#8E231B'],
+    beam: '#FFE680',
+    houses: ['#B8945F', '#9A7B4F', '#7D7D7D'],
+    roof: '#6B5132',
+    win: '#FFCC44',
+    millBlade: '#5C432B',
+    bridge: '#7D7D7D',
+    tree1: '#547F20',
+    tree2: '#77AB2F',
+    deck: '#7D7D7D',
+    badgeBg: '#3B7D23',
+    badgeFg: '#FFFFFF',
+    fg1: '#243F14',
+    fg2: '#547F20',
+    topFrame: '#2B2E38',
+    firefly: ['#FFE680', '#9FE259']
+  },
+  PD5: {
+    id: 'PD5',
+    name: 'Midnight Nocturne',
+    stageBg: '#070B1F',
+    vignette: 'inset 0 0 155px rgba(3,5,14,.62)',
+    capBg: '#0D142E',
+    capFg: '#EBF1FF',
+    capSpoken: '#FFFFFF',
+    capBorder: '#7E9BE6',
+    capActBg: '#FFC56B',
+    capActFg: '#0D142E',
+    capKw: '#FFC56B',
+    edgeStroke: '#8EA8E8',
+    edgeWidth: 2.2,
+    edgeOpacity: 0.36,
+    heroInk: 'none',
+    heroInkWidth: 0,
+    grainFreq: '0.62',
+    grainOct: 3,
+    grainOp: 0.08,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 0, dy: 8, std: 8, col: '#040714', op: 0.48 },
+      { id: 'shadowMid', dx: 0, dy: 14, std: 13, col: '#040714', op: 0.58 },
+      { id: 'shadowHero', dx: 0, dy: 22, std: 17, col: '#040714', op: 0.68 },
+      { id: 'shadowFg', dx: 0, dy: 28, std: 22, col: '#040714', op: 0.76 }
+    ],
+    sky: ['#070B1F', '#101840', '#1B2650'],
+    sun: ['#F5F8FF', '#B9CCFA'],
+    sunRings: ['#7E9BE6', '#56649A'],
+    starLine: '#56649A',
+    star: '#DFE8FF',
+    hillFar: ['#1F2B56', '#151D40'],
+    hillMid: ['#19234A', '#101736'],
+    hillNear: ['#131C3C', '#0B1028'],
+    waveBack: ['#1A3260', '#13254A'],
+    waveFront: ['#2B3A6E', '#0B1530'],
+    cream: ['#D8E0F5', '#9AA8CE'],
+    accent: ['#E08A3C', '#A65A1E'],
+    beam: '#FFD88A',
+    houses: ['#1E2952', '#283566', '#192244'],
+    roof: '#0E132B',
+    win: '#FFB45A',
+    millBlade: '#111836',
+    bridge: '#2A3666',
+    tree1: '#132444',
+    tree2: '#1E355E',
+    deck: '#1B254B',
+    badgeBg: '#D47B2C',
+    badgeFg: '#FFFFFF',
+    fg1: '#090E22',
+    fg2: '#111A3A',
+    topFrame: '#050816',
+    firefly: ['#FFD88A', '#FFB45A']
+  },
+  PD6: {
+    id: 'PD6',
+    name: 'Botanical Pastel',
+    stageBg: '#CFE0D2',
+    vignette: 'inset 0 0 110px rgba(44,62,52,.22)',
+    capBg: '#FAF6EE',
+    capFg: '#1E3127',
+    capSpoken: '#102018',
+    capBorder: '#557862',
+    capActBg: '#244032',
+    capActFg: '#FAF6EE',
+    capKw: '#8E3724',
+    edgeStroke: '#FAF6EE',
+    edgeWidth: 3.2,
+    edgeOpacity: 0.65,
+    heroInk: '#355242',
+    heroInkWidth: 1.8,
+    grainFreq: '0.52',
+    grainOct: 3,
+    grainOp: 0.12,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 0, dy: 8, std: 9, col: '#26382E', op: 0.18 },
+      { id: 'shadowMid', dx: 0, dy: 14, std: 14, col: '#26382E', op: 0.24 },
+      { id: 'shadowHero', dx: 0, dy: 20, std: 18, col: '#26382E', op: 0.30 },
+      { id: 'shadowFg', dx: 0, dy: 26, std: 22, col: '#26382E', op: 0.36 }
+    ],
+    sky: ['#B8D4C2', '#DCE8DC', '#FAF6EE'],
+    sun: ['#FFF6DE', '#F2C999'],
+    sunRings: ['#FAF6EE', '#E5D5BA'],
+    starLine: '#6A8F76',
+    star: '#FFF4D9',
+    hillFar: ['#8EAD95', '#74967C'],
+    hillMid: ['#688A72', '#54755E'],
+    hillNear: ['#4A6D57', '#375643'],
+    waveBack: ['#7CA8A2', '#5D8B85'],
+    waveFront: ['#8EB8B2', '#54827D'],
+    cream: ['#FAF6EE', '#E8DFCE'],
+    accent: ['#D47B63', '#B05540'],
+    beam: '#FFE9BD',
+    houses: ['#E8A892', '#FAF6EE', '#9BB8A3'],
+    roof: '#B05540',
+    win: '#FCE4B8',
+    millBlade: '#3E5D4B',
+    bridge: '#DFD6C5',
+    tree1: '#4A6D57',
+    tree2: '#6A8F76',
+    deck: '#557862',
+    badgeBg: '#8E3724',
+    badgeFg: '#FAF6EE',
+    fg1: '#244032',
+    fg2: '#355946',
+    topFrame: '#244032',
+    firefly: ['#FAF6EE', '#F2C999']
+  },
+  PD7: {
+    id: 'PD7',
+    name: 'Noir Cutout',
+    stageBg: '#111318',
+    vignette: 'inset 0 0 170px rgba(2,3,6,.72)',
+    capBg: '#0E1015',
+    capFg: '#F4F1E8',
+    capSpoken: '#FFFFFF',
+    capBorder: '#E5E8F0',
+    capActBg: '#F4F1E8',
+    capActFg: '#0E1015',
+    capKw: '#FF7878',
+    edgeStroke: '#DCE2EE',
+    edgeWidth: 2.6,
+    edgeOpacity: 0.55,
+    heroInk: '#07080B',
+    heroInkWidth: 2.0,
+    grainFreq: '0.76',
+    grainOct: 3,
+    grainOp: 0.10,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 10, dy: 12, std: 3, col: '#050609', op: 0.55 },
+      { id: 'shadowMid', dx: 16, dy: 18, std: 5, col: '#050609', op: 0.64 },
+      { id: 'shadowHero', dx: 22, dy: 24, std: 6, col: '#050609', op: 0.72 },
+      { id: 'shadowFg', dx: 28, dy: 30, std: 8, col: '#050609', op: 0.78 }
+    ],
+    sky: ['#0B0D12', '#171B24', '#2B3140'],
+    sun: ['#F4F1E8', '#D8D3C6'],
+    sunRings: ['#E5E8F0', '#9FA8B8'],
+    starLine: '#9FA8B8',
+    star: '#F4F1E8',
+    hillFar: ['#1D2028', '#14171D'],
+    hillMid: ['#13161D', '#0C0E13'],
+    hillNear: ['#0B0D12', '#06070A'],
+    waveBack: ['#1B2029', '#11151C'],
+    waveFront: ['#272D38', '#0E1117'],
+    cream: ['#F4F1E8', '#CFC9BC'],
+    accent: ['#D93838', '#991B1B'],
+    beam: '#F4F1E8',
+    houses: ['#1E232D', '#2D3340', '#141820'],
+    roof: '#090B0E',
+    win: '#F4F1E8',
+    millBlade: '#0B0D12',
+    bridge: '#2A303B',
+    tree1: '#11141B',
+    tree2: '#1B202A',
+    deck: '#1B202A',
+    badgeBg: '#B91C1C',
+    badgeFg: '#FFFFFF',
+    fg1: '#060709',
+    fg2: '#0D1015',
+    topFrame: '#050608',
+    firefly: ['#F4F1E8', '#FF7878']
+  },
+  PD8: {
+    id: 'PD8',
+    name: 'Retro Storybook',
+    stageBg: '#6A4F8C',
+    vignette: 'inset 0 0 140px rgba(36,22,48,.48)',
+    capBg: '#2A1D3D',
+    capFg: '#FFF5E4',
+    capSpoken: '#FFFFFF',
+    capBorder: '#F5DFC2',
+    capActBg: '#FFCC70',
+    capActFg: '#241636',
+    capKw: '#FFCC70',
+    edgeStroke: '#FFF0D4',
+    edgeWidth: 2.8,
+    edgeOpacity: 0.42,
+    heroInk: '#2A1D3D',
+    heroInkWidth: 2.2,
+    grainFreq: '0.82',
+    grainOct: 3,
+    grainOp: 0.14,
+    isVoxel: false,
+    crispEdges: false,
+    shadows: [
+      { id: 'shadowFar', dx: 0, dy: 8, std: 7, col: '#241630', op: 0.36 },
+      { id: 'shadowMid', dx: 0, dy: 14, std: 12, col: '#241630', op: 0.46 },
+      { id: 'shadowHero', dx: 0, dy: 20, std: 15, col: '#241630', op: 0.54 },
+      { id: 'shadowFg', dx: 0, dy: 26, std: 19, col: '#241630', op: 0.62 }
+    ],
+    sky: ['#6A4F8C', '#E8967C', '#FFD08A'],
+    sun: ['#FFE5B4', '#FFB36B'],
+    sunRings: ['#FFD08A', '#F7AE78'],
+    starLine: '#F5DFC2',
+    star: '#FFE5B4',
+    hillFar: ['#5A4E8C', '#444380'],
+    hillMid: ['#42336B', '#332952'],
+    hillNear: ['#332454', '#24193D'],
+    waveBack: ['#355F96', '#1E3A6E'],
+    waveFront: ['#4A76B0', '#16294F'],
+    cream: ['#F5DFC2', '#DFC29D'],
+    accent: ['#D95F43', '#A33D29'],
+    beam: '#FFE5B4',
+    houses: ['#E69C4C', '#F5DFC2', '#D95F43'],
+    roof: '#8E3426',
+    win: '#FFE5B4',
+    millBlade: '#2A1D3D',
+    bridge: '#DFC29D',
+    tree1: '#2E4259',
+    tree2: '#445E78',
+    deck: '#332952',
+    badgeBg: '#B8422C',
+    badgeFg: '#FFF5E4',
+    fg1: '#1F142E',
+    fg2: '#2E2045',
+    topFrame: '#1D122C',
+    firefly: ['#FFE5B4', '#FFCC70']
+  }
+};
+
+function normalizeStyle(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  return THEMES[clean] ? clean : (THEMES[STYLE_ID] ? STYLE_ID : 'PD1');
+}
+
+let CUR_STYLE = normalizeStyle(q.get('style') || STYLE_ID);
+let CUR_THEME = THEMES[CUR_STYLE];
 
 document.documentElement.dataset.ratio = RATIO;
 document.documentElement.style.setProperty('--w', W + 'px');
@@ -174,7 +650,6 @@ function N(tag, a = {}, p = S) {
 const G = (a = {}, p = S) => N('g', a, p);
 const R = (x, y, w, h, f, rx = 0, p = S, a = {}) => N('rect', { x, y, width: w, height: h, rx, fill: f, ...a }, p);
 const CI = (cx, cy, r, f, p = S, a = {}) => N('circle', { cx, cy, r, fill: f, ...a }, p);
-const EL = (cx, cy, rx, ry, f, p = S, a = {}) => N('ellipse', { cx, cy, rx, ry, fill: f, ...a }, p);
 const PA = (d, f, p = S, a = {}) => N('path', { d, fill: f || 'none', ...a }, p);
 const LN = (d, st, w, p = S, a = {}) => N('path', { d, fill: 'none', stroke: st, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...a }, p);
 const TX = (x, y, t, size, f, p = S, a = {}) => {
@@ -185,35 +660,39 @@ const TX = (x, y, t, size, f, p = S, a = {}) => {
 
 /* Defs SVG: gradien karton, tekstur serat kertas feTurbulence, dan 4 bayangan feDropShadow bertingkat */
 const defsS = N('defs', {}, S);
+const GRAD_STOPS = {};
 function addLinGrad(id, stops, x1 = 0, y1 = 0, x2 = 0, y2 = 1) {
   const g = N('linearGradient', { id, x1, y1, x2, y2 }, defsS);
+  const stopEls = [];
   stops.forEach(([off, col, op]) => {
     const a = { offset: off, 'stop-color': col };
     if (op !== undefined) a['stop-opacity'] = op;
-    N('stop', a, g);
+    stopEls.push(N('stop', a, g));
   });
+  GRAD_STOPS[id] = stopEls;
   return g;
 }
-addLinGrad('skyCardGrad', [['0%', '#152233'], ['55%', '#263C54'], ['100%', '#4E6579']]);
+addLinGrad('skyCardGrad', [['0%', '#3A5878'], ['55%', '#82A6C4'], ['100%', '#FFE0B0']]);
 addLinGrad('sunCardGrad', [['0%', '#FFE39C'], ['100%', '#F5AF45']]);
-addLinGrad('hillFarGrad', [['0%', '#334D66'], ['100%', '#24374C']]);
-addLinGrad('hillMidGrad', [['0%', '#2A4A5B'], ['100%', '#1B3342']]);
-addLinGrad('hillNearGrad', [['0%', '#1F3F49'], ['100%', '#132833']]);
-addLinGrad('waveBackGrad', [['0%', '#285A72'], ['100%', '#173A4C']]);
-addLinGrad('waveFrontGrad', [['0%', '#36758E'], ['100%', '#1E4C60']]);
+addLinGrad('hillFarGrad', [['0%', '#5B6E68'], ['100%', '#3F504B']]);
+addLinGrad('hillMidGrad', [['0%', '#7D7C6B'], ['100%', '#5B5B4D']]);
+addLinGrad('hillNearGrad', [['0%', '#636E52'], ['100%', '#454F38']]);
+addLinGrad('waveBackGrad', [['0%', '#2E677D'], ['100%', '#1A4254']]);
+addLinGrad('waveFrontGrad', [['0%', '#3C7E96'], ['100%', '#215368']]);
 addLinGrad('paperCreamGrad', [['0%', '#FFF8EB'], ['100%', '#EAD8B8']]);
 addLinGrad('accentCardGrad', [['0%', '#E06D4E'], ['100%', '#B5442D']]);
-addLinGrad('beamGrad', [['0%', '#FFE9A3', '0.78'], ['100%', '#FFE9A3', '0']]);
+addLinGrad('beamGrad', [['0%', '#FFE39C', '0.78'], ['100%', '#FFE39C', '0']]);
 
 const grainF = N('filter', { id: 'paperGrain', x: '0%', y: '0%', width: '100%', height: '100%' }, defsS);
-N('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.68', numOctaves: '3', seed: '7', result: 'noise' }, grainF);
+const GRAIN_TURB = N('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.68', numOctaves: '3', seed: '7', result: 'noise' }, grainF);
 N('feColorMatrix', { type: 'saturate', values: '0', in: 'noise', result: 'mono' }, grainF);
 const compA = N('feComponentTransfer', { in: 'mono' }, grainF);
 N('feFuncA', { type: 'table', tableValues: '0 0.55' }, compA);
 
+const SHADOW_NODES = {};
 function addShadowFilter(id, dy, std, op) {
   const f = N('filter', { id, x: '-25%', y: '-25%', width: '150%', height: '150%' }, defsS);
-  N('feDropShadow', { dx: '0', dy: String(dy), stdDeviation: String(std), 'flood-color': '#090E16', 'flood-opacity': String(op) }, f);
+  SHADOW_NODES[id] = N('feDropShadow', { dx: '0', dy: String(dy), stdDeviation: String(std), 'flood-color': '#090E16', 'flood-opacity': String(op) }, f);
   return f;
 }
 addShadowFilter('shadowFar', 8, 6, 0.34);
@@ -221,8 +700,37 @@ addShadowFilter('shadowMid', 14, 11, 0.44);
 addShadowFilter('shadowHero', 20, 14, 0.54);
 addShadowFilter('shadowFg', 26, 18, 0.64);
 
+/* Referensi node bertema untuk kalibrasi gaya PD1-PD8 */
+const THEME_REFS = {
+  edged: [],
+  heroInk: [],
+  sunRings: [],
+  starLines: [],
+  starCores: [],
+  roofs: [],
+  windows: [],
+  houses: [],
+  millBlades: [],
+  bridges: [],
+  tree1: [],
+  tree2: [],
+  decks: [],
+  badgeBg: null,
+  badgeFg: null,
+  fg1: [],
+  fg2: [],
+  topFrames: [],
+  fireflies: [],
+  smoothGroups: [],
+  voxelGroups: [],
+  voxelMills: []
+};
+const PAPER_EDGE = { stroke: '#FFF8EB', 'stroke-width': 3.5, 'stroke-opacity': 0.42 };
+const regEdge = el => { THEME_REFS.edged.push(el); return el; };
+const regHero = el => { THEME_REFS.heroInk.push(el); return el; };
+
 /* Konstruksi 5 lapis kedalaman kertas karton 3D */
-const tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
+let tl = null;
 const CAM = { x: CX - 420, y: CY, z: 1.0, bx: 0, by: 0 };
 const BUMPS = [];
 const LIVE_LOOPS = [];
@@ -244,17 +752,32 @@ const GY = PORTRAIT ? 1230 : 770;
 const Z1X = CX - 420;
 const Z2X = CX;
 const Z3X = CX + 430;
-const PAPER_EDGE = { stroke: '#F5EFE2', 'stroke-width': 2.5, 'stroke-opacity': 0.28 };
 
-/* Lapis 1: Langit karton berlapis, cincin matahari kertas, bintang gantung, dan awan cutout */
+function makePairGroups(parent, filterId) {
+  const attrs = filterId ? { filter: `url(#${filterId})` } : {};
+  const smooth = G({ 'data-mode': 'smooth', ...attrs }, parent);
+  const voxel = G({ 'data-mode': 'voxel', style: 'display:none', ...attrs }, parent);
+  THEME_REFS.smoothGroups.push(smooth);
+  THEME_REFS.voxelGroups.push(voxel);
+  return { smooth, voxel };
+}
+
+/* Lapis 1: Langit berlapis, cincin matahari/bulan, bintang gantung, dan awan */
 {
   R(-2400, -2400, 6800, 6800, 'url(#skyCardGrad)', 0, layerSky);
+  const { smooth, voxel } = makePairGroups(layerSky, '');
 
   const sunX = CX + (PORTRAIT ? 180 : 320);
   const sunY = PORTRAIT ? 440 : 250;
-  const sunRingOuter = CI(sunX, sunY, 210, '#F5AF45', layerSky, { opacity: 0.16, filter: 'url(#shadowFar)' });
-  const sunRingMid = CI(sunX, sunY, 148, '#FFD27D', layerSky, { opacity: 0.28, filter: 'url(#shadowFar)' });
-  const sunCore = CI(sunX, sunY, 96, 'url(#sunCardGrad)', layerSky, { filter: 'url(#shadowFar)', ...PAPER_EDGE });
+  const sunRingOuter = CI(sunX, sunY, 210, '#FFE0B0', smooth, { opacity: 0.16, filter: 'url(#shadowFar)' });
+  const sunRingMid = CI(sunX, sunY, 148, '#F5C249', smooth, { opacity: 0.28, filter: 'url(#shadowFar)' });
+  const sunCore = regEdge(CI(sunX, sunY, 96, 'url(#sunCardGrad)', smooth, { filter: 'url(#shadowFar)', ...PAPER_EDGE }));
+  THEME_REFS.sunRings.push({ outer: sunRingOuter, mid: sunRingMid });
+
+  /* Versi voxel: matahari persegi + tepi piksel */
+  const vSun = G({ transform: `translate(${sunX},${sunY})`, filter: 'url(#shadowFar)' }, voxel);
+  R(-118, -118, 236, 236, '#FFE680', 0, vSun, { opacity: 0.22 });
+  R(-82, -82, 164, 164, 'url(#sunCardGrad)', 0, vSun, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.35 });
 
   const stars = [];
   const starPositions = [
@@ -264,10 +787,16 @@ const PAPER_EDGE = { stroke: '#F5EFE2', 'stroke-width': 2.5, 'stroke-opacity': 0
     [CX + 380, sunY - 120, 230]
   ];
   starPositions.forEach(([sx, sy, len], idx) => {
-    const sg = G({ transform: `translate(${sx},${sy - len})` }, layerSky);
-    LN(`M 0 0 L 0 ${len}`, '#EAD8B8', 2.5, sg, { 'stroke-opacity': 0.55 });
-    PA(`M 0 ${len - 22} L 7 ${len - 7} L 22 ${len} L 7 ${len + 7} L 0 ${len + 22} L -7 ${len + 7} L -22 ${len} L -7 ${len - 7} Z`, '#FFE39C', sg, { filter: 'url(#shadowFar)' });
-    stars.push({ el: sg, sx, sy: sy - len, phase: idx * 1.25 });
+    const sg = G({ transform: `translate(${sx},${sy - len})` }, smooth);
+    THEME_REFS.starLines.push(LN(`M 0 0 L 0 ${len}`, '#EAD8B8', 2.5, sg, { 'stroke-opacity': 0.55 }));
+    THEME_REFS.starCores.push(PA(`M 0 ${len - 22} L 7 ${len - 7} L 22 ${len} L 7 ${len + 7} L 0 ${len + 22} L -7 ${len + 7} L -22 ${len} L -7 ${len - 7} Z`, '#FFE39C', sg, { filter: 'url(#shadowFar)' }));
+
+    const vg = G({ transform: `translate(${sx},${sy - len})` }, voxel);
+    R(-3, 0, 6, len, '#6B5132', 0, vg, { opacity: 0.6 });
+    R(-18, len - 18, 36, 36, '#FFE680', 0, vg, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(-8, len - 8, 16, 16, '#FFF7D6', 0, vg);
+
+    stars.push({ el: sg, vEl: vg, sx, sy: sy - len, phase: idx * 1.25 });
   });
 
   const clouds = [];
@@ -276,9 +805,15 @@ const PAPER_EDGE = { stroke: '#F5EFE2', 'stroke-width': 2.5, 'stroke-opacity': 0
     [CX - 10, sunY + 130, 0.88],
     [CX + 460, sunY + 70, 1.0]
   ].forEach(([cxPos, cyPos, sc], idx) => {
-    const cg = G({ filter: 'url(#shadowFar)' }, layerSky);
-    PA('M -120 18 Q -120 -18 -78 -16 Q -55 -58 0 -46 Q 55 -60 80 -18 Q 124 -18 124 18 Z', 'url(#paperCreamGrad)', cg, { ...PAPER_EDGE });
-    clouds.push({ el: cg, x: cxPos, y: cyPos, sc, idx });
+    const cg = G({ filter: 'url(#shadowFar)' }, smooth);
+    regEdge(PA('M -120 18 Q -120 -18 -78 -16 Q -55 -58 0 -46 Q 55 -60 80 -18 Q 124 -18 124 18 Z', 'url(#paperCreamGrad)', cg, PAPER_EDGE));
+
+    const vcg = G({ filter: 'url(#shadowFar)' }, voxel);
+    R(-120, -18, 240, 36, '#F2EFE9', 0, vcg, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.3 });
+    R(-72, -54, 144, 36, '#FFFFFF', 0, vcg, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.25 });
+    R(-120, 6, 240, 12, '#D5CFC7', 0, vcg);
+
+    clouds.push({ el: cg, vEl: vcg, x: cxPos, y: cyPos, sc, idx });
   });
 
   LIVE_LOOPS.push(t => {
@@ -286,188 +821,303 @@ const PAPER_EDGE = { stroke: '#F5EFE2', 'stroke-width': 2.5, 'stroke-opacity': 0
     sunRingOuter.setAttribute('r', (210 * sPulse).toFixed(1));
     sunRingMid.setAttribute('r', (148 * (1 + 0.02 * Math.cos(t * 1.8))).toFixed(1));
     sunCore.setAttribute('opacity', '0.98');
+    vSun.setAttribute('transform', `translate(${sunX},${sunY}) scale(${(1 + 0.02 * Math.sin(t * 1.4)).toFixed(3)})`);
     stars.forEach(st => {
       const ang = Math.sin(t * 1.6 + st.phase) * 3.5;
       st.el.setAttribute('transform', `translate(${st.sx},${st.sy}) rotate(${ang.toFixed(2)})`);
+      st.vEl.setAttribute('transform', `translate(${st.sx},${st.sy}) rotate(${(Math.round(ang * 2) / 2).toFixed(1)})`);
     });
     clouds.forEach(c => {
       const dx = Math.sin(t * 0.48 + c.idx * 1.9) * 28;
       const dy = Math.cos(t * 0.72 + c.idx) * 6;
+      const vx = Math.round(dx / 8) * 8;
+      const vy = Math.round(dy / 4) * 4;
       c.el.setAttribute('transform', `translate(${(c.x + dx).toFixed(1)},${(c.y + dy).toFixed(1)}) scale(${c.sc})`);
+      c.vEl.setAttribute('transform', `translate(${(c.x + vx).toFixed(1)},${(c.y + vy).toFixed(1)}) scale(${c.sc})`);
     });
   });
 }
 
-/* Lapis 2: Pegunungan dan bukit karton jauh */
+/* Lapis 2: Pegunungan dan bukit jauh (kertas halus vs bertangga voxel) */
 {
-  const g = G({ filter: 'url(#shadowFar)' }, layerFarHills);
-  PA(`M -1600 ${GY - 60} L -980 ${GY - 420} L -520 ${GY - 150} L -110 ${GY - 490} L 420 ${GY - 170} L 890 ${GY - 460} L 1460 ${GY - 160} L 2200 ${GY - 410} L 2800 ${GY - 80} L 2800 ${H + 900} L -1600 ${H + 900} Z`, 'url(#hillFarGrad)', g, PAPER_EDGE);
-  PA(`M -1600 ${GY + 30} Q -740 ${GY - 210} -180 ${GY - 60} T 840 ${GY - 110} T 1920 ${GY - 50} T 2800 ${GY - 90} L 2800 ${H + 900} L -1600 ${H + 900} Z`, 'url(#hillMidGrad)', g, PAPER_EDGE);
+  const { smooth, voxel } = makePairGroups(layerFarHills, 'shadowFar');
+  regEdge(PA(`M -1600 ${GY - 60} L -980 ${GY - 420} L -520 ${GY - 150} L -110 ${GY - 490} L 420 ${GY - 170} L 890 ${GY - 460} L 1460 ${GY - 160} L 2200 ${GY - 410} L 2800 ${GY - 80} L 2800 ${H + 900} L -1600 ${H + 900} Z`, 'url(#hillFarGrad)', smooth, PAPER_EDGE));
+  regEdge(PA(`M -1600 ${GY + 30} Q -740 ${GY - 210} -180 ${GY - 60} T 840 ${GY - 110} T 1920 ${GY - 50} T 2800 ${GY - 90} L 2800 ${H + 900} L -1600 ${H + 900} Z`, 'url(#hillMidGrad)', smooth, PAPER_EDGE));
+
+  /* Bukit voxel bertangga (grass cap top 1.0, N/S face 0.8, dirt wall 0.6) */
+  for (let bx = -1500; bx <= 2500; bx += 200) {
+    const hSteps = 2 + Math.abs(Math.round(Math.sin(bx * 0.0045) * 4));
+    const topY = GY - hSteps * 64;
+    R(bx, topY, 200, H + 900 - topY, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.28 });
+    R(bx, topY, 200, 40, '#7D7D7D', 0, voxel);
+  }
+  for (let bx = -1520; bx <= 2560; bx += 160) {
+    const hSteps = 1 + (Math.abs((bx / 160) | 0) % 3);
+    const topY = GY - hSteps * 48 - 10;
+    R(bx, topY + 26, 160, H + 900 - topY, '#5C432B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.25 });
+    R(bx, topY, 160, 32, '#91BD59', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.35 });
+    R(bx, topY + 22, 160, 12, '#6E9440', 0, voxel);
+  }
 }
 
-/* Lapis 3: Arsitektur kertas tengah (kota teras, kincir angin, jembatan, pohon pinus) */
+/* Lapis 3: Arsitektur tengah (kota teras, kincir angin, jembatan, pohon) */
 {
-  const g = G({ filter: 'url(#shadowMid)' }, layerMidArch);
+  const { smooth, voxel } = makePairGroups(layerMidArch, 'shadowMid');
   const midOff = 0.62;
   const mx1 = CX + (Z1X - CX) * midOff;
   const mx2 = CX + (Z2X - CX) * midOff;
   const mx3 = CX + (Z3X - CX) * midOff;
 
-  /* Bukit tengah pijakan */
-  PA(`M -1600 ${GY + 60} Q -820 ${GY - 65} -160 ${GY + 20} T 860 ${GY - 45} T 2080 ${GY + 30} L 2800 ${GY + 10} L 2800 ${H + 1000} L -1600 ${H + 1000} Z`, 'url(#hillNearGrad)', g, PAPER_EDGE);
+  /* Bukit tengah */
+  regEdge(PA(`M -1600 ${GY + 60} Q -820 ${GY - 65} -160 ${GY + 20} T 860 ${GY - 45} T 2080 ${GY + 30} L 2800 ${GY + 10} L 2800 ${H + 1000} L -1600 ${H + 1000} Z`, 'url(#hillNearGrad)', smooth, PAPER_EDGE));
+  R(-1600, GY + 16, 4400, H + 1000 - GY, '#5C432B', 0, voxel);
+  for (let gx = -1600; gx < 2800; gx += 64) {
+    const step = (Math.abs((gx / 64) | 0) % 2) * 16;
+    R(gx, GY - 12 - step, 64, 34 + step, '#77AB2F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 1.5, 'stroke-opacity': 0.3 });
+    R(gx, GY - 12 - step, 64, 14, '#91BD59', 0, voxel);
+  }
 
-  /* Rumah teras kertas zona 1 */
+  /* Rumah teras zona 1 */
   [
-    [mx1 - 160, GY - 180, 120, 180, '#D46A4C'],
-    [mx1 - 28, GY - 235, 136, 235, '#EAD8B8'],
-    [mx1 + 118, GY - 155, 110, 155, '#547C99']
-  ].forEach(([hx, hy, hw, hh, col]) => {
-    R(hx, hy, hw, hh, col, 6, g, PAPER_EDGE);
-    PA(`M ${hx - 12} ${hy} L ${hx + hw / 2} ${hy - 56} L ${hx + hw + 12} ${hy} Z`, '#B5442D', g, PAPER_EDGE);
-    R(hx + hw * 0.28, hy + 34, 24, 34, '#FFE39C', 4, g);
-    R(hx + hw * 0.56, hy + 34, 24, 34, '#FFE39C', 4, g);
+    [mx1 - 160, GY - 180, 120, 180, '#E06D4E', 0],
+    [mx1 - 28, GY - 235, 136, 235, '#FFF8EB', 1],
+    [mx1 + 118, GY - 155, 110, 155, '#6B8A99', 2]
+  ].forEach(([hx, hy, hw, hh, col, cIdx]) => {
+    const hBody = regEdge(R(hx, hy, hw, hh, col, 6, smooth, PAPER_EDGE));
+    THEME_REFS.houses.push({ el: hBody, idx: cIdx });
+    THEME_REFS.roofs.push(regEdge(PA(`M ${hx - 12} ${hy} L ${hx + hw / 2} ${hy - 56} L ${hx + hw + 12} ${hy} Z`, '#B5442D', smooth, PAPER_EDGE)));
+    THEME_REFS.windows.push(R(hx + hw * 0.28, hy + 34, 24, 34, '#FFE39C', 4, smooth));
+    THEME_REFS.windows.push(R(hx + hw * 0.56, hy + 34, 24, 34, '#FFE39C', 4, smooth));
+
+    /* Rumah voxel balok kayu oak & atap dark oak + torch */
+    R(hx, hy, hw, hh, cIdx === 2 ? '#7D7D7D' : '#B8945F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(hx - 12, hy - 22, hw + 24, 22, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(hx + 12, hy - 44, hw - 24, 22, '#543E24', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(hx + hw * 0.24, hy + 34, 24, 24, '#FFCC44', 0, voxel);
+    R(hx + hw * 0.56, hy + 34, 24, 24, '#FFCC44', 0, voxel);
   });
 
-  /* Kincir angin kertas zona 2 */
+  /* Kincir angin zona 2 */
   const millX = mx2 + 190;
   const millY = GY - 20;
-  PA(`M ${millX - 54} ${millY} L ${millX - 28} ${millY - 250} L ${millX + 28} ${millY - 250} L ${millX + 54} ${millY} Z`, 'url(#paperCreamGrad)', g, PAPER_EDGE);
-  PA(`M ${millX - 38} ${millY - 250} L ${millX} ${millY - 315} L ${millX + 38} ${millY - 250} Z`, 'url(#accentCardGrad)', g, PAPER_EDGE);
-  const millBlades = G({ id: 'dioramaWindmill', transform: `translate(${millX},${millY - 220})` }, g);
+  regEdge(PA(`M ${millX - 54} ${millY} L ${millX - 28} ${millY - 250} L ${millX + 28} ${millY - 250} L ${millX + 54} ${millY} Z`, 'url(#paperCreamGrad)', smooth, PAPER_EDGE));
+  regEdge(PA(`M ${millX - 38} ${millY - 250} L ${millX} ${millY - 315} L ${millX + 38} ${millY - 250} Z`, 'url(#accentCardGrad)', smooth, PAPER_EDGE));
+  const millBlades = G({ id: 'dioramaWindmill', transform: `translate(${millX},${millY - 220})` }, smooth);
   for (let b = 0; b < 4; b++) {
     const bg = G({ transform: `rotate(${b * 90})` }, millBlades);
-    R(-7, -142, 14, 142, '#2B3A4D', 4, bg);
-    R(6, -134, 36, 98, '#FFF8EB', 5, bg, PAPER_EDGE);
+    THEME_REFS.millBlades.push(R(-7, -142, 14, 142, '#2C3B47', 4, bg));
+    regEdge(R(6, -134, 36, 98, 'url(#paperCreamGrad)', 5, bg, PAPER_EDGE));
   }
-  CI(0, 0, 14, '#F5C249', millBlades, PAPER_EDGE);
+  regEdge(CI(0, 0, 14, '#F5C249', millBlades, PAPER_EDGE));
 
-  /* Jembatan lengkung & bukit pinus zona 3 */
+  /* Kincir angin voxel */
+  R(millX - 48, millY - 240, 96, 240, '#9A7B4F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(millX - 40, millY - 280, 80, 40, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vMillBlades = G({ transform: `translate(${millX},${millY - 210})` }, voxel);
+  for (let b = 0; b < 4; b++) {
+    const bg = G({ transform: `rotate(${b * 90})` }, vMillBlades);
+    R(-8, -140, 16, 140, '#5C432B', 0, bg);
+    R(8, -132, 32, 92, '#F2EFE9', 0, bg, { stroke: '#2A3122', 'stroke-width': 2 });
+  }
+  R(-14, -14, 28, 28, '#FFCC44', 0, vMillBlades, { stroke: '#2A3122', 'stroke-width': 2 });
+
+  /* Jembatan lengkung & pohon zona 3 */
   const brX = mx3 - 120;
-  PA(`M ${brX - 180} ${GY + 30} L ${brX - 180} ${GY - 65} Q ${brX} ${GY - 130} ${brX + 180} ${GY - 65} L ${brX + 180} ${GY + 30} L ${brX + 125} ${GY + 30} A 65 65 0 0 0 ${brX - 5} ${GY + 30} L ${brX - 55} ${GY + 30} A 45 45 0 0 0 ${brX - 145} ${GY + 30} Z`, '#C8B9A0', g, PAPER_EDGE);
+  THEME_REFS.bridges.push(regEdge(PA(`M ${brX - 180} ${GY + 30} L ${brX - 180} ${GY - 65} Q ${brX} ${GY - 130} ${brX + 180} ${GY - 65} L ${brX + 180} ${GY + 30} L ${brX + 125} ${GY + 30} A 65 65 0 0 0 ${brX - 5} ${GY + 30} L ${brX - 55} ${GY + 30} A 45 45 0 0 0 ${brX - 145} ${GY + 30} Z`, '#D7CFC0', smooth, PAPER_EDGE)));
+  R(brX - 180, GY - 76, 360, 40, '#7D7D7D', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(brX - 180, GY - 36, 56, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(brX - 28, GY - 36, 56, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(brX + 124, GY - 36, 56, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
 
   [mx1 - 290, mx2 - 240, mx2 + 340, mx3 - 290, mx3 + 220].forEach((tx, idx) => {
     const th = 140 + (idx % 2) * 44;
-    PA(`M ${tx} ${GY - th} L ${tx + 44} ${GY - 20} L ${tx - 44} ${GY - 20} Z`, '#2C635E', g, PAPER_EDGE);
-    PA(`M ${tx} ${GY - th - 42} L ${tx + 34} ${GY - th + 35} L ${tx - 34} ${GY - th + 35} Z`, '#3D7E75', g, PAPER_EDGE);
+    THEME_REFS.tree1.push(regEdge(PA(`M ${tx} ${GY - th} L ${tx + 44} ${GY - 20} L ${tx - 44} ${GY - 20} Z`, '#476B45', smooth, PAPER_EDGE)));
+    THEME_REFS.tree2.push(regEdge(PA(`M ${tx} ${GY - th - 42} L ${tx + 34} ${GY - th + 35} L ${tx - 34} ${GY - th + 35} Z`, '#5B8456', smooth, PAPER_EDGE)));
+
+    R(tx - 14, GY - 92, 28, 92, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(tx - 48, GY - 156, 96, 68, '#547F20', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(tx - 32, GY - 196, 64, 42, '#77AB2F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
   });
 
   LIVE_LOOPS.push(t => {
     const rot = (t * 28) % 360;
     millBlades.setAttribute('transform', `translate(${millX},${millY - 220}) rotate(${rot.toFixed(2)})`);
+    vMillBlades.setAttribute('transform', `translate(${millX},${millY - 210}) rotate(${(Math.round(rot / 6) * 6).toFixed(1)})`);
   });
 }
 
-/* Lapis 4: Subjek panggung utama tiap zona (kompas origami, balon + roda gigi, mercusuar + ombak + perahu) */
-const hero1Group = G({ filter: 'url(#shadowHero)' }, layerHero);
-const hero2Group = G({ filter: 'url(#shadowHero)' }, layerHero);
-const hero3Group = G({ filter: 'url(#shadowHero)' }, layerHero);
+/* Lapis 4: Subjek panggung utama tiap zona */
+const { smooth: heroSmooth, voxel: heroVoxel } = makePairGroups(layerHero, 'shadowHero');
+const hero1Group = G({}, heroSmooth);
+const hero2Group = G({}, heroSmooth);
+const hero3Group = G({}, heroSmooth);
 
-/* Zona 1: Lantai dek kertas & kompas origami berlapis */
+/* Zona 1: Kompas origami (halus vs voxel) */
 {
   const baseY = GY + 40;
-  R(Z1X - 240, baseY - 24, 480, 46, '#26384A', 12, hero1Group, PAPER_EDGE);
+  THEME_REFS.decks.push(regEdge(R(Z1X - 240, baseY - 24, 480, 46, '#3A4B59', 12, hero1Group, PAPER_EDGE)));
   const compWrap = G({ id: 'heroCompass', transform: `translate(${Z1X},${baseY - 210})` }, hero1Group);
-  CI(0, 0, 152, '#223347', compWrap, PAPER_EDGE);
-  CI(0, 0, 126, 'url(#paperCreamGrad)', compWrap, PAPER_EDGE);
+  THEME_REFS.decks.push(regHero(CI(0, 0, 152, '#3A4B59', compWrap, PAPER_EDGE)));
+  regHero(CI(0, 0, 126, 'url(#paperCreamGrad)', compWrap, PAPER_EDGE));
   const compNeedle = G({ id: 'heroCompassNeedle' }, compWrap);
-  PA('M 0 -104 L 22 0 L 0 18 L -22 0 Z', '#D94E34', compNeedle, PAPER_EDGE);
-  PA('M 0 104 L 22 0 L 0 -18 L -22 0 Z', '#2E4F6B', compNeedle, PAPER_EDGE);
-  CI(0, 0, 14, '#F5C249', compWrap, PAPER_EDGE);
+  regHero(PA('M 0 -104 L 22 0 L 0 18 L -22 0 Z', 'url(#accentCardGrad)', compNeedle));
+  THEME_REFS.decks.push(regHero(PA('M 0 104 L 22 0 L 0 -18 L -22 0 Z', '#3A4B59', compNeedle)));
+  regEdge(CI(0, 0, 14, '#F5C249', compWrap, PAPER_EDGE));
 
   const cardBadge = G({ transform: `translate(${Z1X - 150},${baseY - 380})` }, hero1Group);
-  R(-95, -42, 190, 84, '#E06D4E', 14, cardBadge, PAPER_EDGE);
-  TX(0, 12, 'LAPIS 01', 34, '#FFF8EB', cardBadge);
+  THEME_REFS.badgeBg = regHero(R(-95, -42, 190, 84, '#E06D4E', 14, cardBadge, PAPER_EDGE));
+  THEME_REFS.badgeFg = TX(0, 12, 'LAPIS 01', 34, '#FFF8EB', cardBadge);
+
+  /* Voxel zona 1 */
+  R(Z1X - 240, baseY - 24, 480, 48, '#7D7D7D', 0, heroVoxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vComp = G({ transform: `translate(${Z1X},${baseY - 210})` }, heroVoxel);
+  R(-136, -136, 272, 272, '#5B5B5B', 0, vComp, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-108, -108, 216, 216, 'url(#paperCreamGrad)', 0, vComp, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vNeedle = G({}, vComp);
+  R(-16, -92, 32, 92, '#C9372C', 0, vNeedle, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-16, 0, 32, 92, '#3F76E4', 0, vNeedle, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-20, -20, 40, 40, '#FFCC44', 0, vComp, { stroke: '#2A3122', 'stroke-width': 2 });
+
+  const vBadge = G({ transform: `translate(${Z1X - 150},${baseY - 380})` }, heroVoxel);
+  R(-96, -40, 192, 80, '#3B7D23', 0, vBadge, { stroke: '#2A3122', 'stroke-width': 2 });
+  TX(0, 12, 'VOXEL 01', 30, '#FFFFFF', vBadge);
 
   LIVE_LOOPS.push(t => {
     const sway = Math.sin(t * 2.1) * 18 + (t <= SEG[1] ? Math.sin(t * 5.2) * 8 : 0);
-    compNeedle.setAttribute('transform', `rotate(${sway.toFixed(2)})`);
     const lift = Math.sin(t * 1.6) * 10;
+    compNeedle.setAttribute('transform', `rotate(${sway.toFixed(2)})`);
     compWrap.setAttribute('transform', `translate(${Z1X},${(baseY - 210 + lift).toFixed(1)})`);
+    vNeedle.setAttribute('transform', `rotate(${(Math.round(sway / 5) * 5).toFixed(1)})`);
+    vComp.setAttribute('transform', `translate(${Z1X},${(baseY - 210 + Math.round(lift / 4) * 4).toFixed(1)})`);
   });
 }
 
-/* Zona 2: Balon udara kertas + roda gigi penggerak */
+/* Zona 2: Balon udara & roda gigi (halus vs voxel) */
 {
   const gearWrap = G({ transform: `translate(${Z2X - 165},${GY - 90})` }, hero2Group);
   const gear1 = G({ id: 'heroGear1' }, gearWrap);
   for (let i = 0; i < 8; i++) {
-    R(-12, -88, 24, 176, '#D98236', 6, gear1, { transform: `rotate(${i * 22.5})`, ...PAPER_EDGE });
+    regHero(R(-12, -88, 24, 176, '#D98236', 6, gear1, { transform: `rotate(${i * 22.5})`, ...PAPER_EDGE }));
   }
-  CI(0, 0, 62, 'url(#paperCreamGrad)', gear1, PAPER_EDGE);
-  CI(0, 0, 18, '#223347', gear1);
+  regHero(CI(0, 0, 62, 'url(#paperCreamGrad)', gear1, PAPER_EDGE));
+  THEME_REFS.decks.push(CI(0, 0, 18, '#3A4B59', gear1));
 
   const gear2 = G({ id: 'heroGear2', transform: 'translate(106,56)' }, gearWrap);
   for (let i = 0; i < 6; i++) {
-    R(-10, -58, 20, 116, '#4D8B94', 5, gear2, { transform: `rotate(${i * 30})`, ...PAPER_EDGE });
+    regHero(R(-10, -58, 20, 116, '#4D8B94', 5, gear2, { transform: `rotate(${i * 30})`, ...PAPER_EDGE }));
   }
-  CI(0, 0, 38, 'url(#paperCreamGrad)', gear2, PAPER_EDGE);
-  CI(0, 0, 12, '#223347', gear2);
+  regHero(CI(0, 0, 38, 'url(#paperCreamGrad)', gear2, PAPER_EDGE));
+  THEME_REFS.decks.push(CI(0, 0, 12, '#3A4B59', gear2));
 
   const balloon = G({ id: 'heroBalloon', transform: `translate(${Z2X + 36},${GY - 310})` }, hero2Group);
-  PA('M 0 -220 C 122 -220 144 -90 74 28 L -74 28 C -144 -90 -122 -220 0 -220 Z', 'url(#accentCardGrad)', balloon, PAPER_EDGE);
-  PA('M 0 -220 C 56 -220 68 -90 36 28 L -36 28 C -68 -90 -56 -220 0 -220 Z', '#F5C249', balloon, PAPER_EDGE);
-  PA('M 0 -220 C 20 -220 24 -90 12 28 L -12 28 C -24 -90 -20 -220 0 -220 Z', '#FFF8EB', balloon, PAPER_EDGE);
+  regHero(PA('M 0 -220 C 122 -220 144 -90 74 28 L -74 28 C -144 -90 -122 -220 0 -220 Z', 'url(#accentCardGrad)', balloon, PAPER_EDGE));
+  regHero(PA('M 0 -220 C 56 -220 68 -90 36 28 L -36 28 C -68 -90 -56 -220 0 -220 Z', '#F5C249', balloon, PAPER_EDGE));
+  regHero(PA('M 0 -220 C 20 -220 24 -90 12 28 L -12 28 C -24 -90 -20 -220 0 -220 Z', 'url(#paperCreamGrad)', balloon, PAPER_EDGE));
   LN('M -46 28 L -28 84 M 46 28 L 28 84', '#EAD8B8', 4, balloon);
-  R(-36, 82, 72, 54, '#8A5236', 10, balloon, PAPER_EDGE);
+  regHero(R(-36, 82, 72, 54, '#8A5236', 10, balloon, PAPER_EDGE));
+
+  /* Voxel zona 2 */
+  const vGear = G({ transform: `translate(${Z2X - 165},${GY - 90})` }, heroVoxel);
+  const vg1 = G({}, vGear);
+  R(-72, -16, 144, 32, '#B8945F', 0, vg1, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-16, -72, 32, 144, '#B8945F', 0, vg1, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-48, -48, 96, 96, '#7D7D7D', 0, vg1, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-16, -16, 32, 32, '#2B2E38', 0, vg1);
+
+  const vBalloon = G({ transform: `translate(${Z2X + 36},${GY - 310})` }, heroVoxel);
+  R(-108, -180, 216, 180, '#C9372C', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-72, -216, 144, 40, '#FFCC44', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-36, -180, 72, 180, '#F2EFE9', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-36, 0, 72, 28, '#9A7B4F', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-44, 68, 88, 60, '#6B5132', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-32, 28, 6, 40, '#D5CFC7', 0, vBalloon);
+  R(26, 28, 6, 40, '#D5CFC7', 0, vBalloon);
 
   LIVE_LOOPS.push(t => {
     const gRot = (t * 36) % 360;
     gear1.setAttribute('transform', `rotate(${gRot.toFixed(2)})`);
     gear2.setAttribute('transform', `translate(106,56) rotate(${(-gRot * 1.33).toFixed(2)})`);
+    vg1.setAttribute('transform', `rotate(${(Math.round(gRot / 15) * 15).toFixed(1)})`);
     const bobY = Math.sin(t * 1.9 + 0.7) * 20;
     const tilt = Math.sin(t * 1.2) * 3.2;
     balloon.setAttribute('transform', `translate(${Z2X + 36},${(GY - 310 + bobY).toFixed(1)}) rotate(${tilt.toFixed(2)})`);
+    vBalloon.setAttribute('transform', `translate(${Z2X + 36},${(GY - 310 + Math.round(bobY / 6) * 6).toFixed(1)})`);
   });
 }
 
-/* Zona 3: Mercusuar kertas, sapuan cahaya, dua lapis ombak kertas, dan kapal origami */
+/* Zona 3: Mercusuar, dua lapis ombak, dan kapal (halus vs voxel) */
 {
   const lhX = Z3X + 120;
   const lhY = GY + 40;
   const lighthouse = G({}, hero3Group);
-  PA(`M ${lhX - 66} ${lhY} L ${lhX - 42} ${lhY - 360} L ${lhX + 42} ${lhY - 360} L ${lhX + 66} ${lhY} Z`, 'url(#paperCreamGrad)', lighthouse, PAPER_EDGE);
-  PA(`M ${lhX - 54} ${lhY - 140} L ${lhX - 49} ${lhY - 220} L ${lhX + 49} ${lhY - 220} L ${lhX + 54} ${lhY - 140} Z`, '#D94E34', lighthouse, PAPER_EDGE);
-  R(lhX - 52, lhY - 376, 104, 22, '#223347', 6, lighthouse, PAPER_EDGE);
-  R(lhX - 30, lhY - 436, 60, 60, '#FFE39C', 6, lighthouse, PAPER_EDGE);
-  PA(`M ${lhX - 42} ${lhY - 436} L ${lhX} ${lhY - 496} L ${lhX + 42} ${lhY - 436} Z`, '#D94E34', lighthouse, PAPER_EDGE);
+  regHero(PA(`M ${lhX - 66} ${lhY} L ${lhX - 42} ${lhY - 360} L ${lhX + 42} ${lhY - 360} L ${lhX + 66} ${lhY} Z`, 'url(#paperCreamGrad)', lighthouse, PAPER_EDGE));
+  regHero(PA(`M ${lhX - 54} ${lhY - 140} L ${lhX - 49} ${lhY - 220} L ${lhX + 49} ${lhY - 220} L ${lhX + 54} ${lhY - 140} Z`, 'url(#accentCardGrad)', lighthouse, PAPER_EDGE));
+  THEME_REFS.decks.push(regHero(R(lhX - 52, lhY - 376, 104, 22, '#3A4B59', 6, lighthouse, PAPER_EDGE)));
+  THEME_REFS.windows.push(regHero(R(lhX - 30, lhY - 436, 60, 60, '#FFE39C', 6, lighthouse, PAPER_EDGE)));
+  regHero(PA(`M ${lhX - 42} ${lhY - 436} L ${lhX} ${lhY - 496} L ${lhX + 42} ${lhY - 436} Z`, 'url(#accentCardGrad)', lighthouse, PAPER_EDGE));
 
   const beamPivot = G({ id: 'lighthouseBeam', transform: `translate(${lhX},${lhY - 406})` }, lighthouse);
   PA('M 0 -18 L -520 -130 L -520 130 L 0 18 Z', 'url(#beamGrad)', beamPivot);
 
-  /* Dua lapis ombak kertas + perahu origami */
-  const waveBack = PA(`M -1600 ${GY + 55} Q -1200 ${GY + 15} -800 ${GY + 55} T 0 ${GY + 55} T 800 ${GY + 55} T 1600 ${GY + 55} T 2400 ${GY + 55} L 2400 ${H + 900} L -1600 ${H + 900} Z`, 'url(#waveBackGrad)', hero3Group, { id: 'waveBack', ...PAPER_EDGE });
+  const waveBack = regEdge(PA(`M -1600 ${GY + 55} Q -1200 ${GY + 15} -800 ${GY + 55} T 0 ${GY + 55} T 800 ${GY + 55} T 1600 ${GY + 55} T 2400 ${GY + 55} L 2400 ${H + 900} L -1600 ${H + 900} Z`, 'url(#waveBackGrad)', hero3Group, { id: 'waveBack', ...PAPER_EDGE }));
   const boat = G({ id: 'paperBoat', transform: `translate(${Z3X - 115},${GY + 86})` }, hero3Group);
-  PA('M -112 0 L 112 0 L 76 58 L -76 58 Z', 'url(#paperCreamGrad)', boat, PAPER_EDGE);
-  PA('M -6 -6 L -6 -136 L 84 -16 Z', '#F5C249', boat, PAPER_EDGE);
-  PA('M -14 -6 L -14 -96 L -74 -12 Z', '#E06D4E', boat, PAPER_EDGE);
-  const waveFront = PA(`M -1600 ${GY + 115} Q -1200 ${GY + 75} -800 ${GY + 115} T 0 ${GY + 115} T 800 ${GY + 115} T 1600 ${GY + 115} T 2400 ${GY + 115} L 2400 ${H + 900} L -1600 ${H + 900} Z`, 'url(#waveFrontGrad)', hero3Group, { id: 'waveFront', ...PAPER_EDGE });
+  regHero(PA('M -112 0 L 112 0 L 76 58 L -76 58 Z', 'url(#paperCreamGrad)', boat, PAPER_EDGE));
+  regHero(PA('M -6 -6 L -6 -136 L 84 -16 Z', '#F5C249', boat, PAPER_EDGE));
+  regHero(PA('M -14 -6 L -14 -96 L -74 -12 Z', 'url(#accentCardGrad)', boat, PAPER_EDGE));
+  const waveFront = regEdge(PA(`M -1600 ${GY + 115} Q -1200 ${GY + 75} -800 ${GY + 115} T 0 ${GY + 115} T 800 ${GY + 115} T 1600 ${GY + 115} T 2400 ${GY + 115} L 2400 ${H + 900} L -1600 ${H + 900} Z`, 'url(#waveFrontGrad)', hero3Group, { id: 'waveFront', ...PAPER_EDGE }));
+
+  /* Voxel zona 3: menara wol merah-putih + laut kubik + perahu oak */
+  const vTower = G({}, heroVoxel);
+  for (let ty = 0; ty < 6; ty++) {
+    R(lhX - 52, lhY - (ty + 1) * 60, 104, 60, ty % 2 === 0 ? '#F2EFE9' : '#C9372C', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
+  }
+  R(lhX - 64, lhY - 384, 128, 24, '#5B5B5B', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(lhX - 36, lhY - 444, 72, 60, '#FFCC44', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(lhX - 48, lhY - 476, 96, 32, '#8E231B', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
+
+  const vBeam = G({ transform: `translate(${lhX},${lhY - 414})` }, heroVoxel);
+  PA('M 0 -22 L -480 -116 L -480 116 L 0 22 Z', 'url(#beamGrad)', vBeam);
+
+  const vWaveBack = G({}, heroVoxel);
+  R(-1600, GY + 56, 4000, H + 900 - GY, 'url(#waveBackGrad)', 0, vWaveBack);
+  const vBoat = G({ transform: `translate(${Z3X - 115},${GY + 86})` }, heroVoxel);
+  R(-104, 0, 208, 48, '#B8945F', 0, vBoat, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-72, 24, 144, 32, '#6B5132', 0, vBoat);
+  R(-8, -128, 16, 128, '#5C432B', 0, vBoat);
+  R(8, -120, 76, 84, '#F2EFE9', 0, vBoat, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vWaveFront = G({}, heroVoxel);
+  R(-1600, GY + 114, 4000, H + 900 - GY, 'url(#waveFrontGrad)', 0, vWaveFront, { opacity: 0.92 });
 
   LIVE_LOOPS.push(t => {
     const beamAng = Math.sin(t * 1.15) * 16;
     beamPivot.setAttribute('transform', `translate(${lhX},${lhY - 406}) rotate(${beamAng.toFixed(2)})`);
+    vBeam.setAttribute('transform', `translate(${lhX},${lhY - 414}) rotate(${(Math.round(beamAng / 4) * 4).toFixed(1)})`);
     const wx1 = Math.sin(t * 1.4) * 34;
     const wy1 = Math.cos(t * 1.8) * 8;
     const wx2 = Math.cos(t * 1.6) * 42;
     const wy2 = Math.sin(t * 2.1) * 10;
     waveBack.setAttribute('transform', `translate(${wx1.toFixed(1)},${wy1.toFixed(1)})`);
     waveFront.setAttribute('transform', `translate(${wx2.toFixed(1)},${wy2.toFixed(1)})`);
+    vWaveBack.setAttribute('transform', `translate(${(Math.round(wx1 / 8) * 8).toFixed(1)},${(Math.round(wy1 / 4) * 4).toFixed(1)})`);
+    vWaveFront.setAttribute('transform', `translate(${(Math.round(wx2 / 8) * 8).toFixed(1)},${(Math.round(wy2 / 4) * 4).toFixed(1)})`);
     const boatY = Math.sin(t * 2.1 + 0.5) * 12;
     const boatTilt = Math.cos(t * 1.9) * 5.2;
     boat.setAttribute('transform', `translate(${Z3X - 115},${(GY + 86 + boatY).toFixed(1)}) rotate(${boatTilt.toFixed(2)})`);
+    vBoat.setAttribute('transform', `translate(${Z3X - 115},${(GY + 86 + Math.round(boatY / 4) * 4).toFixed(1)}) rotate(${(Math.round(boatTilt / 2) * 2).toFixed(1)})`);
   });
 }
 
-/* Partikel debu kertas bercahaya 100% deterministik (tanpa Math.random) */
+/* Partikel bercahaya 100% deterministik (halus + voxel kotak) */
 {
   const fireflies = [];
   for (let i = 0; i < 14; i++) {
     const bx = (Z1X - 180) + i * 105;
     const by = (GY - 520) + ((i * 137) % 440);
     const r = 4 + (i % 3) * 2.2;
-    fireflies.push({
-      el: CI(bx, by, r, i % 2 === 0 ? '#FFE39C' : '#F5C249', layerHero, { opacity: 0.72 }),
-      bx, by, i
-    });
+    const cEl = CI(bx, by, r, i % 2 === 0 ? '#FFE39C' : '#F5C249', heroSmooth, { opacity: 0.72 });
+    const vEl = R(bx - r, by - r, r * 2, r * 2, i % 2 === 0 ? '#FFE680' : '#9FE259', 0, heroVoxel, { opacity: 0.78 });
+    THEME_REFS.fireflies.push({ el: cEl, vEl, even: i % 2 === 0 });
+    fireflies.push({ el: cEl, vEl, bx, by, r, i });
   }
   LIVE_LOOPS.push(t => {
     fireflies.forEach(f => {
@@ -477,36 +1127,151 @@ const hero3Group = G({ filter: 'url(#shadowHero)' }, layerHero);
       f.el.setAttribute('cx', (f.bx + dx).toFixed(1));
       f.el.setAttribute('cy', (f.by + dy).toFixed(1));
       f.el.setAttribute('opacity', op.toFixed(2));
+      f.vEl.setAttribute('x', (f.bx + Math.round(dx / 6) * 6 - f.r).toFixed(1));
+      f.vEl.setAttribute('y', (f.by + Math.round(dy / 6) * 6 - f.r).toFixed(1));
+      f.vEl.setAttribute('opacity', op.toFixed(2));
     });
   });
 }
 
-/* Lapis 5: Bingkai proscenium karton depan dan daun pakis ber-parallax */
+/* Lapis 5: Bingkai proscenium depan dan daun pakis ber-parallax */
 {
-  const g = G({ filter: 'url(#shadowFg)' }, layerFg);
-  const fgLeft = G({ id: 'fgFernL', transform: `translate(${Z1X - 420},${H - 220})` }, g);
-  PA('M -220 340 C -190 -40 -60 -360 110 -520 C 40 -260 10 20 80 340 Z', '#0E1B24', fgLeft, PAPER_EDGE);
-  PA('M -120 340 C -80 -10 20 -210 175 -320 C 105 -120 85 80 140 340 Z', '#162B38', fgLeft, PAPER_EDGE);
+  const { smooth, voxel } = makePairGroups(layerFg, 'shadowFg');
+  const fgLeft = G({ id: 'fgFernL', transform: `translate(${Z1X - 420},${H - 220})` }, smooth);
+  THEME_REFS.fg1.push(regEdge(PA('M -220 340 C -190 -40 -60 -360 110 -520 C 40 -260 10 20 80 340 Z', '#1D2E28', fgLeft, PAPER_EDGE)));
+  THEME_REFS.fg2.push(regEdge(PA('M -120 340 C -80 -10 20 -210 175 -320 C 105 -120 85 80 140 340 Z', '#2A4239', fgLeft, PAPER_EDGE)));
 
-  const fgRight = G({ id: 'fgFernR', transform: `translate(${Z3X + 430},${H - 200})` }, g);
-  PA('M 220 340 C 190 -50 50 -350 -120 -500 C -40 -240 -10 40 -80 340 Z', '#0E1B24', fgRight, PAPER_EDGE);
-  PA('M 120 340 C 80 10 -25 -200 -180 -310 C -110 -110 -85 90 -140 340 Z', '#162B38', fgRight, PAPER_EDGE);
+  const fgRight = G({ id: 'fgFernR', transform: `translate(${Z3X + 430},${H - 200})` }, smooth);
+  THEME_REFS.fg1.push(regEdge(PA('M 220 340 C 190 -50 50 -350 -120 -500 C -40 -240 -10 40 -80 340 Z', '#1D2E28', fgRight, PAPER_EDGE)));
+  THEME_REFS.fg2.push(regEdge(PA('M 120 340 C 80 10 -25 -200 -180 -310 C -110 -110 -85 90 -140 340 Z', '#2A4239', fgRight, PAPER_EDGE)));
 
-  /* Bingkai atas kertas melengkung */
-  PA(`M -1600 -240 L 2800 -240 L 2800 120 Q ${CX} 200 -1600 120 Z`, '#0D1720', g, PAPER_EDGE);
+  THEME_REFS.topFrames.push(regEdge(PA(`M -1600 -240 L 2800 -240 L 2800 120 Q ${CX} 200 -1600 120 Z`, '#18242C', smooth, PAPER_EDGE)));
+
+  /* Lapis depan voxel: dedaunan piksel sudut + balok gantung atas */
+  const vFgLeft = G({ transform: `translate(${Z1X - 420},${H - 220})` }, voxel);
+  R(-160, -140, 140, 420, '#243F14', 0, vFgLeft, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-40, -280, 120, 340, '#547F20', 0, vFgLeft, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vFgRight = G({ transform: `translate(${Z3X + 430},${H - 200})` }, voxel);
+  R(20, -160, 140, 420, '#243F14', 0, vFgRight, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-80, -300, 120, 340, '#547F20', 0, vFgRight, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-1600, -240, 4400, 320, '#2B2E38', 0, voxel, { stroke: '#1B1D24', 'stroke-width': 2 });
 
   LIVE_LOOPS.push(t => {
     const aL = Math.sin(t * 1.3) * 3.4;
     const aR = Math.cos(t * 1.25 + 0.8) * 3.4;
     fgLeft.setAttribute('transform', `translate(${Z1X - 420},${H - 220}) rotate(${aL.toFixed(2)})`);
     fgRight.setAttribute('transform', `translate(${Z3X + 430},${H - 200}) rotate(${aR.toFixed(2)})`);
+    vFgLeft.setAttribute('transform', `translate(${Z1X - 420},${H - 220}) rotate(${(Math.round(aL * 2) / 2).toFixed(1)})`);
+    vFgRight.setAttribute('transform', `translate(${Z3X + 430},${H - 200}) rotate(${(Math.round(aR * 2) / 2).toFixed(1)})`);
   });
 }
 
-/* Lapisan overlay serat kertas tipis di atas seluruh panggung */
-R(-1000, -1000, W + 2000, H + 2000, '#FFFFFF', 0, S, {
-  id: 'grainOverlay', filter: 'url(#paperGrain)', opacity: '0.10', 'pointer-events': 'none'
+/* Lapisan overlay serat kertas halus di atas seluruh panggung */
+const GRAIN_OVERLAY = R(-1000, -1000, W + 2000, H + 2000, '#FFFFFF', 0, S, {
+  id: 'grainOverlay', filter: 'url(#paperGrain)', opacity: '0.11', 'pointer-events': 'none'
 });
+
+function setGradColors(id, cols, ops) {
+  const stops = GRAD_STOPS[id];
+  if (!stops) return;
+  cols.forEach((col, idx) => {
+    if (!stops[idx]) return;
+    stops[idx].setAttribute('stop-color', col);
+    if (ops && ops[idx] !== undefined) stops[idx].setAttribute('stop-opacity', String(ops[idx]));
+  });
+}
+
+function applyTheme(code) {
+  CUR_STYLE = normalizeStyle(code);
+  const th = THEMES[CUR_STYLE];
+  CUR_THEME = th;
+
+  const rootSt = document.documentElement.style;
+  rootSt.setProperty('--stage-bg', th.stageBg);
+  rootSt.setProperty('--cap-bg', th.capBg);
+  rootSt.setProperty('--cap-fg', th.capFg);
+  rootSt.setProperty('--cap-spoken', th.capSpoken);
+  rootSt.setProperty('--cap-border', th.capBorder);
+  rootSt.setProperty('--cap-act-bg', th.capActBg);
+  rootSt.setProperty('--cap-act-fg', th.capActFg);
+  rootSt.setProperty('--cap-kw', th.capKw);
+
+  const stageEl = $('#stage');
+  if (stageEl) stageEl.dataset.style = th.id;
+  const vigEl = $('#vignetteEl');
+  if (vigEl) vigEl.style.boxShadow = th.vignette;
+
+  S.setAttribute('shape-rendering', th.crispEdges ? 'crispEdges' : 'auto');
+  GRAIN_TURB.setAttribute('baseFrequency', th.grainFreq);
+  GRAIN_TURB.setAttribute('numOctaves', String(th.grainOct));
+  GRAIN_OVERLAY.setAttribute('opacity', String(th.grainOp));
+
+  th.shadows.forEach(sh => {
+    const node = SHADOW_NODES[sh.id];
+    if (!node) return;
+    node.setAttribute('dx', String(sh.dx));
+    node.setAttribute('dy', String(sh.dy));
+    node.setAttribute('stdDeviation', String(sh.std));
+    node.setAttribute('flood-color', sh.col);
+    node.setAttribute('flood-opacity', String(sh.op));
+  });
+
+  setGradColors('skyCardGrad', th.sky);
+  setGradColors('sunCardGrad', th.sun);
+  setGradColors('hillFarGrad', th.hillFar);
+  setGradColors('hillMidGrad', th.hillMid);
+  setGradColors('hillNearGrad', th.hillNear);
+  setGradColors('waveBackGrad', th.waveBack);
+  setGradColors('waveFrontGrad', th.waveFront);
+  setGradColors('paperCreamGrad', th.cream);
+  setGradColors('accentCardGrad', th.accent);
+  setGradColors('beamGrad', [th.beam, th.beam], ['0.78', '0']);
+
+  THEME_REFS.smoothGroups.forEach(el => { el.style.display = th.isVoxel ? 'none' : ''; });
+  THEME_REFS.voxelGroups.forEach(el => { el.style.display = th.isVoxel ? '' : 'none'; });
+
+  THEME_REFS.edged.forEach(el => {
+    el.setAttribute('stroke', th.edgeStroke);
+    el.setAttribute('stroke-width', String(th.edgeWidth));
+    el.setAttribute('stroke-opacity', String(th.edgeOpacity));
+  });
+  THEME_REFS.heroInk.forEach(el => {
+    const strokeVal = th.heroInk !== 'none' ? th.heroInk : th.edgeStroke;
+    const widthVal = th.heroInkWidth > 0 ? th.heroInkWidth : th.edgeWidth;
+    const opVal = th.heroInk !== 'none' ? 0.92 : th.edgeOpacity;
+    el.setAttribute('stroke', strokeVal);
+    el.setAttribute('stroke-width', String(widthVal));
+    el.setAttribute('stroke-opacity', String(opVal));
+  });
+
+  THEME_REFS.sunRings.forEach(r => {
+    r.outer.setAttribute('fill', th.sunRings[0]);
+    r.mid.setAttribute('fill', th.sunRings[1]);
+  });
+  THEME_REFS.starLines.forEach(el => el.setAttribute('stroke', th.starLine));
+  THEME_REFS.starCores.forEach(el => el.setAttribute('fill', th.star));
+  THEME_REFS.houses.forEach(h => h.el.setAttribute('fill', th.houses[h.idx] || th.houses[0]));
+  THEME_REFS.roofs.forEach(el => el.setAttribute('fill', th.roof));
+  THEME_REFS.windows.forEach(el => el.setAttribute('fill', th.win));
+  THEME_REFS.millBlades.forEach(el => el.setAttribute('fill', th.millBlade));
+  THEME_REFS.bridges.forEach(el => el.setAttribute('fill', th.bridge));
+  THEME_REFS.tree1.forEach(el => el.setAttribute('fill', th.tree1));
+  THEME_REFS.tree2.forEach(el => el.setAttribute('fill', th.tree2));
+  THEME_REFS.decks.forEach(el => el.setAttribute('fill', th.deck));
+  if (THEME_REFS.badgeBg) THEME_REFS.badgeBg.setAttribute('fill', th.badgeBg);
+  if (THEME_REFS.badgeFg) THEME_REFS.badgeFg.setAttribute('fill', th.badgeFg);
+  THEME_REFS.fg1.forEach(el => el.setAttribute('fill', th.fg1));
+  THEME_REFS.fg2.forEach(el => el.setAttribute('fill', th.fg2));
+  THEME_REFS.topFrames.forEach(el => el.setAttribute('fill', th.topFrame));
+  THEME_REFS.fireflies.forEach(f => {
+    f.el.setAttribute('fill', f.even ? th.firefly[0] : th.firefly[1]);
+  });
+
+  const styleSel = $('#dStyle');
+  if (styleSel && styleSel.value !== th.id) styleSel.value = th.id;
+  if (tl) live(tl.time());
+  return th.id;
+}
 
 /* Word-Synced Caption: say() dan sorotan per kata deterministik */
 const WORD_CAPTIONS = [];
@@ -605,22 +1370,20 @@ function syncWordCaptions(t) {
 }
 
 /* Koreografi kamera #world dan Audio-First Sync */
+tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
 const cam = (at, x, y, z, dur = 1.8, ease = 'power2.inOut') => tl.to(CAM, { x, y, z, duration: dur, ease }, at);
 const bump = (at, amp = 11, dur = .24) => BUMPS.push({ at, amp, dur });
 
 tl.set(CAM, { x: Z1X, y: CY, z: 1.12 }, 0);
 
-/* Segmen 1 (0.0s .. 5.2s) */
 say('#cap1', SEG[0] + 0.12);
 cam(SEG[0] + 0.12, Z1X, CY - 24, 1.04, 2.2, 'power2.inOut');
 bump(SEG[0] + 2.20, 10, 0.24);
 
-/* Segmen 2 (5.2s .. 10.6s): luncur paralel antar-zona di satu dunia */
 say('#cap2', SEG[1] + 0.12);
 cam(SEG[1] - 0.10, Z2X, CY - 36, 1.09, 1.9, 'power3.inOut');
 bump(SEG[1] + 2.40, 12, 0.24);
 
-/* Segmen 3 (10.6s .. 16.0s): luncur ke zona mercusuar & ombak */
 say('#cap3', SEG[2] + 0.12);
 cam(SEG[2] - 0.10, Z3X, CY - 16, 1.05, 1.9, 'power3.inOut');
 bump(SEG[2] + 2.10, 11, 0.24);
@@ -657,6 +1420,8 @@ function live(t) {
   syncWordCaptions(t);
 }
 
+applyTheme(CUR_STYLE);
+
 const vo = $('#vo'), hasVO = !!vo.getAttribute('src');
 let audioOn = false;
 function start() {
@@ -676,7 +1441,9 @@ gsap.ticker.add(() => {
 window.OPENER = {
   W, H, DURATION: DUR, tl, ready: false,
   seek(t) { tl.pause(t, false); live(t); if (gsap.ticker.tick) gsap.ticker.tick(); },
-  play: start
+  play: start,
+  setStyle: applyTheme,
+  STYLES: Object.keys(THEMES)
 };
 
 /* Helper footage terikat timeline */
@@ -736,8 +1503,13 @@ addEventListener('keydown', e => {
 /* Panel ?debug=1 di luar #stage & Export Video deterministik */
 if (q.has('debug')) {
   const dbg = $('#dbg'); dbg.style.display = 'flex';
-  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), expBtn = $('#dExport');
+  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), stSel = $('#dStyle'), expBtn = $('#dExport');
   let drag = false, recording = false, resetTm = 0;
+
+  if (stSel) {
+    stSel.value = CUR_STYLE;
+    stSel.addEventListener('change', () => { if (!recording) applyTheme(stSel.value); });
+  }
 
   gsap.ticker.add(() => {
     if (recording) return;
@@ -769,7 +1541,7 @@ if (q.has('debug')) {
   expBtn.onclick = async () => {
     if (recording) return;
     clearTimeout(resetTm); recording = true; tl.pause(); if (hasVO) vo.pause();
-    [pl, rst, sc, expBtn].forEach(el => { el.disabled = true; });
+    [pl, rst, stSel, sc, expBtn].forEach(el => { if (el) el.disabled = true; });
     expBtn.dataset.rec = '1'; expBtn.removeAttribute('data-err'); expBtn.setAttribute('aria-busy', 'true');
     expBtn.style.setProperty('--p', '0%'); expBtn.textContent = 'Menyiapkan...';
     let ssCtx = null, destroyCtxFn = null, ok = false;
@@ -779,7 +1551,7 @@ if (q.has('debug')) {
       const total = Math.max(1, Math.ceil(DUR * fps));
       const outCv = document.createElement('canvas'); outCv.width = W; outCv.height = H;
       const outCtx = outCv.getContext('2d', { alpha: false });
-      const bgCol = getComputedStyle(stageEl).backgroundColor || '#141E2B';
+      const bgCol = getComputedStyle(stageEl).backgroundColor || '#2C4663';
       const { createContext, destroyContext, domToCanvas } = await import('https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/+esm');
       destroyCtxFn = destroyContext;
       ssCtx = await createContext(stageEl, { width: W, height: H, scale: 1, pixelRatio: 1, style: { left: '0px', top: '0px', transform: 'none', margin: '0px' } });
@@ -851,7 +1623,7 @@ if (q.has('debug')) {
         blob = new Blob(chunks, { type: mime || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       }
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = `bang-motion-paper-diorama-${W}x${H}.${ext}`; a.click();
+      a.href = url; a.download = `bang-motion-paper-diorama-${CUR_STYLE.toLowerCase()}-${W}x${H}.${ext}`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       ok = true; expBtn.style.setProperty('--p', '100%'); expBtn.textContent = 'Selesai!';
     } catch (err) {
@@ -859,7 +1631,7 @@ if (q.has('debug')) {
     } finally {
       if (ssCtx && destroyCtxFn) try { destroyCtxFn(ssCtx); } catch (_) {}
       recording = false; expBtn.removeAttribute('data-rec'); expBtn.removeAttribute('aria-busy');
-      [pl, rst, sc, expBtn].forEach(el => { el.disabled = false; });
+      [pl, rst, stSel, sc, expBtn].forEach(el => { if (el) el.disabled = false; });
       window.OPENER.seek(0); ck.textContent = '0.00s'; sc.value = '0'; pl.textContent = 'Play';
       resetTm = setTimeout(() => { expBtn.removeAttribute('data-err'); expBtn.style.removeProperty('--p'); expBtn.textContent = 'Export Video'; }, ok ? 1800 : 3000);
     }

@@ -293,6 +293,12 @@ BM.registerPage('studio', function () {
     if (s.id === 'stickman') {
       const cur = BM.getProjectState();
       params.set('style', BM.getStickmanStyle(cur.stickmanStyle).id);
+    } else if (s.id === 'paper-diorama') {
+      const cur = BM.getProjectState();
+      params.set('style', BM.getPaperDioramaStyle(cur.paperDioramaStyle).id);
+    } else if (s.id === 'captions-gs') {
+      const cur = BM.getProjectState();
+      params.set('style', BM.getCaptionsGsStyle(cur.captionsGsStyle).id);
     }
     return `${s.file}?${params.toString()}`;
   }
@@ -312,6 +318,14 @@ BM.registerPage('studio', function () {
       if (cur.stickmanAssetsMeta && cur.stickmanAssetsMeta.mode === 'hybrid-ai') {
         styleParts.push('AI Sprite');
       }
+    }
+    if (s.id === 'paper-diorama' || sc.id === 'paper-diorama') {
+      const pd = BM.getPaperDioramaStyle(cur.paperDioramaStyle);
+      styleParts.push(pd.id);
+    }
+    if (s.id === 'captions-gs' || sc.id === 'captions-gs') {
+      const gs = BM.getCaptionsGsStyle(cur.captionsGsStyle);
+      styleParts.push(gs.id);
     }
     dashProjStyle.textContent = styleParts.join(' · ');
     dashProjRatio.textContent = cur.ratio === '9:16'

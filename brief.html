@@ -17,7 +17,7 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
 .beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
 .beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}
 .stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
@@ -150,6 +150,28 @@
             </div>
             <p id="bfAssetsStatus" class="status-banner" role="status" aria-live="polite">Mode Vektor SVG aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.</p>
             <div id="bfAssetsPreview" class="asset-thumb-grid" hidden></div>
+          </div>
+          <div id="bfPaperDioramaPanel" class="stickman-panel" hidden>
+            <div class="stickman-head">
+              <h4>Pengaturan Paper Diorama (8 Gaya Turunan)</h4>
+              <span class="step-tag">10 Diorama</span>
+            </div>
+            <div class="field">
+              <label for="bfPaperDioramaStyle">Preset Gaya Visual Paper Diorama (PD1-PD8)</label>
+              <select id="bfPaperDioramaStyle"></select>
+            </div>
+            <p id="bfPaperDioramaNote" class="helper-note" style="margin:0"></p>
+          </div>
+          <div id="bfCaptionsGsPanel" class="stickman-panel" hidden>
+            <div class="stickman-head">
+              <h4>Pengaturan Green-Screen Captions (4 Gaya Takarir)</h4>
+              <span class="step-tag">11 Captions</span>
+            </div>
+            <div class="field">
+              <label for="bfCaptionsGsStyle">Preset Gaya Takarir Chroma #00FF00 (GC1-GC4)</label>
+              <select id="bfCaptionsGsStyle"></select>
+            </div>
+            <p id="bfCaptionsGsNote" class="helper-note" style="margin:0"></p>
           </div>
           <div class="preset-save-box">
             <div class="field">
@@ -336,7 +358,7 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
       '.beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
       '.beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}' +
       '.stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
@@ -371,6 +393,12 @@ BM.registerPage('brief', function () {
   const bfStyleHintEl = $('#bfStyleHint');
   const bfStickmanPanelEl = $('#bfStickmanPanel');
   const bfStickmanStyleEl = $('#bfStickmanStyle');
+  const bfPaperDioramaPanelEl = $('#bfPaperDioramaPanel');
+  const bfPaperDioramaStyleEl = $('#bfPaperDioramaStyle');
+  const bfPaperDioramaNoteEl = $('#bfPaperDioramaNote');
+  const bfCaptionsGsPanelEl = $('#bfCaptionsGsPanel');
+  const bfCaptionsGsStyleEl = $('#bfCaptionsGsStyle');
+  const bfCaptionsGsNoteEl = $('#bfCaptionsGsNote');
   const bfGenAssetsBtn = $('#bfGenAssetsBtn');
   const bfClearAssetsBtn = $('#bfClearAssetsBtn');
   const bfAssetsStatusEl = $('#bfAssetsStatus');
@@ -421,24 +449,40 @@ BM.registerPage('brief', function () {
     bfStyleEl.appendChild(opt);
   });
 
-  if (bfStickmanStyleEl && Array.isArray(BM.STICKMAN_STYLES)) {
-    const styleGroups = {};
-    BM.STICKMAN_STYLES.forEach(s => {
-      if (!styleGroups[s.group]) styleGroups[s.group] = [];
-      styleGroups[s.group].push(s);
+  function populateStyleSelect(selectEl, items) {
+    if (!selectEl || !Array.isArray(items)) return;
+    const hasGroups = items.some(s => Boolean(s.group));
+    if (!hasGroups) {
+      items.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.label;
+        selectEl.appendChild(opt);
+      });
+      return;
+    }
+    const groups = {};
+    items.forEach(s => {
+      const gName = s.group || 'Lainnya';
+      if (!groups[gName]) groups[gName] = [];
+      groups[gName].push(s);
     });
-    Object.keys(styleGroups).forEach(groupName => {
+    Object.keys(groups).forEach(groupName => {
       const og = document.createElement('optgroup');
       og.label = groupName;
-      styleGroups[groupName].forEach(s => {
+      groups[groupName].forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.id;
         opt.textContent = s.label;
         og.appendChild(opt);
       });
-      bfStickmanStyleEl.appendChild(og);
+      selectEl.appendChild(og);
     });
   }
+
+  populateStyleSelect(bfStickmanStyleEl, BM.STICKMAN_STYLES);
+  populateStyleSelect(bfPaperDioramaStyleEl, BM.PAPER_DIORAMA_STYLES);
+  populateStyleSelect(bfCaptionsGsStyleEl, BM.CAPTIONS_GS_STYLES);
 
   BM.populateVoiceSelect(bfVoiceEl, BM.getProjectState().voiceName);
 
@@ -538,15 +582,23 @@ BM.registerPage('brief', function () {
     const styleDir = BM.getStyleDir(bfStyleDirEl.value);
     const concept = BM.getSceneConcept(bfConceptEl.value);
     const isStickman = bfStyleEl.value === 'stickman' || concept.id === 'stickman';
+    const isPaperDiorama = bfStyleEl.value === 'paper-diorama' || concept.id === 'paper-diorama';
+    const isCaptionsGs = bfStyleEl.value === 'captions-gs' || concept.id === 'captions-gs';
     if (bfStickmanPanelEl) bfStickmanPanelEl.hidden = !isStickman;
+    if (bfPaperDioramaPanelEl) bfPaperDioramaPanelEl.hidden = !isPaperDiorama;
+    if (bfCaptionsGsPanelEl) bfCaptionsGsPanelEl.hidden = !isCaptionsGs;
     const stStyle = BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1');
+    const pdStyle = BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1');
+    const gsStyle = BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1');
+    if (bfPaperDioramaNoteEl) bfPaperDioramaNoteEl.textContent = `${pdStyle.label}: ${pdStyle.visualSpec}.`;
+    if (bfCaptionsGsNoteEl) bfCaptionsGsNoteEl.textContent = `${gsStyle.label}: ${gsStyle.visualSpec}.`;
     const parts = [
       `Gaya (${styleDir.shortLabel}): ${styleDir.hint}`,
       `Konsep (${concept.shortLabel}): ${concept.hint}`
     ];
-    if (isStickman) {
-      parts.push(`Tema Stickman (${stStyle.id}): ${stStyle.name}.`);
-    }
+    if (isStickman) parts.push(`Tema Stickman (${stStyle.id}): ${stStyle.name}.`);
+    if (isPaperDiorama) parts.push(`Gaya Diorama (${pdStyle.id}): ${pdStyle.name}.`);
+    if (isCaptionsGs) parts.push(`Gaya Takarir (${gsStyle.id}): ${gsStyle.name}.`);
     if (concept.prefersOpener) {
       if (bfStyleEl.value !== 'opener') {
         bfStyleHintEl.dataset.openerWarn = '1';
@@ -573,6 +625,8 @@ BM.registerPage('brief', function () {
       scriptFormula: bfScriptFormulaEl ? (bfScriptFormulaEl.value || 'natural-edukasi') : 'natural-edukasi',
       beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
       stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
+      paperDioramaStyle: BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1').id,
+      captionsGsStyle: BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1').id,
       dur: Math.max(3, Math.min(180, Number(bfDurEl.value) || 30)),
       topic: bfTopicEl.value.trim(),
       mood: bfMoodEl.value.trim(),
@@ -657,7 +711,7 @@ BM.registerPage('brief', function () {
     return base.replace(/\nLangkah Kerja:[\s\S]*$/, '\n' + langkahKerja);
   }
 
-  function getStarterSpecificGuide(starter, stickmanStyle = 'B1') {
+  function getStarterSpecificGuide(starter, stickmanStyle = 'B1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -713,19 +767,23 @@ BM.registerPage('brief', function () {
       ];
     }
     if (id === 'paper-diorama') {
+      const pd = BM.getPaperDioramaStyle(paperDioramaStyle);
       return [
-        `Mesin aktif: 10 Paper Diorama (Panggung Karton 3D Berlapis, merujuk references/paper-diorama.md).`,
-        `- Bangun minimal 4 lapis kedalaman potongan kertas SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai feDropShadow bertingkat dan tekstur serat kertas feTurbulence.`,
+        `Mesin aktif: 10 Paper Diorama (8 Gaya Turunan PD1-PD8, merujuk references/paper-diorama.md).`,
+        `- Kunci tema terpilih ${pd.id} (${pd.label}): ${pd.visualSpec}.`,
+        `- Bangun minimal 4 lapis kedalaman potongan kertas SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai feDropShadow bertingkat dan tekstur serat kertas feTurbulence serta dukungan applyTheme() + window.OPENER.setStyle().`,
         `- Gerakkan kamera paralaks #world menyusuri zona cerita secara 100% deterministik di live(t) tanpa tepi kosong dan tanpa repeat: -1, Math.random(), Date.now(), atau performance.now().`,
-        `- Terapkan tipografi Word-Synced Caption tebal di tengah-bawah layar di dalam safe zone 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) dengan sorotan kata aktif deterministik.`
+        `- Terapkan tipografi Word-Synced Caption tebal WCAG AA di tengah-bawah layar di dalam safe zone 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) dengan sorotan kata aktif deterministik.`
       ];
     }
     if (id === 'captions-gs') {
+      const gs = BM.getCaptionsGsStyle(captionsGsStyle);
       return [
-        `Mesin aktif: 11 Green-Screen Captions (Takarir Kinetik Chroma #00FF00).`,
-        `- Render takarir kinetik Word-Synced per-kata/per-frasa yang sinkron deterministik dengan SEG dan PARA di live(t).`,
-        `- Gunakan latar hijau chroma-key murni #00FF00 serta dukung ?bg=dark dan ?bg=transparent untuk pratinjau lewat window.OPENER.setBg.`,
-        `- Jaga kontras tinggi dengan outline solid tegas anti-green-spill dan kunci seluruh teks di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+        `Mesin aktif: 11 Green-Screen Captions (4 Gaya Takarir Chroma #00FF00 GC1-GC4).`,
+        `- Kunci gaya takarir terpilih ${gs.id} (${gs.label}): ${gs.visualSpec}.`,
+        `- Render takarir kinetik Word-Synced 2-3 kata aman dari glue word + pop 5-frame yang sinkron deterministik dengan SEG dan PARA di live(t).`,
+        `- Gunakan latar hijau chroma-key murni #00FF00 serta dukung ?bg=dark dan ?bg=transparent (setBg), ?style=GC1..GC4 (setStyle), dan #dStyle (min-height: 48px).`,
+        `- Jaga kontras tinggi WCAG AA dengan outline solid tegas anti-green-spill dan kunci seluruh teks di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     const collageVariant = {
@@ -763,6 +821,8 @@ BM.registerPage('brief', function () {
     const styleDir = BM.getStyleDir(spec.styleDir);
     const concept = BM.getSceneConcept(spec.concept);
     const stStyle = BM.getStickmanStyle(spec.stickmanStyle);
+    const pdStyle = BM.getPaperDioramaStyle(spec.paperDioramaStyle);
+    const gsStyle = BM.getCaptionsGsStyle(spec.captionsGsStyle);
     const hasScript = String(scriptText || '').trim();
     const starterRel = String(starter.file || '').replace(/^\.\//, '');
     const assetsObj = stickmanAssets !== undefined ? stickmanAssets : activeStickmanAssets;
@@ -873,6 +933,9 @@ BM.registerPage('brief', function () {
     }
 
     if (isPaperDiorama) {
+      if (starter.id === 'paper-diorama' && starterIncluded) {
+        starterCode = BM.patchPaperDioramaStyleInHtml(starterCode, pdStyle.id);
+      }
       try {
         const pdRes = await fetch('./references/paper-diorama.md', { cache: 'no-store' });
         if (!pdRes.ok) throw new Error(`HTTP ${pdRes.status}`);
@@ -888,20 +951,29 @@ BM.registerPage('brief', function () {
           const pdHtmlRes = await fetch('./assets/starter-paper-diorama.html', { cache: 'no-store' });
           if (pdHtmlRes.ok) {
             const rawPdHtml = await pdHtmlRes.text();
-            if (rawPdHtml.trim()) paperDioramaStarterExtra = rawPdHtml.trimEnd();
+            if (rawPdHtml.trim()) {
+              paperDioramaStarterExtra = BM.patchPaperDioramaStyleInHtml(rawPdHtml.trimEnd(), pdStyle.id);
+            }
           }
         } catch (_) {}
       }
     }
 
-    if (isCaptionsGs && starter.id !== 'captions-gs') {
-      try {
-        const gsRes = await fetch('./assets/starter-captions-greenscreen.html', { cache: 'no-store' });
-        if (gsRes.ok) {
-          const rawGs = await gsRes.text();
-          if (rawGs.trim()) captionsGsStarterExtra = rawGs.trimEnd();
-        }
-      } catch (_) {}
+    if (isCaptionsGs) {
+      if (starter.id === 'captions-gs' && starterIncluded) {
+        starterCode = BM.patchCaptionsGsStyleInHtml(starterCode, gsStyle.id);
+      }
+      if (starter.id !== 'captions-gs') {
+        try {
+          const gsRes = await fetch('./assets/starter-captions-greenscreen.html', { cache: 'no-store' });
+          if (gsRes.ok) {
+            const rawGs = await gsRes.text();
+            if (rawGs.trim()) {
+              captionsGsStarterExtra = BM.patchCaptionsGsStyleInHtml(rawGs.trimEnd(), gsStyle.id);
+            }
+          }
+        } catch (_) {}
+      }
     }
 
     const starterSection = starterIncluded
@@ -926,10 +998,10 @@ BM.registerPage('brief', function () {
     const captionsGsExtraSection = captionsGsStarterExtra
       ? [``, `=== TEMPLATE GREEN-SCREEN CAPTIONS: assets/starter-captions-greenscreen.html ===`, captionsGsStarterExtra]
       : [];
-    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id));
+    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id, pdStyle.id, gsStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id));
 
     const closingLines = spec.execMode === 'brief-first'
       ? [
@@ -989,6 +1061,17 @@ BM.registerPage('brief', function () {
         hasAiAssets
           ? `- Mode Hybrid AI Asset: window.STAGE_ASSETS (${assetsObj.bg ? '1 latar' : '0 latar'} + ${(assetsObj.sprites || []).length} sprite karakter AI) sudah disuntikkan langsung ke starter di bawah.`
           : `- Mode Visual Stickman: pakai rig sendi vektor 21 gaya atau jalankan node scripts/generate-stickman-assets.mjs bila merakit aset AI secara lokal.`
+      ] : []),
+      ...(isPaperDiorama ? [
+        `- Referensi Modul Paper Diorama: references/paper-diorama.md`,
+        `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})`,
+        `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
+        `- Style-Lock Paper Diorama: ${pdStyle.promptLock}`
+      ] : []),
+      ...(isCaptionsGs ? [
+        `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
+        `- Spesifikasi Tipografi ${gsStyle.id}: ${gsStyle.visualSpec}`,
+        `- Style-Lock Takarir: ${gsStyle.promptLock}`
       ] : []),
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
@@ -1134,6 +1217,8 @@ BM.registerPage('brief', function () {
     bfStyleDirEl.value = BM.getStyleDir(p.styleDir).id;
     bfConceptEl.value = BM.getSceneConcept(p.concept).id;
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = BM.getStickmanStyle(p.stickmanStyle).id;
+    if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = BM.getPaperDioramaStyle(p.paperDioramaStyle).id;
+    if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = BM.getCaptionsGsStyle(p.captionsGsStyle).id;
     bfDurEl.value = String(p.dur || 30);
     bfTopicEl.value = p.topic || '';
     bfMoodEl.value = p.mood || '';
@@ -1207,7 +1292,7 @@ BM.registerPage('brief', function () {
     updateStyleHint();
     buildAndShowPrompt(false);
   });
-  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl].forEach(el => {
+  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl, bfPaperDioramaStyleEl, bfCaptionsGsStyleEl].forEach(el => {
     if (!el) return;
     el.addEventListener('change', () => {
       const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs'];
@@ -1286,7 +1371,9 @@ BM.registerPage('brief', function () {
         moodColor: bfMoodEl.value.trim(),
         styleDir: bfStyleDirEl.value,
         concept: bfConceptEl.value,
-        stickmanStyle: bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1'
+        stickmanStyle: bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1',
+        paperDioramaStyle: bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1',
+        captionsGsStyle: bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1'
       });
       bfPresetNameEl.value = '';
       bfPresetStatusEl.hidden = false;
@@ -1315,6 +1402,8 @@ BM.registerPage('brief', function () {
     bfStyleDirEl.value = 'auto';
     bfConceptEl.value = 'auto';
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = 'B1';
+    if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = 'PD1';
+    if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = 'GC1';
     bfPresetNameEl.value = '';
     bfPresetStatusEl.hidden = true;
     bfAudioEl.value = 'use-vo';
@@ -1340,6 +1429,8 @@ BM.registerPage('brief', function () {
       scriptFormula: 'natural-edukasi',
       beatSheet: '',
       stickmanStyle: 'B1',
+      paperDioramaStyle: 'PD1',
+      captionsGsStyle: 'GC1',
       stickmanAssetsMeta: null,
       scriptText: ''
     });

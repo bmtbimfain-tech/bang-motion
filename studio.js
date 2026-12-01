@@ -421,6 +421,114 @@
     return STICKMAN_STYLES.find(s => s.id === clean) || STICKMAN_STYLES[0];
   }
 
+  const PAPER_DIORAMA_STYLES = [
+    {
+      id: 'PD1',
+      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      name: 'Paper Diorama',
+      label: 'PD1 Paper Diorama',
+      visualSpec: 'Potongan kertas karton 3D hangat (paperEdge krem #FFF8EB), bayangan feDropShadow bertingkat, serat karton feTurbulence (0.68), pencahayaan sore hangat',
+      promptLock: 'warm 3D paper cutout diorama stage with layered cardstock silhouettes, warm #FFF8EB cut edges, tiered feDropShadow, subtle paper grain, warm amber afternoon key light, no text'
+    },
+    {
+      id: 'PD2',
+      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      name: 'Ink-Painted',
+      label: 'PD2 Ink-Painted',
+      visualSpec: 'Dunia cat tangan ber-outline tinta hitam pekat (#0B0A0C 4px), tinta subjek plum (#241726), langit day #3E7FD2 -> #B8D0EC, sungai cyan-biru, tekstur sapuan cat air',
+      promptLock: 'hand-painted storybook 3D stage with crisp #0B0A0C world ink outlines and #241726 plum card ink, vibrant azure day sky, turquoise river, directional gouache grain, no text'
+    },
+    {
+      id: 'PD3',
+      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      name: 'PBR / Soft Clay',
+      label: 'PD3 PBR / Soft Clay',
+      visualSpec: 'Tanpa outline tinta dunia (edgeStroke: none), batu krem-abu hangat (#D7CFC0), rumput hidup (#57A020 -> #22400C), bayangan AO lebar lembut (stdDeviation 12-30)',
+      promptLock: 'tactile miniature PBR soft-clay world with zero world ink outlines, warm cream-grey stone bevels, lush meadow greens, wide soft ambient occlusion shadows, daylight bloom, no text'
+    },
+    {
+      id: 'PD4',
+      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      name: 'Minecraft Voxel',
+      label: 'PD4 Minecraft Voxel',
+      visualSpec: 'Sub-grup voxel balok persegi bertangga (shape-rendering crispEdges), tint plains resmi (#91BD59 rumput, #77AB2F daun, #3F76E4 air, kayu oak & obor), bayangan piksel keras',
+      promptLock: 'voxel block diorama with stepped rectilinear cubes, crispEdges pixel geometry, plains green #91BD59 grass and #3F76E4 voxel water, oak planks, hard stepped pixel shadows, no text'
+    },
+    {
+      id: 'PD5',
+      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      name: 'Midnight Nocturne',
+      label: 'PD5 Midnight Nocturne',
+      visualSpec: 'Langit malam indigo gelap (#070B1F -> #1B2650), cahaya bulan biru pucat (#F5F8FF), jendela & lentera amber hangat (#FFB45A), kontras malam dramatis',
+      promptLock: 'moonlit midnight indigo diorama (#070B1F to #1B2650), pale silver moonlight, glowing warm amber windows and lantern practicals (#FFB45A), deep indigo shadows, no text'
+    },
+    {
+      id: 'PD6',
+      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      name: 'Botanical Pastel',
+      label: 'PD6 Botanical Pastel',
+      visualSpec: 'Kertas linen krem terang (#FAF6EE), perbukitan hijau sage & eucalyptus (#8EAD95 -> #4A6D57), terakota lembut (#D47B63), bayangan tipis lembut dan serat kertas tinggi',
+      promptLock: 'soft botanical pastel paper craft on warm linen cardstock (#FAF6EE), muted sage and eucalyptus layered hills, dusty terracotta accents, gentle airy shadows, no text'
+    },
+    {
+      id: 'PD7',
+      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      name: 'Noir Cutout',
+      label: 'PD7 Noir Cutout',
+      visualSpec: 'Siluet teater kertas arang gelap (#0B0D12, #1D2028), bulan gading (#F4F1E8), tepi perak tipis, aksen merah tunggal (#D93838), bayangan diagonal keras',
+      promptLock: 'monochrome paper shadow-puppet noir diorama in stark charcoal silhouettes (#0B0D12), bright ivory moon, crisp rim highlights, single crimson editorial accent, hard diagonal shadows, no text'
+    },
+    {
+      id: 'PD8',
+      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      name: 'Retro Storybook',
+      label: 'PD8 Retro Storybook',
+      visualSpec: 'Senja ungu-persik (sunset golden light #6A4F8C -> #E8967C -> #FFD08A), bukit plum (#444380), rumah okera-terakota hangat, tekstur kertas cerita klasik',
+      promptLock: 'vintage golden-hour storybook diorama (#6A4F8C violet sky fading into #FFD08A peach horizon), plum shadowed hills, ochre cottages, textured archival paper grain, no text'
+    }
+  ];
+
+  function getPaperDioramaStyle(id) {
+    const clean = String(id || '').trim().toUpperCase();
+    return PAPER_DIORAMA_STYLES.find(s => s.id === clean) || PAPER_DIORAMA_STYLES[0];
+  }
+
+  const CAPTIONS_GS_STYLES = [
+    {
+      id: 'GC1',
+      name: 'Pop Highlight Box',
+      label: 'GC1 Pop Highlight Box',
+      visualSpec: 'Huruf kapital tebal tegas, outline hitam solid, bayangan keras kanan-bawah anti-green-spill, pill aktif kuning #FFD21F (kata kunci merah #B91C1C), pop 5-frame di zona aman 71.5%',
+      promptLock: 'uppercase heavy sans captions centered at 71.5% height on pure #00FF00 chroma green, solid black outline with hard drop shadow, yellow #FFD21F active highlight pill, crisp unblurred edges'
+    },
+    {
+      id: 'GC2',
+      name: 'Karaoke Color Fill',
+      label: 'GC2 Karaoke Color Fill',
+      visualSpec: 'Huruf kapital tebal tanpa kotak latar, kata belum diucap abu terang #E2E8F0, kata aktif menyala kuning emas #FFD21F (kata kunci #FF9E66), outline & bayangan hitam keras',
+      promptLock: 'clean boxless uppercase karaoke captions on pure #00FF00 green screen, thick black stroke outline and hard shadow, active word glowing #FFD21F yellow fill over #FFFFFF spoken text'
+    },
+    {
+      id: 'GC3',
+      name: 'Neon Glow Subtitle',
+      label: 'GC3 Neon Glow Subtitle',
+      visualSpec: 'Wadah gelap solid #0A0D14 berbingkai cyan solid #22D3EE (bebas fringe di tepi chroma hijau), kata aktif cyan neon terang #5CEEFF (kata kunci #FFD21F)',
+      promptLock: 'opaque dark container (#0A0D14) with crisp #22D3EE cyan border on pure #00FF00 chroma green to prevent spill, bright cyan active word glow inside dark box, high contrast WCAG AA'
+    },
+    {
+      id: 'GC4',
+      name: 'Clean Editorial Pill',
+      label: 'GC4 Clean Editorial Pill',
+      visualSpec: 'Case natural modern di atas pill gelap solid #141821 berpinggir putih #F4F6FA, kata kunci #F5C249, kata aktif disorot pill kuning #F5C249 berteks gelap #14181F',
+      promptLock: 'modern editorial mixed-case pill subtitle (#141821 opaque card with #F4F6FA border) on pure #00FF00 green screen, active word highlighted in solid #F5C249 amber pill with dark ink'
+    }
+  ];
+
+  function getCaptionsGsStyle(id) {
+    const clean = String(id || '').trim().toUpperCase();
+    return CAPTIONS_GS_STYLES.find(s => s.id === clean) || CAPTIONS_GS_STYLES[0];
+  }
+
   const DEFAULT_MODELS = {
     script: 'gemini-2.5-flash',
     tts: 'gemini-2.5-flash-preview-tts',
@@ -506,6 +614,8 @@
     scriptFormula: 'natural-edukasi',
     beatSheet: '',
     stickmanStyle: 'B1',
+    paperDioramaStyle: 'PD1',
+    captionsGsStyle: 'GC1',
     stickmanAssetsMeta: null,
     points: '',
     audioMode: 'use-vo',
@@ -1170,7 +1280,9 @@
       moodColor: String(moodRaw || '').trim().replace(/\u2014/g, '-'),
       styleDir: getStyleDir(src.styleDir).id,
       concept: getSceneConcept(src.concept).id,
-      stickmanStyle: getStickmanStyle(src.stickmanStyle).id
+      stickmanStyle: getStickmanStyle(src.stickmanStyle).id,
+      paperDioramaStyle: getPaperDioramaStyle(src.paperDioramaStyle).id,
+      captionsGsStyle: getCaptionsGsStyle(src.captionsGsStyle).id
     };
   }
 
@@ -1205,7 +1317,9 @@
       moodColor: config.moodColor !== undefined ? config.moodColor : (config.mood !== undefined ? config.mood : curState.mood),
       styleDir: config.styleDir || curState.styleDir,
       concept: config.concept || curState.concept,
-      stickmanStyle: config.stickmanStyle || curState.stickmanStyle
+      stickmanStyle: config.stickmanStyle || curState.stickmanStyle,
+      paperDioramaStyle: config.paperDioramaStyle || curState.paperDioramaStyle,
+      captionsGsStyle: config.captionsGsStyle || curState.captionsGsStyle
     };
     const existingIdx = list.findIndex(item => item.name.toLowerCase() === cleanName.toLowerCase());
     const id = existingIdx !== -1
@@ -1228,7 +1342,9 @@
       mood: preset.moodColor,
       styleDir: preset.styleDir,
       concept: preset.concept,
-      stickmanStyle: preset.stickmanStyle
+      stickmanStyle: preset.stickmanStyle,
+      paperDioramaStyle: preset.paperDioramaStyle,
+      captionsGsStyle: preset.captionsGsStyle
     });
 
     const bfStyle = $('#bfStyle');
@@ -1237,12 +1353,16 @@
     const bfStyleDir = $('#bfStyleDir');
     const bfConcept = $('#bfConcept');
     const bfStickmanStyle = $('#bfStickmanStyle');
+    const bfPaperDioramaStyle = $('#bfPaperDioramaStyle');
+    const bfCaptionsGsStyle = $('#bfCaptionsGsStyle');
     if (bfStyle) bfStyle.value = preset.starterId;
     if (bfRatio) bfRatio.value = preset.ratio;
     if (bfMood) bfMood.value = preset.moodColor;
     if (bfStyleDir) bfStyleDir.value = preset.styleDir;
     if (bfConcept) bfConcept.value = preset.concept;
     if (bfStickmanStyle && preset.stickmanStyle) bfStickmanStyle.value = preset.stickmanStyle;
+    if (bfPaperDioramaStyle && preset.paperDioramaStyle) bfPaperDioramaStyle.value = preset.paperDioramaStyle;
+    if (bfCaptionsGsStyle && preset.captionsGsStyle) bfCaptionsGsStyle.value = preset.captionsGsStyle;
 
     const starter = getStarter(preset.starterId);
     const styleDir = getStyleDir(preset.styleDir);
@@ -1825,7 +1945,7 @@
       `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan langkah konkret.'}`,
       ``,
       `Aturan pemisahan topik & larangan kebocoran teknis (WAJIB DIPATUHI):`,
-      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah teknis animasi, sutradara tongkat, rig sendi, preset pose, Beat Sheet, kode gaya visual, nama template/starter, nama pola naskah, atau elemen antarmuka di dalam naskah.`,
+      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah teknis animasi, sutradara tongkat, rig sendi, preset pose, Beat Sheet, kode gaya visual (seperti B1-C4, PD1-PD8, GC1-GC4), nama template/starter, nama pola naskah, atau elemen antarmuka di dalam naskah.`,
       ``,
       `Aturan gaya bahasa & struktur alur (WAJIB DIPATUHI):`,
       `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
@@ -2156,7 +2276,7 @@
     return lines.join('\n');
   }
 
-  function getStarterPromptGuide(starter, stickmanStyle = 'B1') {
+  function getStarterPromptGuide(starter, stickmanStyle = 'B1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -2184,13 +2304,15 @@
       ];
     }
     if (id === 'paper-diorama') {
+      const pd = getPaperDioramaStyle(paperDioramaStyle);
       return [
-        `- Mesin 10 Paper Diorama (references/paper-diorama.md, assets/starter-paper-diorama.html): bangun minimal 4 lapis kedalaman karton 3D (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan) memakai SVG berlapis dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence, gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong, serta terapkan Word-Synced Caption tebal di tengah-bawah dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+        `- Mesin 10 Paper Diorama (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label}: ${pd.visualSpec}), bangun minimal 4 lapis kedalaman karton 3D (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai SVG berlapis dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence, gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong, serta terapkan Word-Synced Caption tebal WCAG AA di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     if (id === 'captions-gs') {
+      const gs = getCaptionsGsStyle(captionsGsStyle);
       return [
-        `- Mesin 11 Green-Screen Captions (assets/starter-captions-greenscreen.html): render takarir kinetik Word-Synced per-kata/per-frasa yang sinkron deterministik dengan SEG dan PARA di live(t), latar hijau chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+        `- Mesin 11 Green-Screen Captions (assets/starter-captions-greenscreen.html): kunci gaya takarir terpilih ${gs.id} (${gs.label}: ${gs.visualSpec}), render takarir kinetik Word-Synced 2-3 kata aman dari glue word + pop 5-frame sinkron SEG dan PARA di live(t), latar hijau chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     return [
@@ -2208,6 +2330,8 @@
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
     const stStyle = getStickmanStyle(spec.stickmanStyle);
+    const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
+    const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
     const hasScript = String(scriptText || '').trim();
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
@@ -2218,10 +2342,10 @@
     if (!refParts.includes('references/architecture.md')) refParts.push('references/architecture.md');
     const refList = refParts.join(', ');
 
-    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id));
+    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id));
 
     const extraStarterLines = [];
     if (isStickman && starter.id !== 'stickman') extraStarterLines.push('- Starter Referensi Stickman: assets/starter-stickman.html');
@@ -2230,15 +2354,25 @@
 
     const safeTopicCmd = String(spec.topic || 'topik video').replace(/["`$\r\n]/g, ' ').trim() || 'topik video';
     const hasAiAssets = Boolean(stickmanAssets && (stickmanAssets.bg || (Array.isArray(stickmanAssets.sprites) && stickmanAssets.sprites.length)));
-    const stickmanExtraLines = isStickman
-      ? [
+    const stickmanExtraLines = [
+      ...(isStickman ? [
         `- Gaya Stickman Wajib: ${stStyle.id} (${stStyle.label})`,
         `- Style-Lock Prompt Gaya ${stStyle.id}: ${stStyle.promptLock}`,
         hasAiAssets
           ? `- Mode Hybrid AI Asset Aktif: window.STAGE_ASSETS berisi ${stickmanAssets.bg ? '1 latar panggung AI' : 'latar vektor'} dan ${(stickmanAssets.sprites || []).length} sprite karakter AI sudah disuntikkan otomatis ke HTML starter/akhir.`
           : `- Alur Aset Lokal Antigravity/Termux (jika pakai Gemini Image API): jalankan node scripts/generate-stickman-assets.mjs --kind bg --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/bg.png dan node scripts/generate-stickman-assets.mjs --kind sprite --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/sprite.png sebelum menyuntikkan window.STAGE_ASSETS ke index.html final (atau gunakan mode fallback vektor 21 gaya).`
-      ]
-      : [];
+      ] : []),
+      ...(isPaperDiorama ? [
+        `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})`,
+        `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
+        `- Style-Lock Paper Diorama ${pdStyle.id}: ${pdStyle.promptLock}`
+      ] : []),
+      ...(isCaptionsGs ? [
+        `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
+        `- Spesifikasi Tipografi ${gsStyle.id}: ${gsStyle.visualSpec}`,
+        `- Style-Lock Takarir ${gsStyle.id}: ${gsStyle.promptLock}`
+      ] : [])
+    ];
 
     let audioInstr = 'Tanpa suara/VO (visual murni).';
     if (voMeta && voMeta.snippet && hasScript) {
@@ -2555,11 +2689,21 @@
     return payload;
   }
 
+  function patchStyleIdInHtml(html, styleId, resolver) {
+    const resolved = typeof resolver === 'function' ? resolver(styleId).id : String(styleId || '').trim().toUpperCase();
+    return String(html || '').replace(/(\b(?:const|let|var)\s+STYLE_ID\s*=\s*['"])[^'"]*(['"])/, `$1${resolved}$2`);
+  }
+
   function patchStickmanStyleInHtml(html, styleId) {
-    const cleanStyle = getStickmanStyle(styleId).id;
-    let out = String(html || '');
-    out = out.replace(/(\b(?:const|let|var)\s+STYLE_ID\s*=\s*['"])[^'"]*(['"])/, `$1${cleanStyle}$2`);
-    return out;
+    return patchStyleIdInHtml(html, styleId, getStickmanStyle);
+  }
+
+  function patchPaperDioramaStyleInHtml(html, styleId) {
+    return patchStyleIdInHtml(html, styleId, getPaperDioramaStyle);
+  }
+
+  function patchCaptionsGsStyleInHtml(html, styleId) {
+    return patchStyleIdInHtml(html, styleId, getCaptionsGsStyle);
   }
 
   function injectStageAssets(html, assetsPayload) {
@@ -2596,6 +2740,8 @@
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
     const stStyle = getStickmanStyle(spec.stickmanStyle);
+    const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
+    const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
@@ -2628,14 +2774,18 @@
         ].filter(Boolean).join('\n')
         : (isPaperDiorama
           ? [
-            `Aturan Khusus Paper Diorama (Karton 3D Berlapis, references/paper-diorama.md):`,
-            `- Bangun minimal 4 lapis kedalaman karton SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence.`,
-            `- Gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong dan tampilkan Word-Synced Caption tebal di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
+            `Aturan Khusus Paper Diorama (8 Gaya PD1-PD8, references/paper-diorama.md):`,
+            `- Kunci const STYLE_ID = '${pdStyle.id}'; (${pdStyle.label}: ${pdStyle.visualSpec}).`,
+            `- Style-Lock ${pdStyle.id}: ${pdStyle.promptLock}`,
+            `- Bangun minimal 4 lapis kedalaman karton SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence serta dukungan applyTheme() + window.OPENER.setStyle().`,
+            `- Gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong dan tampilkan Word-Synced Caption tebal WCAG AA di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
           ].join('\n')
           : (isCaptionsGs
             ? [
-              `Aturan Khusus Green-Screen Captions (Chroma #00FF00):`,
-              `- Render takarir kinetik Word-Synced per-kata/per-frasa yang sinkron deterministik dengan SEG dan PARA di live(t).`,
+              `Aturan Khusus Green-Screen Captions (4 Gaya GC1-GC4, Chroma #00FF00):`,
+              `- Kunci const STYLE_ID = '${gsStyle.id}'; (${gsStyle.label}: ${gsStyle.visualSpec}).`,
+              `- Style-Lock ${gsStyle.id}: ${gsStyle.promptLock}`,
+              `- Render takarir kinetik Word-Synced 2-3 kata bebas glue word + pop 5-frame sinkron deterministik dengan SEG dan PARA di live(t), mendukung ?style=GC1..GC4, window.OPENER.setStyle(), serta #dStyle (min-height: 48px).`,
               `- Gunakan latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
             ].join('\n')
             : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`)));
@@ -2647,6 +2797,8 @@
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Rujukan: ${starter.file} (${starter.name})`,
       isStickman ? `- Gaya Stickman Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})` : '',
+      isPaperDiorama ? `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})` : '',
+      isCaptionsGs ? `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})` : '',
       `- Rasio & Resolusi Wajib: const ASPECT = '${ratio}'; (${dim} px, dukung juga ?ratio=16:9 dan ?ratio=9:16)`,
       `- Total Durasi (DUR): ${dur} detik`,
       `- Mood & Warna: ${spec.mood || 'Harmonis sesuai topik, kontras tinggi WCAG AA'}`,
@@ -2699,6 +2851,10 @@
       if (hasAiAssets) {
         cleanHtml = injectStageAssets(cleanHtml, savedAssets);
       }
+    } else if (starter.id === 'paper-diorama' || (isPaperDiorama && !isCaptionsGs)) {
+      cleanHtml = patchPaperDioramaStyleInHtml(cleanHtml, pdStyle.id);
+    } else if (starter.id === 'captions-gs' || isCaptionsGs) {
+      cleanHtml = patchCaptionsGsStyleInHtml(cleanHtml, gsStyle.id);
     }
     return injectVoDataUrl(cleanHtml, wavDataUrl);
   }
@@ -4555,6 +4711,8 @@
     SCENE_CONCEPTS,
     SCRIPT_FORMULAS,
     STICKMAN_STYLES,
+    PAPER_DIORAMA_STYLES,
+    CAPTIONS_GS_STYLES,
     DEFAULT_MODELS,
     getStarter,
     getVoice,
@@ -4563,6 +4721,8 @@
     getSceneConcept,
     getScriptFormula,
     getStickmanStyle,
+    getPaperDioramaStyle,
+    getCaptionsGsStyle,
     setStatus,
     copyText,
     initShell,
@@ -4620,6 +4780,8 @@
     extractHtmlCode,
     injectVoDataUrl,
     patchStickmanStyleInHtml,
+    patchPaperDioramaStyleInHtml,
+    patchCaptionsGsStyleInHtml,
     injectStageAssets,
     generateStickmanAssets,
     generateVideoHtml,
