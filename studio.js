@@ -331,7 +331,7 @@
       prefersOpener: false,
       recommendedStarter: '09 Stickman Director (assets/starter-stickman.html)',
       hint: 'Karakter stickman bersendi + ACTING_PRESETS & AI Sprite dalam 21 gaya (B1-B8, A1-A9, C1-C4), default 9:16 safe zone, gerak 100% deterministik live(t).',
-      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau rig sendi SVG manual J() dengan ACTING_PRESETS via act() + kontak properti, Word-Synced Caption WCAG AA, One-World Shotlist #world, default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync, SFX ringan CC0, serta determinisme penuh di live(t).'
+      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau rig sendi SVG manual J() dengan ACTING_PRESETS via act() + kontak properti, Word-Synced Caption WCAG AA, One-World Shotlist #world dengan Gentle Camera Glide (sine.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Zero Filter Shimmer, Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync, SFX ringan CC0, serta determinisme penuh di live(t).'
     },
     {
       id: 'paper-diorama',
@@ -340,7 +340,7 @@
       prefersOpener: false,
       recommendedStarter: '10 Paper Diorama (assets/starter-paper-diorama.html)',
       hint: 'Potongan kertas karton 4+ lapis dengan bayangan feDropShadow bertingkat, serat feTurbulence, paralaks kamera #world, dan Word-Synced Caption.',
-      recipe: 'Paper Diorama (references/paper-diorama.md): bangun minimal 4 lapis kedalaman karton 3D (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan) dengan feDropShadow bertingkat dan tekstur feTurbulence, gerakkan kamera paralaks #world deterministik di live(t), serta tampilkan Word-Synced Caption tebal di zona aman 9:16.'
+      recipe: 'Paper Diorama (references/paper-diorama.md): bangun minimal 4 lapis kedalaman karton 3D (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan) dengan feDropShadow bertingkat dan tekstur feTurbulence pada grup statis bebas osilasi Math.sin (will-change: transform), gerakkan kamera paralaks linear #world deterministik di live(t) memakai Gentle Camera Glide (sine.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), serta tampilkan Word-Synced Caption tebal di zona aman 9:16.'
     },
     {
       id: 'captions-gs',
@@ -2228,33 +2228,33 @@
 
       let camCue;
       if (i === 0) {
-        camCue = `Wide ke Medium di Zona 1 #world (zoom 1.08 -> 1.15, paralel say)`;
+        camCue = `Gentle Glide #world ke Zona 1 (sine.inOut 1.1s, skala 1.00 -> 1.03, geser <= 40px, paralel say)`;
       } else if (i === beatCount - 1) {
-        camCue = `Pull-Back Resolusi di Zona ${zoneNum} #world (zoom 1.05, napas kamera)`;
+        camCue = `Gentle Pull-Back #world ke Zona ${zoneNum} (sine.inOut 1.1s, skala 1.01, handover autoAlpha:0 0.25s sebelum SEG)`;
       } else if (i === beatCount - 2 && beatCount >= 4) {
-        camCue = `Push-In klimaks ke Zona ${zoneNum} #world (zoom 1.34 + bump pada kata kunci)`;
+        camCue = `Gentle Push-In #world ke Zona ${zoneNum} (sine.inOut 1.0s, skala 1.06, geser <= 48px, handover bersih 0.25s)`;
       } else if (i % 2 === 1) {
-        camCue = `Pan #world menyusur ke Zona ${zoneNum} (power2.inOut)`;
+        camCue = `Gentle Pan #world ke Zona ${zoneNum} (sine.inOut 1.1s, geser <= 50px, skala 1.05, handover bersih 0.25s)`;
       } else {
-        camCue = `Medium Close-Up Zona ${zoneNum} #world (zoom 1.24 + bump)`;
+        camCue = `Gentle Glide #world Zona ${zoneNum} (sine.inOut 1.0s, skala 1.04, geser <= 45px, handover bersih 0.25s)`;
       }
 
       let poseCue;
       if (isStickman) {
         const preset = pickPreset(rawLine, i, beatCount);
-        poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron`;
+        poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron, properti lama autoAlpha:0 0.25s sebelum SEG`;
       } else if (isDiorama) {
         poseCue = i === 0
-          ? 'Paralaks 5 lapis karton #layerSky..#layerFg masuk bertahap + feDropShadow'
+          ? '5 lapis karton #layerSky..#layerFg berbayangan statis (Zero Filter Shimmer) + elemen gerak di grup tanpa filter'
           : (i === beatCount - 1
-            ? 'Semua lapis diorama terbuka lebar + kilau partikel kertas live(t)'
-            : 'Geser paralaks antar-lapis karton + subjek pop stagger 60ms');
+            ? 'Handover objek segmen sebelumnya selesai 0.25s lebih awal, panggung final masuk mulus + partikel tanpa filter di live(t)'
+            : 'Handover autoAlpha:0 0.25s sebelum segmen baru, paralaks linear #world + subjek masuk halus');
       } else if (isCaptionsGs) {
         poseCue = i === 0
           ? 'Takarir Word-Synced pop masuk + sorot kata kunci (#FFDD2E / #B91C1C)'
           : 'Ganti chunk 3-4 kata sinkron SEG + skala pop kata aktif di live(t)';
       } else {
-        poseCue = `Masuk subjek stagger 60ms + gerak mikro deterministik live(t)`;
+        poseCue = `Handover objek sebelumnya autoAlpha:0 0.25s sebelum SEG + masuk subjek stagger 60ms di live(t)`;
       }
 
       const keywords = rawLine
@@ -2300,13 +2300,13 @@
     }
     if (id === 'stickman') {
       return [
-        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 21 gaya (${getStickmanStyle(stickmanStyle).id} = ${getStickmanStyle(stickmanStyle).label} di grup B1-B8 Code Engine, A1-A9 adaptasi Mode A, atau C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau putar rig sendi stickman HANYA lewat proxy manual J(), gunakan kamus ACTING_PRESETS via act(presetName, t0, t1, t) + kontak properti panggung, terapkan Word-Synced Caption deterministik WCAG AA pada say() dan prinsip One-World Shotlist (#world), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync + SFX CC0 ringan (assets/sfx/), dan gerak 100% deterministik lewat live(t).`
+        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 21 gaya (${getStickmanStyle(stickmanStyle).id} = ${getStickmanStyle(stickmanStyle).label} di grup B1-B8 Code Engine, A1-A9 adaptasi Mode A, atau C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau putar rig sendi stickman HANYA lewat proxy manual J(), gunakan kamus ACTING_PRESETS via act(presetName, t0, t1, t) + kontak properti panggung, terapkan Word-Synced Caption deterministik WCAG AA pada say(), patuhi Gentle Camera Glide pada #world/lapisan latar (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa back.out/elastic), Zero Filter Shimmer (nol osilasi Math.sin dan nol filter blur pada node berfilter SVG / #world, gunakan will-change: transform), dan Clean Scene Handover (properti/panggung lama selesai autoAlpha: 0 minimal 0.25s sebelum SEG[i]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync + SFX CC0 ringan (assets/sfx/), dan gerak 100% deterministik lewat live(t).`
       ];
     }
     if (id === 'paper-diorama') {
       const pd = getPaperDioramaStyle(paperDioramaStyle);
       return [
-        `- Mesin 10 Paper Diorama (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label}: ${pd.visualSpec}), bangun minimal 4 lapis kedalaman karton 3D (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai SVG berlapis dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence, gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong, serta terapkan Word-Synced Caption tebal WCAG AA di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+        `- Mesin 10 Paper Diorama (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label}: ${pd.visualSpec}), bangun minimal 4 lapis kedalaman karton 3D (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai SVG berlapis dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence, terapkan Zero Filter Shimmer (elemen/grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world dengan will-change: transform tanpa osilasi Math.sin, sementara elemen bergerak ditaruh di grup saudara tanpa filter; pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa tepi kosong), selesaikan keluar objek segmen sebelumnya (autoAlpha: 0) minimal 0.25s sebelum SEG[i] (Clean Scene Handover), serta terapkan Word-Synced Caption tebal WCAG AA di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     if (id === 'captions-gs') {
@@ -2401,11 +2401,14 @@
       `=== BAGIAN A: KONTRAK INTI & STANDAR MOTION DESIGNER PROFESIONAL ===`,
       `- Audio-First Sync: teks dan aksi utama muncul di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerak kamera berjalan paralel (tidak menunda say()), puncak aksi (stempel + bump(), benturan, lonjakan grafik, transisi) tepat pada kata kunci, lalu teks keluar (unsay) ~0.30 dtk sebelum SEG[i+1].`,
       `- Video Bukan Slide PPT: dilarang memakai <section> statis atau fade antar-kartu; wajib ada gerak kamera aktif (#world) dan kedalaman minimal 3 lapis (latar bergradien/bertekstur hidup, subjek utama multi-lapis berbayangan dan pencahayaan konsisten, serta elemen latar depan).`,
-      `- Fisika Keyframe & Zero Dead Frame (live(t)): gunakan kurva akselerasi alami (power3.out, back.out, expo.out) + stagger 50-90ms; setiap detik wajib punya gerak hidup mikro yang dihitung murni dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).`,
+      `- Fisika Keyframe & Zero Dead Frame (live(t)): gunakan kurva akselerasi alami (power3.out, expo.out, atau back.out khusus aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; setiap detik wajib punya gerak hidup mikro yang dihitung murni dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).`,
+      `- Gentle Camera Glide (Wajib Semua Starter 01-11): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) dengan kurva easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
+      `- Zero Filter Shimmer (Wajib Semua Starter 01-11): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
+      `- Clean Scene Handover (Wajib Semua Starter 01-11): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
       portraitNotes,
       `- Anti-Kartu Kaku & Anti-Label Klise: bangun visual konkret dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
       `- Kontrak Durasi Panjang (> 60 Detik): timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir); gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski memuat 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
-      `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol sentuh >= 46px + Export Video pada mode ?debug=1.`,
+      `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol/input/select sentuh >= 48px + Export Video pada mode ?debug=1.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
       ...starterGuides,
@@ -2767,7 +2770,7 @@
         ? [
           `Aturan Khusus Stickman Director (21 Gaya + Hybrid AI Sprite, references/stickman-director.md):`,
           `- Kunci const STYLE_ID = '${stStyle.id}'; (${stStyle.label}) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
-          `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), manfaatkan kamus ACTING_PRESETS lewat act(presetName, t0, t1, t), dan lengkapi kontak properti panggung serta prinsip One-World Shotlist (#world).`,
+          `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), manfaatkan kamus ACTING_PRESETS lewat act(presetName, t0, t1, t), dan lengkapi kontak properti panggung serta prinsip One-World Shotlist (#world) memakai Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Zero Filter Shimmer (nol osilasi Math.sin dan nol filter blur pada node berfilter SVG / #world, will-change: transform), serta Clean Scene Handover (properti/panggung lama selesai autoAlpha: 0 minimal 0.25s sebelum SEG[i]).`,
           `- Terapkan Word-Synced Caption deterministik pada say() dan dukung window.STAGE_ASSETS = { bg, sprites, props } untuk mode Hybrid AI Sprite dengan fallback otomatis ke rig vektor SVG 21 gaya.`,
           hasAiAssets ? `- Aset AI Stickman (${stStyle.id}) sudah disiapkan di proyek dan akan disuntikkan otomatis ke window.STAGE_ASSETS pada HTML hasil.` : '',
           `- Terapkan Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), deterministik murni di live(t), serta panel #dbg di luar #stage dengan kontrol >= 48px.`
@@ -2776,9 +2779,9 @@
           ? [
             `Aturan Khusus Paper Diorama (8 Gaya PD1-PD8, references/paper-diorama.md):`,
             `- Kunci const STYLE_ID = '${pdStyle.id}'; (${pdStyle.label}: ${pdStyle.visualSpec}).`,
-            `- Style-Lock ${pdStyle.id}: ${pdStyle.promptLock}`,
+            `- Style-Lock ${pd.id}: ${pdStyle.promptLock}`,
             `- Bangun minimal 4 lapis kedalaman karton SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence serta dukungan applyTheme() + window.OPENER.setStyle().`,
-            `- Gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong dan tampilkan Word-Synced Caption tebal WCAG AA di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
+            `- Terapkan Zero Filter Shimmer (grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world memakai will-change: transform tanpa osilasi Math.sin; taruh gerak lokal di grup saudara tanpa filter dan pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]), dan tampilkan Word-Synced Caption tebal WCAG AA di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
           ].join('\n')
           : (isCaptionsGs
             ? [
@@ -2814,10 +2817,13 @@
       `Persyaratan Arsitektur & Standar Motion Designer Profesional (WAJIB):`,
       `1. Audio-First Sync: munculkan teks dan aksi utama di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerakkan kamera paralel (jangan tunda say()), taruh klimaks gerak/bump() tepat pada kata kunci, dan keluarkan teks (unsay) ~0.30 dtk sebelum SEG[i+1].`,
       `2. Video bukan slide & kedalaman 3 lapis: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 3 lapis (latar hidup bergradien/bertekstur, subjek multi-lapis berbayangan, serta elemen latar depan).`,
-      `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / back.out / expo.out + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
+      `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / expo.out (back.out hanya untuk aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
       `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
-      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol >= 48px + Export Video).`,
+      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol/input/select >= 48px + Export Video).`,
       `6. Kontrak Durasi Panjang (> 60 Detik): timeline dan animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> ditulis tuntas.`,
+      `7. Gentle Camera Glide (Wajib Semua Starter 01-11): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
+      `8. Zero Filter Shimmer (Wajib Semua Starter 01-11): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
+      `9. Clean Scene Handover (Wajib Semua Starter 01-11): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
       canvasRules,
       stickmanRefDoc ? `\nReferensi Wajib Stickman Director (references/stickman-director.md):\n${stickmanRefDoc}` : '',
       paperDioramaRefDoc ? `\nReferensi Wajib Paper Diorama (references/paper-diorama.md):\n${paperDioramaRefDoc}` : '',

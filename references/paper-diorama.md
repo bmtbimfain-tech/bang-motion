@@ -30,18 +30,21 @@ Pemilihan gaya aktif dapat diatur melalui konstanta `STYLE_ID`, parameter URL `?
 
 ## 2. Arsitektur Panggung 5 Lapis Kedalaman
 
-Setiap adegan Paper Diorama memiliki 5 grup kedalaman di dalam `<svg id="scene">` yang di-parallax dari `CAM` & `data-depth`:
+Setiap adegan Paper Diorama memiliki 5 grup kedalaman di dalam `<svg id="scene">` yang di-parallax linear dari `CAM` & `data-depth`:
 
 | Lapisan | ID Grup | Faktor Paralaks | Mode Render & Elemen | Filter Bayangan |
 |---|---|---|---|---|
-| **Lapis 1 (Terjauh)** | `#layerSky` | `0.18` | Gradien langit, cincin matahari/bulan, bintang gantung benang, awan (`smooth` & `voxel`) | `#shadowFar` |
-| **Lapis 2 (Jauh)** | `#layerFarHills` | `0.38` | Siluet gunung & perbukitan lapis ganda atau bukit bertangga kubik pada `PD4` | `#shadowFar` |
-| **Lapis 3 (Tengah)** | `#layerMidArch` | `0.62` | Rumah teras berjendela hangat/obor, kincir angin berputar, jembatan lengkung, pepohonan | `#shadowMid` |
-| **Lapis 4 (Subjek Utama)** | `#layerHero` | `1.00` | Kompas origami, roda gigi & balon udara, mercusuar bersinar, dua lapis ombak, kapal, partikel deterministik | `#shadowHero` |
-| **Lapis 5 (Latar Depan)** | `#layerFg` | `1.38` | Bingkai proscenium atas & pakis/dedaunan sudut yang membingkai komposisi | `#shadowFg` |
+| **Lapis 1 (Terjauh)** | `#layerSky` | `0.18` | Gradien langit, matahari/bulan & bintang gantung statis berbayangan (`#shadowFar`), halo matahari tanpa filter | `#shadowFar` (grup berfilter statis) |
+| **Lapis 2 (Jauh)** | `#layerFarHills` | `0.38` | Siluet gunung & perbukitan lapis ganda atau bukit bertangga kubik pada `PD4` | `#shadowFar` (grup berfilter statis) |
+| **Lapis 3 (Tengah)** | `#layerMidArch` | `0.62` | Rumah teras berjendela hangat/obor, menara kincir, jembatan, pepohonan statis di `#shadowMid`; bilah kincir berputar di grup saudara tanpa filter | `#shadowMid` (statis) + grup gerak tanpa filter |
+| **Lapis 4 (Subjek Utama)** | `#layerHero` | `1.00` | `#scene1Wrap` (kompas), `#scene2Wrap` (roda gigi & balon), `#scene3Wrap` (mercusuar, ombak, kapal), partikel deterministik; elemen statis terpisah dari grup gerak tanpa filter | `#shadowHero` (statis) + grup gerak tanpa filter |
+| **Lapis 5 (Latar Depan)** | `#layerFg` | `1.38` | Bingkai proscenium atas & pakis/dedaunan sudut yang membingkai komposisi | `#shadowFg` (grup berfilter statis) |
 
-- Seluruh transform paralaks dan gerak mikro dihitung sebagai fungsi murni `t = tl.time()` di dalam `live(t)` (nol `repeat: -1`, `Math.random()`, `Date.now()`, `performance.now()`).
-- `#layerSky` diperluas (`x="-2400" y="-2400" width="6800" height="6800"`) agar kamera `#world` bebas bergerak menyusuri 3 zona cerita tanpa menyingkap tepi kosong.
+- **Gentle Camera Glide:** Perpindahan kamera `#world` antar-segmen `SEG[i]` dibatasi maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06` (`1.00` ke `1.06`) memakai easing halus `sine.inOut` atau `power1.inOut` berdurasi `0.9s` hingga `1.2s` (dilarang lonjakan instan atau `back.out`/`elastic` pada `#world`/latar).
+- **Zero Filter Shimmer:** Dilarang menerapkan osilasi `Math.sin` atau gerak berulang pada grup maupun elemen SVG yang memiliki atribut `filter="url(#...)"` (`feDropShadow`, `feGaussianBlur`, `feTurbulence`). Seluruh elemen berfilter tetap statis atau hanya bergeser linear bersama `#world` memakai `will-change: transform`, sementara gerak lokal diletakkan di grup saudara tanpa atribut `filter`.
+- **Clean Scene Handover:** Setiap bungkus objek segmen (`#scene1Wrap`, `#scene2Wrap`, `#scene3Wrap`) wajib selesai keluar (`autoAlpha: 0`) minimal `0.25s` sebelum `SEG[i]` segmen berikutnya dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.
+- Seluruh gerak mikro (baling-baling kincir, jarum kompas, roda gigi, ombak, perahu, dan partikel) dihitung sebagai fungsi murni `t = tl.time()` di dalam `live(t)` (nol `repeat: -1`, `Math.random()`, `Date.now()`, `performance.now()`).
+- `#layerSky` dan lapis latar memakai overscan penuh (tanpa garis/bilah vertikal gelap di sumbu tengah `CX`) agar kamera `#world` bebas meluncur tanpa menyingkap tepi kosong.
 
 ---
 
@@ -79,6 +82,7 @@ Fungsi `say()` memecah kalimat ke elemen `.w` terboboti panjang karakter dan men
 
 - [ ] Seluruh 8 preset (`PD1`-`PD8`) dapat diakses lewat `?style=PD1..PD8`, `#dStyle` (`min-height: 48px`), `applyTheme()`, dan `window.OPENER.setStyle()`.
 - [ ] `PD2` menampilkan outline tinta dunia `#0B0A0C`, `PD3` nol outline dunia dengan bayangan AO lembut, dan `PD4` mengaktifkan grup `[data-mode="voxel"]` bertepi tajam `crispEdges`.
-- [ ] Minimal 4 lapis kedalaman SVG (`#layerSky`..`#layerFg`), 4 `feDropShadow` bertingkat, `feTurbulence`, serta gerak paralaks `#world` murni deterministik di `live(t)`.
+- [ ] Minimal 4 lapis kedalaman SVG (`#layerSky`..`#layerFg`), 4 `feDropShadow` bertingkat, `feTurbulence`, serta gerak paralaks linear `#world` memakai Gentle Camera Glide (`<= 60px` X/Y, skala `1.00`-`1.06`, `sine.inOut`/`power1.inOut` `0.9s`-`1.2s`).
+- [ ] Zero Filter Shimmer & Clean Scene Handover: nol osilasi `Math.sin` pada grup/elemen berfilter `filter="url(#...)"` (`will-change: transform`), bebas artefak bilah vertikal gelap, dan objek segmen sebelumnya selesai `autoAlpha: 0` minimal `0.25s` sebelum `SEG[i]`.
 - [ ] Seluruh *Word-Synced Caption* lolos WCAG AA (`>= 4.5:1`) dan terkunci di safe zone `9:16` (`y >= 190`, `y + height <= 1660`, sisi `>= 72px`).
 - [ ] `window.OPENER` lengkap, kompatibel `file://`, dan nol karakter em dash (`\u2014`).

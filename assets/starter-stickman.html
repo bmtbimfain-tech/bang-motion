@@ -25,7 +25,9 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#0F1218;overflow:hidden}
   #stage{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;background:var(--stage-bg);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink)}
-  #world{position:absolute;inset:0;will-change:transform,filter}
+  #world{position:absolute;inset:0;will-change:transform}
+  #scene g[data-name]{will-change:transform}
+  #s2Seg3Props{opacity:0;visibility:hidden}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
   #filters{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
   .safe{position:absolute;inset:64px 120px 72px;pointer-events:none}
@@ -895,7 +897,7 @@ function evalFace(rig, t) {
 
 /* ---------- HELPER GERAK DETERMINISTIK (100% FUNGSI t) ---------- */
 const rot = (j, at, v, dur, ease = 'power2.inOut') => tl.to(j, { r: v, duration: dur, ease, onUpdate: j.apply }, at);
-const cam = (sc, at, x, y, z, dur = 1.5, ease = 'power2.inOut') => tl.to(sc.cam, { x, y, z, duration: dur, ease, onUpdate: sc.apply }, at);
+const cam = (sc, at, x, y, z, dur = 1.05, ease = 'sine.inOut') => tl.to(sc.cam, { x, y, z, duration: dur, ease, onUpdate: sc.apply }, at);
 const bump = (sc, at, amp = 12, dur = .24) => BUMPS.push({ sc, at, amp, dur });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1180,16 +1182,20 @@ function addJump(rig, t0, t1, height = 108) {
   });
 }
 
-function cut(at, from, to) { tl.set(from.g, { display: 'none' }, at); tl.set(to.g, { display: 'block' }, at); }
-function slide(at, from, to, axis = 'x', dist = 96) {
+function cut(at, from, to) { tl.set(from.g, { display: 'none', autoAlpha: 0 }, at); tl.set(to.g, { display: 'block', autoAlpha: 1 }, at); }
+function slide(at, from, to, axis = 'x', dist = 24) {
   const o = axis === 'x' ? 'ox' : 'oy';
-  tl.to(from.cam, { [o]: -dist, duration: .28, ease: 'power2.in', onUpdate: from.apply }, at);
-  tl.set(to.cam, { [o]: dist }, at + .28);
-  cut(at + .28, from, to);
-  tl.to(to.cam, { [o]: 0, duration: .42, ease: 'power3.out', onUpdate: to.apply }, at + .28);
-  const b = { v: 0 };
-  tl.to(b, { v: 9, duration: .28, ease: 'power2.in', onUpdate() { world.style.filter = `blur(${b.v.toFixed(1)}px)`; } }, at);
-  tl.to(b, { v: 0, duration: .42, ease: 'power3.out', onUpdate() { world.style.filter = b.v > .05 ? `blur(${b.v.toFixed(1)}px)` : 'none'; } }, at + .28);
+  const d = Math.min(Math.abs(dist), 24);
+  const camExitAt = Math.max(0, at - 1.15);
+  const fadeExitAt = Math.max(0, at - 0.60);
+  const doneAt = Math.max(0, at - 0.25);
+  tl.to(from.cam, { [o]: -d, duration: 0.90, ease: 'sine.inOut', onUpdate: from.apply }, camExitAt);
+  tl.to(from.g, { autoAlpha: 0, duration: 0.35, ease: 'sine.inOut' }, fadeExitAt);
+  tl.set(from.g, { display: 'none' }, doneAt);
+  tl.set(to.g, { display: 'block', autoAlpha: 0 }, at);
+  tl.set(to.cam, { [o]: -d }, at);
+  tl.to(to.cam, { [o]: 0, duration: 1.05, ease: 'sine.inOut', onUpdate: to.apply }, at);
+  tl.to(to.g, { autoAlpha: 1, duration: 0.40, ease: 'sine.inOut' }, at);
 }
 
 /* Caption Audio-First Sync dan Word-Synced Caption deterministik */
@@ -1213,7 +1219,6 @@ const say = (sel, at, { dur = .45, st = .06, wordSync = true, segIndex, end } = 
   const el = $(sel), ws = $$('.w', el);
   tl.set(el, { opacity: 1 }, at);
   tl.fromTo(ws, { opacity: 0, yPercent: 55, scaleY: 1.2 }, { opacity: 1, yPercent: 0, scaleY: 1, duration: dur, ease: 'power3.out', stagger: st, immediateRender: false }, at);
-  blurTween(tl, el, at, 16, 0, dur + st * ws.length, VERT);
   if (wordSync && ws.length) {
     const cueEnd = resolveStickmanSegEnd(at, { segIndex, end });
     const weights = ws.map(w => Math.max(2, (w.textContent || '').trim().length));
@@ -1231,7 +1236,6 @@ const unsay = (sel, at, { dur = .22 } = {}) => {
   const el = $(sel), ws = $$('.w', el);
   const st = Math.min(0.02, 0.05 / Math.max(1, ws.length - 1));
   tl.to(ws, { opacity: 0, yPercent: -45, duration: dur, ease: 'power2.in', stagger: st }, at);
-  blurTween(tl, el, at, 0, 22, dur + .05, { ease: 'power2.in', ...VERT });
   tl.set(el, { opacity: 0 }, at + dur + .06);
 };
 
@@ -1360,16 +1364,19 @@ const S2 = scene('mesin');
   const p = S2.g;
   addBackdrop(p, GY2);
 
-  /* Papan tahap atas */
-  const title2 = G({ transform: `translate(${CX},${PORTRAIT ? 270 : 120})` }, p);
+  /* Bungkus properti Segmen 2 agar keluar bersih (autoAlpha: 0) minimal 0.25s sebelum Segmen 3 */
+  const seg2Props = G({ id: 's2Seg2Props' }, p);
+
+  /* Papan tahap atas Segmen 2 */
+  const title2 = G({ transform: `translate(${CX},${PORTRAIT ? 270 : 120})` }, seg2Props);
   const tBox2 = R(-250, -34, 500, 68, CUR_THEME.panelBg, 14, title2, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
   const tTxt2 = TX(0, 12, 'TAHAP 02 : AKSI NYATA', 34, CUR_THEME.ink, title2, { 'letter-spacing': 2 });
   THEME_REFS.cards.push(tBox2);
   THEME_REFS.titles.push(tTxt2);
 
-  /* Konsol mesin mekanik + roket peluncur */
+  /* Konsol mesin mekanik Segmen 2 */
   const machX = PORTRAIT ? 690 : 1220;
-  const mach = G({ transform: `translate(${machX},${GY2})` }, p);
+  const mach = G({ transform: `translate(${machX},${GY2})` }, seg2Props);
   EL(0, 6, 175, 18, CUR_THEME.shadowCol, mach, { opacity: 0.18 });
   const body = R(-165, -340, 330, 340, CUR_THEME.panelBg, 18, mach, { stroke: CUR_THEME.panelStroke, 'stroke-width': 6 });
   THEME_REFS.cards.push(body);
@@ -1427,8 +1434,22 @@ const S2 = scene('mesin');
   /* Kilat benturan C3 saat tuas ditekan */
   const impact2 = PA('M 0 -75 L 18 -20 L 72 -28 L 28 10 L 58 64 L 0 28 L -58 64 L -28 10 L -72 -28 L -18 -20 Z', CUR_THEME.accent, mach, { stroke: '#111318', 'stroke-width': 5, opacity: 0 });
 
-  /* Landasan & roket peluncur */
-  const rocketG = G({}, mach), rocket = J(rocketG, 0, -340);
+  /* Bungkus properti Segmen 3 agar masuk bersih setelah s2Seg2Props keluar tuntas */
+  const seg3Props = G({ id: 's2Seg3Props' }, p);
+  const title3 = G({ transform: `translate(${CX},${PORTRAIT ? 270 : 120})` }, seg3Props);
+  const tBox3 = R(-250, -34, 500, 68, CUR_THEME.panelBg, 14, title3, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
+  const tTxt3 = TX(0, 12, 'TAHAP 03 : MELUNCUR', 34, CUR_THEME.ink, title3, { 'letter-spacing': 2 });
+  THEME_REFS.cards.push(tBox3);
+  THEME_REFS.titles.push(tTxt3);
+
+  /* Landasan & roket peluncur Segmen 3 */
+  const launchSite = G({ transform: `translate(${machX},${GY2})` }, seg3Props);
+  EL(0, 6, 145, 16, CUR_THEME.shadowCol, launchSite, { opacity: 0.18 });
+  const launchPad = R(-130, -96, 260, 96, CUR_THEME.panelBg, 14, launchSite, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
+  THEME_REFS.cards.push(launchPad);
+  THEME_REFS.strokes.push(launchPad);
+
+  const rocketG = G({}, launchSite), rocket = J(rocketG, 0, -96);
   const flame = PA('M -22 0 Q 0 68 22 0 Z', CUR_THEME.accent2, rocketG, { opacity: 0 });
   const rBody = PA('M 0 -185 C 38 -130 42 -55 34 0 L -34 0 C -42 -55 -38 -130 0 -185 Z', CUR_THEME.accent, rocketG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
   const rWin = CI(0, -86, 18, '#FFFFFF', rocketG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
@@ -1442,7 +1463,7 @@ const S2 = scene('mesin');
   /* Uap & percikan roket */
   const puffs = [];
   for (let i = 0; i < 6; i++) {
-    const pf = CI(-90 + i * 36, -345, 16 + (i % 3) * 6, '#FFFFFF', mach, { opacity: 0, stroke: CUR_THEME.panelStroke, 'stroke-width': 2 });
+    const pf = CI(-90 + i * 36, -102, 16 + (i % 3) * 6, '#FFFFFF', launchSite, { opacity: 0, stroke: CUR_THEME.panelStroke, 'stroke-width': 2 });
     puffs.push(pf);
     THEME_REFS.strokes.push(pf);
   }
@@ -1470,8 +1491,8 @@ const S2 = scene('mesin');
       impact2.setAttribute('transform', 'translate(-210,-250) scale(1)');
       flame.setAttribute('opacity', '0');
       flame.setAttribute('transform', 'scale(1,1)');
-      puffs.forEach((pf, idx) => {
-        pf.setAttribute('cy', '-345');
+      puffs.forEach(pf => {
+        pf.setAttribute('cy', '-102');
         pf.setAttribute('opacity', '0');
       });
       return;
@@ -1497,13 +1518,13 @@ const S2 = scene('mesin');
       flame.setAttribute('transform', 'scale(1,1)');
     }
     puffs.forEach((pf, idx) => {
-      if (t < SEG[1] + 2.3) {
-        pf.setAttribute('cy', '-345');
+      if (t < SEG[2] + 0.50) {
+        pf.setAttribute('cy', '-102');
         pf.setAttribute('opacity', '0');
         return;
       }
-      const pVal = ((t - (SEG[1] + 2.3) + idx * 0.32) % 1.8) / 1.8;
-      pf.setAttribute('cy', (-345 - pVal * 150).toFixed(1));
+      const pVal = ((t - (SEG[2] + 0.50) + idx * 0.32) % 1.8) / 1.8;
+      pf.setAttribute('cy', (-102 - pVal * 150).toFixed(1));
       pf.setAttribute('opacity', ((1 - pVal) * 0.85).toFixed(2));
     });
   });
@@ -1750,20 +1771,22 @@ function applyTheme(code) {
   live(tl.time());
 }
 
-/* ---------- KOREOGRAFI TIMELINE ABSOLUT & Audio-First Sync ---------- */
-tl.set(S1.g, { display: 'block' }, 0);
-tl.set(S2.g, { display: 'none' }, 0);
+/* ---------- KOREOGRAFI TIMELINE ABSOLUT, GENTLE CAMERA GLIDE & CLEAN HANDOVER ---------- */
+tl.set(S1.g, { display: 'block', autoAlpha: 1 }, 0);
+tl.set(S2.g, { display: 'none', autoAlpha: 0 }, 0);
+tl.set('#s2Seg2Props', { autoAlpha: 1 }, 0);
+tl.set('#s2Seg3Props', { autoAlpha: 0 }, 0);
 tl.set(S2.lever, { r: 28 }, 0);
-tl.set(S1.cam, { x: PORTRAIT ? 520 : 940, y: PORTRAIT ? 960 : 540, z: PORTRAIT ? 1.18 : 1.24 }, 0);
-tl.set(S2.cam, { x: PORTRAIT ? 540 : 960, y: PORTRAIT ? 940 : 540, z: 1.12 }, 0);
-S1.cam.x = PORTRAIT ? 520 : 940;
-S1.cam.y = PORTRAIT ? 960 : 540;
-S1.cam.z = PORTRAIT ? 1.18 : 1.24;
+tl.set(S1.cam, { x: CX - 18, y: CY + 10, z: 1.00 }, 0);
+tl.set(S2.cam, { x: CX - 16, y: CY + 10, z: 1.01 }, 0);
+S1.cam.x = CX - 18;
+S1.cam.y = CY + 10;
+S1.cam.z = 1.00;
 S1.apply();
 
-/* Segmen 1 (0.0s .. 5.2s): say di SEG[0]+0.12 paralel dengan kamera + kontak ide */
+/* Segmen 1 (0.0s .. 5.2s): say di SEG[0]+0.12 paralel dengan Gentle Glide + kontak ide */
 say('#cap1', SEG[0] + 0.12);
-cam(S1, SEG[0] + 0.12, PORTRAIT ? 540 : 960, PORTRAIT ? 940 : 540, PORTRAIT ? 1.09 : 1.14, 2.0, 'power2.inOut');
+cam(S1, SEG[0] + 0.12, CX + 18, CY - 10, 1.05, 1.1, 'sine.inOut');
 rot(S1.hero.Rarm, SEG[0] + 0.45, -108, 0.65, 'back.out(1.4)');
 rot(S1.hero.Rfore, SEG[0] + 0.50, -18, 0.55, 'power3.out');
 rot(S1.hero.head, SEG[0] + 0.45, -10, 0.55);
@@ -1773,16 +1796,12 @@ setExpr(S1.hero, 'happy', SEG[0] + 2.40);
 rot(S1.hero.Larm, SEG[0] + 2.35, 32, 0.55, 'back.out(1.4)');
 unsay('#cap1', SEG[1] - 0.58);
 
-/* Transisi ke Panggung 2 di SEG[1] = 5.2s */
-slide(SEG[1], S1, S2, 'x', 96);
-S2.cam.x = PORTRAIT ? 540 : 960;
-S2.cam.y = PORTRAIT ? 940 : 540;
-S2.cam.z = 1.12;
-S2.apply();
+/* Transisi ke Panggung 2 di SEG[1] = 5.2s (S1 selesai autoAlpha: 0 di SEG[1]-0.25s) */
+slide(SEG[1], S1, S2, 'x', 24);
 
 /* Segmen 2 (5.2s .. 10.6s): say di SEG[1]+0.12, jalan ke tuas, tarik tuas & mesin hidup */
 say('#cap2', SEG[1] + 0.12);
-cam(S2, SEG[1] + 0.12, PORTRAIT ? 545 : 980, PORTRAIT ? 940 : 540, PORTRAIT ? 1.22 : 1.26, 1.8, 'power2.inOut');
+cam(S2, SEG[1] + 0.12, CX + 16, CY - 12, 1.06, 1.1, 'sine.inOut');
 setExpr(S2.hero, 'determined', SEG[1] + 1.6);
 rot(S2.hero.Rarm, SEG[1] + 1.85, -101.9, 0.48, 'power3.out');
 rot(S2.hero.Rfore, SEG[1] + 1.85, 87.4, 0.48, 'power3.out');
@@ -1792,9 +1811,13 @@ rot(S2.lever, SEG[1] + 2.45, -20, 0.42, 'power3.inOut');
 bump(S2, SEG[1] + 2.85, 14, 0.26);
 unsay('#cap2', SEG[2] - 0.58);
 
+/* Clean Scene Handover Segmen 2 -> 3: properti konsol selesai autoAlpha: 0 di SEG[2]-0.25s */
+tl.to('#s2Seg2Props', { autoAlpha: 0, duration: 0.35, ease: 'sine.inOut' }, SEG[2] - 0.60);
+tl.fromTo('#s2Seg3Props', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.40, ease: 'sine.inOut', immediateRender: false }, SEG[2]);
+
 /* Segmen 3 (10.6s .. 16.0s): say di SEG[2]+0.12, roket meluncur + lompat selebrasi */
 say('#cap3', SEG[2] + 0.12);
-cam(S2, SEG[2] + 0.12, PORTRAIT ? 560 : 1020, PORTRAIT ? 810 : 450, PORTRAIT ? 1.10 : 1.14, 1.8, 'power2.inOut');
+cam(S2, SEG[2] + 0.12, CX - 18, CY - 48, 1.01, 1.1, 'sine.inOut');
 tl.to(S2.rocket, { y: -740, duration: 2.2, ease: 'power2.in', onUpdate: S2.rocket.apply }, SEG[2] + 0.65);
 bump(S2, SEG[2] + 2.00, 12, 0.24);
 setExpr(S2.hero, 'happy', SEG[2] + 1.05);
@@ -1860,9 +1883,8 @@ function live(t) {
   for (const b of BUMPS) {
     const dt = t - b.at;
     if (dt >= 0 && dt <= b.dur) {
-      const k = 1 - dt / b.dur;
-      b.sc.cam.bx += k * k * b.amp * Math.sin(dt * 52);
-      b.sc.cam.by += k * k * b.amp * Math.cos(dt * 44);
+      const pulse = Math.sin((dt / b.dur) * Math.PI);
+      b.sc.cam.by += Math.min(3, b.amp * 0.25) * pulse;
     }
   }
   for (const fn of LIVE_LOOPS) fn(t);

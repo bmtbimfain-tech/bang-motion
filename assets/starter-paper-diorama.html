@@ -21,7 +21,9 @@
     position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;
     background:var(--stage-bg);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--cap-fg);
   }
-  #world{position:absolute;inset:0;will-change:transform,filter}
+  #world{position:absolute;inset:0;will-change:transform}
+  #layerSky,#layerFarHills,#layerMidArch,#layerHero,#layerFg{will-change:transform}
+  #scene2Wrap,#scene3Wrap{opacity:0;visibility:hidden}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
   #filters{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
   .safe{position:absolute;inset:64px 120px 72px;pointer-events:none}
@@ -691,7 +693,7 @@ N('feFuncA', { type: 'table', tableValues: '0 0.55' }, compA);
 
 const SHADOW_NODES = {};
 function addShadowFilter(id, dy, std, op) {
-  const f = N('filter', { id, x: '-25%', y: '-25%', width: '150%', height: '150%' }, defsS);
+  const f = N('filter', { id, x: '-12%', y: '-12%', width: '124%', height: '124%' }, defsS);
   SHADOW_NODES[id] = N('feDropShadow', { dx: '0', dy: String(dy), stdDeviation: String(std), 'flood-color': '#090E16', 'flood-opacity': String(op) }, f);
   return f;
 }
@@ -729,9 +731,9 @@ const PAPER_EDGE = { stroke: '#FFF8EB', 'stroke-width': 3.5, 'stroke-opacity': 0
 const regEdge = el => { THEME_REFS.edged.push(el); return el; };
 const regHero = el => { THEME_REFS.heroInk.push(el); return el; };
 
-/* Konstruksi 5 lapis kedalaman kertas karton 3D */
+/* Konstruksi 5 lapis kedalaman kertas karton 3D (filter statis terpisah dari elemen gerak) */
 let tl = null;
-const CAM = { x: CX - 420, y: CY, z: 1.0, bx: 0, by: 0 };
+const CAM = { x: CX - 24, y: CY + 10, z: 1.0, bx: 0, by: 0 };
 const BUMPS = [];
 const LIVE_LOOPS = [];
 const PARALLAX_LAYERS = [];
@@ -749,9 +751,10 @@ const layerHero = addDepthLayer('layerHero', 1.00);
 const layerFg = addDepthLayer('layerFg', 1.38);
 
 const GY = PORTRAIT ? 1230 : 770;
-const Z1X = CX - 420;
-const Z2X = CX;
-const Z3X = CX + 430;
+const OV_X = -320;
+const OV_W = W + 640;
+const OV_R = W + 320;
+const OV_B = H + 320;
 
 function makePairGroups(parent, filterId) {
   const attrs = filterId ? { filter: `url(#${filterId})` } : {};
@@ -762,239 +765,232 @@ function makePairGroups(parent, filterId) {
   return { smooth, voxel };
 }
 
-/* Lapis 1: Langit berlapis, cincin matahari/bulan, bintang gantung, dan awan */
+/* Lapis 1: Langit berlapis, cincin matahari/bulan tanpa filter, bintang gantung, dan awan statis berbayangan */
 {
-  R(-2400, -2400, 6800, 6800, 'url(#skyCardGrad)', 0, layerSky);
-  const { smooth, voxel } = makePairGroups(layerSky, '');
+  R(OV_X, -320, OV_W, H + 640, 'url(#skyCardGrad)', 0, layerSky);
+  const { smooth: skyAnimSmooth, voxel: skyAnimVoxel } = makePairGroups(layerSky, '');
+  const { smooth, voxel } = makePairGroups(layerSky, 'shadowFar');
 
-  const sunX = CX + (PORTRAIT ? 180 : 320);
+  const sunX = CX + (PORTRAIT ? 210 : 340);
   const sunY = PORTRAIT ? 440 : 250;
-  const sunRingOuter = CI(sunX, sunY, 210, '#FFE0B0', smooth, { opacity: 0.16, filter: 'url(#shadowFar)' });
-  const sunRingMid = CI(sunX, sunY, 148, '#F5C249', smooth, { opacity: 0.28, filter: 'url(#shadowFar)' });
-  const sunCore = regEdge(CI(sunX, sunY, 96, 'url(#sunCardGrad)', smooth, { filter: 'url(#shadowFar)', ...PAPER_EDGE }));
+  const sunRingOuter = CI(sunX, sunY, 210, '#FFE0B0', skyAnimSmooth, { opacity: 0.16 });
+  const sunRingMid = CI(sunX, sunY, 148, '#F5C249', skyAnimSmooth, { opacity: 0.28 });
+  const sunCore = regEdge(CI(sunX, sunY, 96, 'url(#sunCardGrad)', smooth, PAPER_EDGE));
   THEME_REFS.sunRings.push({ outer: sunRingOuter, mid: sunRingMid });
 
-  /* Versi voxel: matahari persegi + tepi piksel */
-  const vSun = G({ transform: `translate(${sunX},${sunY})`, filter: 'url(#shadowFar)' }, voxel);
-  R(-118, -118, 236, 236, '#FFE680', 0, vSun, { opacity: 0.22 });
+  /* Versi voxel: halo bebas filter + inti matahari persegi statis */
+  const vSunHalo = R(sunX - 118, sunY - 118, 236, 236, '#FFE680', 0, skyAnimVoxel, { opacity: 0.22 });
+  const vSun = G({ transform: `translate(${sunX},${sunY})` }, voxel);
   R(-82, -82, 164, 164, 'url(#sunCardGrad)', 0, vSun, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.35 });
 
-  const stars = [];
+  /* Bintang gantung off-center (menghindari garis vertikal di sumbu tengah CX) */
   const starPositions = [
-    [CX - 340, sunY - 90, 210],
-    [CX - 130, sunY - 140, 260],
-    [CX + 40, sunY - 60, 175],
-    [CX + 380, sunY - 120, 230]
+    [CX - (PORTRAIT ? 350 : 540), sunY - 90, 200],
+    [CX - (PORTRAIT ? 200 : 320), sunY - 140, 240],
+    [CX + (PORTRAIT ? 205 : 310), sunY - 60, 170],
+    [CX + (PORTRAIT ? 360 : 560), sunY - 115, 220]
   ];
-  starPositions.forEach(([sx, sy, len], idx) => {
+  starPositions.forEach(([sx, sy, len]) => {
     const sg = G({ transform: `translate(${sx},${sy - len})` }, smooth);
     THEME_REFS.starLines.push(LN(`M 0 0 L 0 ${len}`, '#EAD8B8', 2.5, sg, { 'stroke-opacity': 0.55 }));
-    THEME_REFS.starCores.push(PA(`M 0 ${len - 22} L 7 ${len - 7} L 22 ${len} L 7 ${len + 7} L 0 ${len + 22} L -7 ${len + 7} L -22 ${len} L -7 ${len - 7} Z`, '#FFE39C', sg, { filter: 'url(#shadowFar)' }));
+    THEME_REFS.starCores.push(PA(`M 0 ${len - 22} L 7 ${len - 7} L 22 ${len} L 7 ${len + 7} L 0 ${len + 22} L -7 ${len + 7} L -22 ${len} L -7 ${len - 7} Z`, '#FFE39C', sg));
 
     const vg = G({ transform: `translate(${sx},${sy - len})` }, voxel);
     R(-3, 0, 6, len, '#6B5132', 0, vg, { opacity: 0.6 });
     R(-18, len - 18, 36, 36, '#FFE680', 0, vg, { stroke: '#2A3122', 'stroke-width': 2 });
     R(-8, len - 8, 16, 16, '#FFF7D6', 0, vg);
-
-    stars.push({ el: sg, vEl: vg, sx, sy: sy - len, phase: idx * 1.25 });
   });
 
-  const clouds = [];
   [
-    [CX - 460, sunY + 40, 1.05],
-    [CX - 10, sunY + 130, 0.88],
-    [CX + 460, sunY + 70, 1.0]
-  ].forEach(([cxPos, cyPos, sc], idx) => {
-    const cg = G({ filter: 'url(#shadowFar)' }, smooth);
+    [CX - (PORTRAIT ? 310 : 520), sunY + 48, 1.02],
+    [CX - 30, sunY + 145, 0.86],
+    [CX + (PORTRAIT ? 310 : 520), sunY + 84, 0.96]
+  ].forEach(([cxPos, cyPos, sc]) => {
+    const cg = G({ transform: `translate(${cxPos},${cyPos}) scale(${sc})` }, smooth);
     regEdge(PA('M -120 18 Q -120 -18 -78 -16 Q -55 -58 0 -46 Q 55 -60 80 -18 Q 124 -18 124 18 Z', 'url(#paperCreamGrad)', cg, PAPER_EDGE));
 
-    const vcg = G({ filter: 'url(#shadowFar)' }, voxel);
+    const vcg = G({ transform: `translate(${cxPos},${cyPos}) scale(${sc})` }, voxel);
     R(-120, -18, 240, 36, '#F2EFE9', 0, vcg, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.3 });
     R(-72, -54, 144, 36, '#FFFFFF', 0, vcg, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.25 });
     R(-120, 6, 240, 12, '#D5CFC7', 0, vcg);
-
-    clouds.push({ el: cg, vEl: vcg, x: cxPos, y: cyPos, sc, idx });
   });
 
+  /* Gerak napas hanya pada halo tanpa filter (Zero Filter Shimmer) */
   LIVE_LOOPS.push(t => {
-    const sPulse = 1 + 0.03 * Math.sin(t * 1.4);
+    const sPulse = 1 + 0.025 * Math.sin(t * 1.35);
     sunRingOuter.setAttribute('r', (210 * sPulse).toFixed(1));
-    sunRingMid.setAttribute('r', (148 * (1 + 0.02 * Math.cos(t * 1.8))).toFixed(1));
+    sunRingMid.setAttribute('r', (148 * (1 + 0.018 * Math.cos(t * 1.7))).toFixed(1));
     sunCore.setAttribute('opacity', '0.98');
-    vSun.setAttribute('transform', `translate(${sunX},${sunY}) scale(${(1 + 0.02 * Math.sin(t * 1.4)).toFixed(3)})`);
-    stars.forEach(st => {
-      const ang = Math.sin(t * 1.6 + st.phase) * 3.5;
-      st.el.setAttribute('transform', `translate(${st.sx},${st.sy}) rotate(${ang.toFixed(2)})`);
-      st.vEl.setAttribute('transform', `translate(${st.sx},${st.sy}) rotate(${(Math.round(ang * 2) / 2).toFixed(1)})`);
-    });
-    clouds.forEach(c => {
-      const dx = Math.sin(t * 0.48 + c.idx * 1.9) * 28;
-      const dy = Math.cos(t * 0.72 + c.idx) * 6;
-      const vx = Math.round(dx / 8) * 8;
-      const vy = Math.round(dy / 4) * 4;
-      c.el.setAttribute('transform', `translate(${(c.x + dx).toFixed(1)},${(c.y + dy).toFixed(1)}) scale(${c.sc})`);
-      c.vEl.setAttribute('transform', `translate(${(c.x + vx).toFixed(1)},${(c.y + vy).toFixed(1)}) scale(${c.sc})`);
-    });
+    const hHalf = Math.round(118 * sPulse);
+    vSunHalo.setAttribute('x', String(sunX - hHalf));
+    vSunHalo.setAttribute('y', String(sunY - hHalf));
+    vSunHalo.setAttribute('width', String(hHalf * 2));
+    vSunHalo.setAttribute('height', String(hHalf * 2));
   });
 }
 
-/* Lapis 2: Pegunungan dan bukit jauh (kertas halus vs bertangga voxel) */
+/* Lapis 2: Pegunungan dan bukit jauh (100% statis dalam filter #shadowFar) */
 {
   const { smooth, voxel } = makePairGroups(layerFarHills, 'shadowFar');
-  regEdge(PA(`M -1600 ${GY - 60} L -980 ${GY - 420} L -520 ${GY - 150} L -110 ${GY - 490} L 420 ${GY - 170} L 890 ${GY - 460} L 1460 ${GY - 160} L 2200 ${GY - 410} L 2800 ${GY - 80} L 2800 ${H + 900} L -1600 ${H + 900} Z`, 'url(#hillFarGrad)', smooth, PAPER_EDGE));
-  regEdge(PA(`M -1600 ${GY + 30} Q -740 ${GY - 210} -180 ${GY - 60} T 840 ${GY - 110} T 1920 ${GY - 50} T 2800 ${GY - 90} L 2800 ${H + 900} L -1600 ${H + 900} Z`, 'url(#hillMidGrad)', smooth, PAPER_EDGE));
+  regEdge(PA(`M ${OV_X} ${GY - 60} L ${CX - 540} ${GY - 410} L ${CX - 250} ${GY - 155} L ${CX - 30} ${GY - 470} L ${CX + 260} ${GY - 170} L ${CX + 560} ${GY - 430} L ${OV_R} ${GY - 90} L ${OV_R} ${OV_B} L ${OV_X} ${OV_B} Z`, 'url(#hillFarGrad)', smooth, PAPER_EDGE));
+  regEdge(PA(`M ${OV_X} ${GY + 30} Q ${CX - 420} ${GY - 190} ${CX - 110} ${GY - 65} T ${CX + 380} ${GY - 105} T ${OV_R} ${GY - 60} L ${OV_R} ${OV_B} L ${OV_X} ${OV_B} Z`, 'url(#hillMidGrad)', smooth, PAPER_EDGE));
 
-  /* Bukit voxel bertangga (grass cap top 1.0, N/S face 0.8, dirt wall 0.6) */
-  for (let bx = -1500; bx <= 2500; bx += 200) {
+  /* Bukit voxel bertangga bebas garis sambungan vertikal gelap */
+  for (let bx = OV_X; bx < OV_R; bx += 200) {
     const hSteps = 2 + Math.abs(Math.round(Math.sin(bx * 0.0045) * 4));
     const topY = GY - hSteps * 64;
-    R(bx, topY, 200, H + 900 - topY, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.28 });
-    R(bx, topY, 200, 40, '#7D7D7D', 0, voxel);
+    R(bx, topY, 202, OV_B - topY, '#5B5B5B', 0, voxel);
+    R(bx, topY, 202, 40, '#7D7D7D', 0, voxel);
   }
-  for (let bx = -1520; bx <= 2560; bx += 160) {
+  for (let bx = OV_X; bx < OV_R; bx += 160) {
     const hSteps = 1 + (Math.abs((bx / 160) | 0) % 3);
     const topY = GY - hSteps * 48 - 10;
-    R(bx, topY + 26, 160, H + 900 - topY, '#5C432B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.25 });
-    R(bx, topY, 160, 32, '#91BD59', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2, 'stroke-opacity': 0.35 });
-    R(bx, topY + 22, 160, 12, '#6E9440', 0, voxel);
+    R(bx, topY + 26, 162, OV_B - topY, '#5C432B', 0, voxel);
+    R(bx, topY, 162, 32, '#91BD59', 0, voxel);
+    R(bx, topY + 22, 162, 12, '#6E9440', 0, voxel);
   }
 }
 
-/* Lapis 3: Arsitektur tengah (kota teras, kincir angin, jembatan, pohon) */
+/* Lapis 3: Arsitektur tengah (bangunan statis berfilter #shadowMid, baling-baling kincir di grup saudara tanpa filter) */
 {
   const { smooth, voxel } = makePairGroups(layerMidArch, 'shadowMid');
-  const midOff = 0.62;
-  const mx1 = CX + (Z1X - CX) * midOff;
-  const mx2 = CX + (Z2X - CX) * midOff;
-  const mx3 = CX + (Z3X - CX) * midOff;
+  const { smooth: midAnimSmooth, voxel: midAnimVoxel } = makePairGroups(layerMidArch, '');
 
   /* Bukit tengah */
-  regEdge(PA(`M -1600 ${GY + 60} Q -820 ${GY - 65} -160 ${GY + 20} T 860 ${GY - 45} T 2080 ${GY + 30} L 2800 ${GY + 10} L 2800 ${H + 1000} L -1600 ${H + 1000} Z`, 'url(#hillNearGrad)', smooth, PAPER_EDGE));
-  R(-1600, GY + 16, 4400, H + 1000 - GY, '#5C432B', 0, voxel);
-  for (let gx = -1600; gx < 2800; gx += 64) {
+  regEdge(PA(`M ${OV_X} ${GY + 60} Q ${CX - 420} ${GY - 60} ${CX - 80} ${GY + 20} T ${CX + 460} ${GY - 40} L ${OV_R} ${GY + 15} L ${OV_R} ${OV_B} L ${OV_X} ${OV_B} Z`, 'url(#hillNearGrad)', smooth, PAPER_EDGE));
+  R(OV_X, GY + 16, OV_W, OV_B - GY, '#5C432B', 0, voxel);
+  for (let gx = OV_X; gx < OV_R; gx += 64) {
     const step = (Math.abs((gx / 64) | 0) % 2) * 16;
-    R(gx, GY - 12 - step, 64, 34 + step, '#77AB2F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 1.5, 'stroke-opacity': 0.3 });
-    R(gx, GY - 12 - step, 64, 14, '#91BD59', 0, voxel);
+    R(gx, GY - 12 - step, 66, 34 + step, '#77AB2F', 0, voxel);
+    R(gx, GY - 12 - step, 66, 14, '#91BD59', 0, voxel);
   }
 
-  /* Rumah teras zona 1 */
+  /* Rumah teras sisi kiri (jauh dari sumbu tengah CX) */
+  const houseBaseX = CX - (PORTRAIT ? 395 : 560);
   [
-    [mx1 - 160, GY - 180, 120, 180, '#E06D4E', 0],
-    [mx1 - 28, GY - 235, 136, 235, '#FFF8EB', 1],
-    [mx1 + 118, GY - 155, 110, 155, '#6B8A99', 2]
+    [houseBaseX, GY - 175, 110, 175, '#E06D4E', 0],
+    [houseBaseX + 120, GY - 225, 124, 225, '#FFF8EB', 1],
+    [houseBaseX + 254, GY - 150, 102, 150, '#6B8A99', 2]
   ].forEach(([hx, hy, hw, hh, col, cIdx]) => {
     const hBody = regEdge(R(hx, hy, hw, hh, col, 6, smooth, PAPER_EDGE));
     THEME_REFS.houses.push({ el: hBody, idx: cIdx });
-    THEME_REFS.roofs.push(regEdge(PA(`M ${hx - 12} ${hy} L ${hx + hw / 2} ${hy - 56} L ${hx + hw + 12} ${hy} Z`, '#B5442D', smooth, PAPER_EDGE)));
-    THEME_REFS.windows.push(R(hx + hw * 0.28, hy + 34, 24, 34, '#FFE39C', 4, smooth));
-    THEME_REFS.windows.push(R(hx + hw * 0.56, hy + 34, 24, 34, '#FFE39C', 4, smooth));
+    THEME_REFS.roofs.push(regEdge(PA(`M ${hx - 12} ${hy} L ${hx + hw / 2} ${hy - 52} L ${hx + hw + 12} ${hy} Z`, '#B5442D', smooth, PAPER_EDGE)));
+    THEME_REFS.windows.push(R(hx + hw * 0.28, hy + 32, 22, 32, '#FFE39C', 4, smooth));
+    THEME_REFS.windows.push(R(hx + hw * 0.56, hy + 32, 22, 32, '#FFE39C', 4, smooth));
 
-    /* Rumah voxel balok kayu oak & atap dark oak + torch */
+    /* Rumah voxel balok kayu oak & atap dark oak */
     R(hx, hy, hw, hh, cIdx === 2 ? '#7D7D7D' : '#B8945F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-    R(hx - 12, hy - 22, hw + 24, 22, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-    R(hx + 12, hy - 44, hw - 24, 22, '#543E24', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-    R(hx + hw * 0.24, hy + 34, 24, 24, '#FFCC44', 0, voxel);
-    R(hx + hw * 0.56, hy + 34, 24, 24, '#FFCC44', 0, voxel);
+    R(hx - 10, hy - 22, hw + 20, 22, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(hx + 12, hy - 42, hw - 24, 20, '#543E24', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(hx + hw * 0.24, hy + 32, 22, 22, '#FFCC44', 0, voxel);
+    R(hx + hw * 0.56, hy + 32, 22, 22, '#FFCC44', 0, voxel);
   });
 
-  /* Kincir angin zona 2 */
-  const millX = mx2 + 190;
+  /* Menara kincir angin sisi kanan (menara statis di grup berfilter, bilah berputar di grup saudara tanpa filter) */
+  const millX = CX + (PORTRAIT ? 330 : 480);
   const millY = GY - 20;
-  regEdge(PA(`M ${millX - 54} ${millY} L ${millX - 28} ${millY - 250} L ${millX + 28} ${millY - 250} L ${millX + 54} ${millY} Z`, 'url(#paperCreamGrad)', smooth, PAPER_EDGE));
-  regEdge(PA(`M ${millX - 38} ${millY - 250} L ${millX} ${millY - 315} L ${millX + 38} ${millY - 250} Z`, 'url(#accentCardGrad)', smooth, PAPER_EDGE));
-  const millBlades = G({ id: 'dioramaWindmill', transform: `translate(${millX},${millY - 220})` }, smooth);
+  regEdge(PA(`M ${millX - 52} ${millY} L ${millX - 28} ${millY - 240} L ${millX + 28} ${millY - 240} L ${millX + 52} ${millY} Z`, 'url(#paperCreamGrad)', smooth, PAPER_EDGE));
+  regEdge(PA(`M ${millX - 38} ${millY - 240} L ${millX} ${millY - 304} L ${millX + 38} ${millY - 240} Z`, 'url(#accentCardGrad)', smooth, PAPER_EDGE));
+  const millBlades = G({ id: 'dioramaWindmill', transform: `translate(${millX},${millY - 212})` }, midAnimSmooth);
   for (let b = 0; b < 4; b++) {
     const bg = G({ transform: `rotate(${b * 90})` }, millBlades);
-    THEME_REFS.millBlades.push(R(-7, -142, 14, 142, '#2C3B47', 4, bg));
-    regEdge(R(6, -134, 36, 98, 'url(#paperCreamGrad)', 5, bg, PAPER_EDGE));
+    THEME_REFS.millBlades.push(R(-7, -136, 14, 136, '#2C3B47', 4, bg));
+    regEdge(R(6, -128, 34, 94, 'url(#paperCreamGrad)', 5, bg, PAPER_EDGE));
   }
   regEdge(CI(0, 0, 14, '#F5C249', millBlades, PAPER_EDGE));
 
   /* Kincir angin voxel */
-  R(millX - 48, millY - 240, 96, 240, '#9A7B4F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-  R(millX - 40, millY - 280, 80, 40, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-  const vMillBlades = G({ transform: `translate(${millX},${millY - 210})` }, voxel);
+  R(millX - 46, millY - 234, 92, 234, '#9A7B4F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(millX - 38, millY - 274, 76, 40, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vMillBlades = G({ transform: `translate(${millX},${millY - 204})` }, midAnimVoxel);
   for (let b = 0; b < 4; b++) {
     const bg = G({ transform: `rotate(${b * 90})` }, vMillBlades);
-    R(-8, -140, 16, 140, '#5C432B', 0, bg);
-    R(8, -132, 32, 92, '#F2EFE9', 0, bg, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(-8, -134, 16, 134, '#5C432B', 0, bg);
+    R(8, -126, 30, 88, '#F2EFE9', 0, bg, { stroke: '#2A3122', 'stroke-width': 2 });
   }
   R(-14, -14, 28, 28, '#FFCC44', 0, vMillBlades, { stroke: '#2A3122', 'stroke-width': 2 });
 
-  /* Jembatan lengkung & pohon zona 3 */
-  const brX = mx3 - 120;
-  THEME_REFS.bridges.push(regEdge(PA(`M ${brX - 180} ${GY + 30} L ${brX - 180} ${GY - 65} Q ${brX} ${GY - 130} ${brX + 180} ${GY - 65} L ${brX + 180} ${GY + 30} L ${brX + 125} ${GY + 30} A 65 65 0 0 0 ${brX - 5} ${GY + 30} L ${brX - 55} ${GY + 30} A 45 45 0 0 0 ${brX - 145} ${GY + 30} Z`, '#D7CFC0', smooth, PAPER_EDGE)));
-  R(brX - 180, GY - 76, 360, 40, '#7D7D7D', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-  R(brX - 180, GY - 36, 56, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-  R(brX - 28, GY - 36, 56, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-  R(brX + 124, GY - 36, 56, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  /* Jembatan lengkung & pohon */
+  const brX = CX + (PORTRAIT ? 115 : 185);
+  THEME_REFS.bridges.push(regEdge(PA(`M ${brX - 150} ${GY + 30} L ${brX - 150} ${GY - 60} Q ${brX} ${GY - 118} ${brX + 150} ${GY - 60} L ${brX + 150} ${GY + 30} L ${brX + 104} ${GY + 30} A 54 54 0 0 0 ${brX - 4} ${GY + 30} L ${brX - 46} ${GY + 30} A 38 38 0 0 0 ${brX - 120} ${GY + 30} Z`, '#D7CFC0', smooth, PAPER_EDGE)));
+  R(brX - 150, GY - 72, 300, 36, '#7D7D7D', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(brX - 150, GY - 36, 48, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(brX - 24, GY - 36, 48, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(brX + 102, GY - 36, 48, 66, '#5B5B5B', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
 
-  [mx1 - 290, mx2 - 240, mx2 + 340, mx3 - 290, mx3 + 220].forEach((tx, idx) => {
-    const th = 140 + (idx % 2) * 44;
-    THEME_REFS.tree1.push(regEdge(PA(`M ${tx} ${GY - th} L ${tx + 44} ${GY - 20} L ${tx - 44} ${GY - 20} Z`, '#476B45', smooth, PAPER_EDGE)));
-    THEME_REFS.tree2.push(regEdge(PA(`M ${tx} ${GY - th - 42} L ${tx + 34} ${GY - th + 35} L ${tx - 34} ${GY - th + 35} Z`, '#5B8456', smooth, PAPER_EDGE)));
+  [CX - (PORTRAIT ? 450 : 660), CX - (PORTRAIT ? 80 : 140), CX + (PORTRAIT ? 210 : 320), CX + (PORTRAIT ? 445 : 640)].forEach((tx, idx) => {
+    const th = 134 + (idx % 2) * 38;
+    THEME_REFS.tree1.push(regEdge(PA(`M ${tx} ${GY - th} L ${tx + 42} ${GY - 20} L ${tx - 42} ${GY - 20} Z`, '#476B45', smooth, PAPER_EDGE)));
+    THEME_REFS.tree2.push(regEdge(PA(`M ${tx} ${GY - th - 40} L ${tx + 32} ${GY - th + 32} L ${tx - 32} ${GY - th + 32} Z`, '#5B8456', smooth, PAPER_EDGE)));
 
-    R(tx - 14, GY - 92, 28, 92, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-    R(tx - 48, GY - 156, 96, 68, '#547F20', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
-    R(tx - 32, GY - 196, 64, 42, '#77AB2F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(tx - 13, GY - 88, 26, 88, '#6B5132', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(tx - 44, GY - 150, 88, 64, '#547F20', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
+    R(tx - 30, GY - 188, 60, 40, '#77AB2F', 0, voxel, { stroke: '#2A3122', 'stroke-width': 2 });
   });
 
   LIVE_LOOPS.push(t => {
-    const rot = (t * 28) % 360;
-    millBlades.setAttribute('transform', `translate(${millX},${millY - 220}) rotate(${rot.toFixed(2)})`);
-    vMillBlades.setAttribute('transform', `translate(${millX},${millY - 210}) rotate(${(Math.round(rot / 6) * 6).toFixed(1)})`);
+    const rot = (t * 24) % 360;
+    millBlades.setAttribute('transform', `translate(${millX},${millY - 212}) rotate(${rot.toFixed(2)})`);
+    vMillBlades.setAttribute('transform', `translate(${millX},${millY - 204}) rotate(${(Math.round(rot / 6) * 6).toFixed(1)})`);
   });
 }
 
-/* Lapis 4: Subjek panggung utama tiap zona */
-const { smooth: heroSmooth, voxel: heroVoxel } = makePairGroups(layerHero, 'shadowHero');
-const hero1Group = G({}, heroSmooth);
-const hero2Group = G({}, heroSmooth);
-const hero3Group = G({}, heroSmooth);
+/* Lapis 4: Subjek panggung per segmen (Clean Scene Handover: objek statis berfilter #shadowHero terpisah dari elemen gerak tanpa filter) */
+const scene1Wrap = G({ id: 'scene1Wrap' }, layerHero);
+const scene2Wrap = G({ id: 'scene2Wrap' }, layerHero);
+const scene3Wrap = G({ id: 'scene3Wrap' }, layerHero);
 
-/* Zona 1: Kompas origami (halus vs voxel) */
+/* Segmen 1: Kompas origami terpusat di CX */
 {
+  const { smooth: s1Stat, voxel: v1Stat } = makePairGroups(scene1Wrap, 'shadowHero');
+  const { smooth: s1Anim, voxel: v1Anim } = makePairGroups(scene1Wrap, '');
   const baseY = GY + 40;
-  THEME_REFS.decks.push(regEdge(R(Z1X - 240, baseY - 24, 480, 46, '#3A4B59', 12, hero1Group, PAPER_EDGE)));
-  const compWrap = G({ id: 'heroCompass', transform: `translate(${Z1X},${baseY - 210})` }, hero1Group);
-  THEME_REFS.decks.push(regHero(CI(0, 0, 152, '#3A4B59', compWrap, PAPER_EDGE)));
-  regHero(CI(0, 0, 126, 'url(#paperCreamGrad)', compWrap, PAPER_EDGE));
-  const compNeedle = G({ id: 'heroCompassNeedle' }, compWrap);
+
+  THEME_REFS.decks.push(regEdge(R(CX - 230, baseY - 24, 460, 46, '#3A4B59', 12, s1Stat, PAPER_EDGE)));
+  const compBase = G({ id: 'heroCompass', transform: `translate(${CX},${baseY - 210})` }, s1Stat);
+  THEME_REFS.decks.push(regHero(CI(0, 0, 152, '#3A4B59', compBase, PAPER_EDGE)));
+  regHero(CI(0, 0, 126, 'url(#paperCreamGrad)', compBase, PAPER_EDGE));
+  regEdge(CI(0, 0, 14, '#F5C249', compBase, PAPER_EDGE));
+
+  const compNeedle = G({ id: 'heroCompassNeedle', transform: `translate(${CX},${baseY - 210})` }, s1Anim);
   regHero(PA('M 0 -104 L 22 0 L 0 18 L -22 0 Z', 'url(#accentCardGrad)', compNeedle));
   THEME_REFS.decks.push(regHero(PA('M 0 104 L 22 0 L 0 -18 L -22 0 Z', '#3A4B59', compNeedle)));
-  regEdge(CI(0, 0, 14, '#F5C249', compWrap, PAPER_EDGE));
 
-  const cardBadge = G({ transform: `translate(${Z1X - 150},${baseY - 380})` }, hero1Group);
+  const cardBadge = G({ transform: `translate(${CX - 150},${baseY - 380})` }, s1Stat);
   THEME_REFS.badgeBg = regHero(R(-95, -42, 190, 84, '#E06D4E', 14, cardBadge, PAPER_EDGE));
   THEME_REFS.badgeFg = TX(0, 12, 'LAPIS 01', 34, '#FFF8EB', cardBadge);
 
   /* Voxel zona 1 */
-  R(Z1X - 240, baseY - 24, 480, 48, '#7D7D7D', 0, heroVoxel, { stroke: '#2A3122', 'stroke-width': 2 });
-  const vComp = G({ transform: `translate(${Z1X},${baseY - 210})` }, heroVoxel);
+  R(CX - 230, baseY - 24, 460, 48, '#7D7D7D', 0, v1Stat, { stroke: '#2A3122', 'stroke-width': 2 });
+  const vComp = G({ transform: `translate(${CX},${baseY - 210})` }, v1Stat);
   R(-136, -136, 272, 272, '#5B5B5B', 0, vComp, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-108, -108, 216, 216, 'url(#paperCreamGrad)', 0, vComp, { stroke: '#2A3122', 'stroke-width': 2 });
-  const vNeedle = G({}, vComp);
-  R(-16, -92, 32, 92, '#C9372C', 0, vNeedle, { stroke: '#2A3122', 'stroke-width': 2 });
-  R(-16, 0, 32, 92, '#3F76E4', 0, vNeedle, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-20, -20, 40, 40, '#FFCC44', 0, vComp, { stroke: '#2A3122', 'stroke-width': 2 });
 
-  const vBadge = G({ transform: `translate(${Z1X - 150},${baseY - 380})` }, heroVoxel);
+  const vNeedle = G({ transform: `translate(${CX},${baseY - 210})` }, v1Anim);
+  R(-16, -92, 32, 92, '#C9372C', 0, vNeedle, { stroke: '#2A3122', 'stroke-width': 2 });
+  R(-16, 0, 32, 92, '#3F76E4', 0, vNeedle, { stroke: '#2A3122', 'stroke-width': 2 });
+
+  const vBadge = G({ transform: `translate(${CX - 150},${baseY - 380})` }, v1Stat);
   R(-96, -40, 192, 80, '#3B7D23', 0, vBadge, { stroke: '#2A3122', 'stroke-width': 2 });
   TX(0, 12, 'VOXEL 01', 30, '#FFFFFF', vBadge);
 
   LIVE_LOOPS.push(t => {
-    const sway = Math.sin(t * 2.1) * 18 + (t <= SEG[1] ? Math.sin(t * 5.2) * 8 : 0);
-    const lift = Math.sin(t * 1.6) * 10;
-    compNeedle.setAttribute('transform', `rotate(${sway.toFixed(2)})`);
-    compWrap.setAttribute('transform', `translate(${Z1X},${(baseY - 210 + lift).toFixed(1)})`);
-    vNeedle.setAttribute('transform', `rotate(${(Math.round(sway / 5) * 5).toFixed(1)})`);
-    vComp.setAttribute('transform', `translate(${Z1X},${(baseY - 210 + Math.round(lift / 4) * 4).toFixed(1)})`);
+    const sway = Math.sin(t * 2.1) * 18 + (t <= SEG[1] ? Math.sin(t * 4.2) * 6 : 0);
+    compNeedle.setAttribute('transform', `translate(${CX},${baseY - 210}) rotate(${sway.toFixed(2)})`);
+    vNeedle.setAttribute('transform', `translate(${CX},${baseY - 210}) rotate(${(Math.round(sway / 5) * 5).toFixed(1)})`);
   });
 }
 
-/* Zona 2: Balon udara & roda gigi (halus vs voxel) */
+/* Segmen 2: Panggung roda gigi & balon udara terpusat di CX */
 {
-  const gearWrap = G({ transform: `translate(${Z2X - 165},${GY - 90})` }, hero2Group);
+  const { smooth: s2Stat, voxel: v2Stat } = makePairGroups(scene2Wrap, 'shadowHero');
+  const { smooth: s2Anim, voxel: v2Anim } = makePairGroups(scene2Wrap, '');
+
+  THEME_REFS.decks.push(regEdge(R(CX - 230, GY + 16, 460, 44, '#3A4B59', 12, s2Stat, PAPER_EDGE)));
+  R(CX - 230, GY + 16, 460, 44, '#7D7D7D', 0, v2Stat, { stroke: '#2A3122', 'stroke-width': 2 });
+
+  const gearWrap = G({ transform: `translate(${CX - 155},${GY - 90})` }, s2Anim);
   const gear1 = G({ id: 'heroGear1' }, gearWrap);
   for (let i = 0; i < 8; i++) {
     regHero(R(-12, -88, 24, 176, '#D98236', 6, gear1, { transform: `rotate(${i * 22.5})`, ...PAPER_EDGE }));
@@ -1009,7 +1005,7 @@ const hero3Group = G({}, heroSmooth);
   regHero(CI(0, 0, 38, 'url(#paperCreamGrad)', gear2, PAPER_EDGE));
   THEME_REFS.decks.push(CI(0, 0, 12, '#3A4B59', gear2));
 
-  const balloon = G({ id: 'heroBalloon', transform: `translate(${Z2X + 36},${GY - 310})` }, hero2Group);
+  const balloon = G({ id: 'heroBalloon', transform: `translate(${CX + 46},${GY - 310})` }, s2Anim);
   regHero(PA('M 0 -220 C 122 -220 144 -90 74 28 L -74 28 C -144 -90 -122 -220 0 -220 Z', 'url(#accentCardGrad)', balloon, PAPER_EDGE));
   regHero(PA('M 0 -220 C 56 -220 68 -90 36 28 L -36 28 C -68 -90 -56 -220 0 -220 Z', '#F5C249', balloon, PAPER_EDGE));
   regHero(PA('M 0 -220 C 20 -220 24 -90 12 28 L -12 28 C -24 -90 -20 -220 0 -220 Z', 'url(#paperCreamGrad)', balloon, PAPER_EDGE));
@@ -1017,14 +1013,14 @@ const hero3Group = G({}, heroSmooth);
   regHero(R(-36, 82, 72, 54, '#8A5236', 10, balloon, PAPER_EDGE));
 
   /* Voxel zona 2 */
-  const vGear = G({ transform: `translate(${Z2X - 165},${GY - 90})` }, heroVoxel);
+  const vGear = G({ transform: `translate(${CX - 155},${GY - 90})` }, v2Anim);
   const vg1 = G({}, vGear);
   R(-72, -16, 144, 32, '#B8945F', 0, vg1, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-16, -72, 32, 144, '#B8945F', 0, vg1, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-48, -48, 96, 96, '#7D7D7D', 0, vg1, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-16, -16, 32, 32, '#2B2E38', 0, vg1);
 
-  const vBalloon = G({ transform: `translate(${Z2X + 36},${GY - 310})` }, heroVoxel);
+  const vBalloon = G({ transform: `translate(${CX + 46},${GY - 310})` }, v2Anim);
   R(-108, -180, 216, 180, '#C9372C', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-72, -216, 144, 40, '#FFCC44', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-36, -180, 72, 180, '#F2EFE9', 0, vBalloon, { stroke: '#2A3122', 'stroke-width': 2 });
@@ -1034,40 +1030,42 @@ const hero3Group = G({}, heroSmooth);
   R(26, 28, 6, 40, '#D5CFC7', 0, vBalloon);
 
   LIVE_LOOPS.push(t => {
-    const gRot = (t * 36) % 360;
+    const gRot = (t * 34) % 360;
     gear1.setAttribute('transform', `rotate(${gRot.toFixed(2)})`);
     gear2.setAttribute('transform', `translate(106,56) rotate(${(-gRot * 1.33).toFixed(2)})`);
     vg1.setAttribute('transform', `rotate(${(Math.round(gRot / 15) * 15).toFixed(1)})`);
-    const bobY = Math.sin(t * 1.9 + 0.7) * 20;
-    const tilt = Math.sin(t * 1.2) * 3.2;
-    balloon.setAttribute('transform', `translate(${Z2X + 36},${(GY - 310 + bobY).toFixed(1)}) rotate(${tilt.toFixed(2)})`);
-    vBalloon.setAttribute('transform', `translate(${Z2X + 36},${(GY - 310 + Math.round(bobY / 6) * 6).toFixed(1)})`);
+    const bobY = Math.sin(t * 1.85 + 0.7) * 18;
+    const tilt = Math.sin(t * 1.15) * 3.0;
+    balloon.setAttribute('transform', `translate(${CX + 46},${(GY - 310 + bobY).toFixed(1)}) rotate(${tilt.toFixed(2)})`);
+    vBalloon.setAttribute('transform', `translate(${CX + 46},${(GY - 310 + Math.round(bobY / 6) * 6).toFixed(1)})`);
   });
 }
 
-/* Zona 3: Mercusuar, dua lapis ombak, dan kapal (halus vs voxel) */
+/* Segmen 3: Mercusuar statis berfilter (#shadowHero) di kanan, dua lapis ombak dan kapal di grup saudara tanpa filter */
 {
-  const lhX = Z3X + 120;
+  const { smooth: s3Stat, voxel: v3Stat } = makePairGroups(scene3Wrap, 'shadowHero');
+  const { smooth: s3Anim, voxel: v3Anim } = makePairGroups(scene3Wrap, '');
+  const lhX = CX + (PORTRAIT ? 190 : 280);
   const lhY = GY + 40;
-  const lighthouse = G({}, hero3Group);
+  const lighthouse = G({}, s3Stat);
   regHero(PA(`M ${lhX - 66} ${lhY} L ${lhX - 42} ${lhY - 360} L ${lhX + 42} ${lhY - 360} L ${lhX + 66} ${lhY} Z`, 'url(#paperCreamGrad)', lighthouse, PAPER_EDGE));
   regHero(PA(`M ${lhX - 54} ${lhY - 140} L ${lhX - 49} ${lhY - 220} L ${lhX + 49} ${lhY - 220} L ${lhX + 54} ${lhY - 140} Z`, 'url(#accentCardGrad)', lighthouse, PAPER_EDGE));
   THEME_REFS.decks.push(regHero(R(lhX - 52, lhY - 376, 104, 22, '#3A4B59', 6, lighthouse, PAPER_EDGE)));
   THEME_REFS.windows.push(regHero(R(lhX - 30, lhY - 436, 60, 60, '#FFE39C', 6, lighthouse, PAPER_EDGE)));
   regHero(PA(`M ${lhX - 42} ${lhY - 436} L ${lhX} ${lhY - 496} L ${lhX + 42} ${lhY - 436} Z`, 'url(#accentCardGrad)', lighthouse, PAPER_EDGE));
 
-  const beamPivot = G({ id: 'lighthouseBeam', transform: `translate(${lhX},${lhY - 406})` }, lighthouse);
+  const beamPivot = G({ id: 'lighthouseBeam', transform: `translate(${lhX},${lhY - 406})` }, s3Anim);
   PA('M 0 -18 L -520 -130 L -520 130 L 0 18 Z', 'url(#beamGrad)', beamPivot);
 
-  const waveBack = regEdge(PA(`M -1600 ${GY + 55} Q -1200 ${GY + 15} -800 ${GY + 55} T 0 ${GY + 55} T 800 ${GY + 55} T 1600 ${GY + 55} T 2400 ${GY + 55} L 2400 ${H + 900} L -1600 ${H + 900} Z`, 'url(#waveBackGrad)', hero3Group, { id: 'waveBack', ...PAPER_EDGE }));
-  const boat = G({ id: 'paperBoat', transform: `translate(${Z3X - 115},${GY + 86})` }, hero3Group);
+  const waveBack = regEdge(PA(`M ${OV_X} ${GY + 55} Q ${CX - 520} ${GY + 15} ${CX - 220} ${GY + 55} T ${CX + 180} ${GY + 55} T ${CX + 620} ${GY + 55} T ${OV_R} ${GY + 55} L ${OV_R} ${OV_B} L ${OV_X} ${OV_B} Z`, 'url(#waveBackGrad)', s3Anim, { id: 'waveBack', ...PAPER_EDGE }));
+  const boat = G({ id: 'paperBoat', transform: `translate(${CX - 115},${GY + 86})` }, s3Anim);
   regHero(PA('M -112 0 L 112 0 L 76 58 L -76 58 Z', 'url(#paperCreamGrad)', boat, PAPER_EDGE));
   regHero(PA('M -6 -6 L -6 -136 L 84 -16 Z', '#F5C249', boat, PAPER_EDGE));
   regHero(PA('M -14 -6 L -14 -96 L -74 -12 Z', 'url(#accentCardGrad)', boat, PAPER_EDGE));
-  const waveFront = regEdge(PA(`M -1600 ${GY + 115} Q -1200 ${GY + 75} -800 ${GY + 115} T 0 ${GY + 115} T 800 ${GY + 115} T 1600 ${GY + 115} T 2400 ${GY + 115} L 2400 ${H + 900} L -1600 ${H + 900} Z`, 'url(#waveFrontGrad)', hero3Group, { id: 'waveFront', ...PAPER_EDGE }));
+  const waveFront = regEdge(PA(`M ${OV_X} ${GY + 115} Q ${CX - 520} ${GY + 75} ${CX - 220} ${GY + 115} T ${CX + 180} ${GY + 115} T ${CX + 620} ${GY + 115} T ${OV_R} ${GY + 115} L ${OV_R} ${OV_B} L ${OV_X} ${OV_B} Z`, 'url(#waveFrontGrad)', s3Anim, { id: 'waveFront', ...PAPER_EDGE }));
 
-  /* Voxel zona 3: menara wol merah-putih + laut kubik + perahu oak */
-  const vTower = G({}, heroVoxel);
+  /* Voxel zona 3 */
+  const vTower = G({}, v3Stat);
   for (let ty = 0; ty < 6; ty++) {
     R(lhX - 52, lhY - (ty + 1) * 60, 104, 60, ty % 2 === 0 ? '#F2EFE9' : '#C9372C', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
   }
@@ -1075,54 +1073,55 @@ const hero3Group = G({}, heroSmooth);
   R(lhX - 36, lhY - 444, 72, 60, '#FFCC44', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
   R(lhX - 48, lhY - 476, 96, 32, '#8E231B', 0, vTower, { stroke: '#2A3122', 'stroke-width': 2 });
 
-  const vBeam = G({ transform: `translate(${lhX},${lhY - 414})` }, heroVoxel);
+  const vBeam = G({ transform: `translate(${lhX},${lhY - 414})` }, v3Anim);
   PA('M 0 -22 L -480 -116 L -480 116 L 0 22 Z', 'url(#beamGrad)', vBeam);
 
-  const vWaveBack = G({}, heroVoxel);
-  R(-1600, GY + 56, 4000, H + 900 - GY, 'url(#waveBackGrad)', 0, vWaveBack);
-  const vBoat = G({ transform: `translate(${Z3X - 115},${GY + 86})` }, heroVoxel);
+  const vWaveBack = G({}, v3Anim);
+  R(OV_X, GY + 56, OV_W, OV_B - GY, 'url(#waveBackGrad)', 0, vWaveBack);
+  const vBoat = G({ transform: `translate(${CX - 115},${GY + 86})` }, v3Anim);
   R(-104, 0, 208, 48, '#B8945F', 0, vBoat, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-72, 24, 144, 32, '#6B5132', 0, vBoat);
   R(-8, -128, 16, 128, '#5C432B', 0, vBoat);
   R(8, -120, 76, 84, '#F2EFE9', 0, vBoat, { stroke: '#2A3122', 'stroke-width': 2 });
-  const vWaveFront = G({}, heroVoxel);
-  R(-1600, GY + 114, 4000, H + 900 - GY, 'url(#waveFrontGrad)', 0, vWaveFront, { opacity: 0.92 });
+  const vWaveFront = G({}, v3Anim);
+  R(OV_X, GY + 114, OV_W, OV_B - GY, 'url(#waveFrontGrad)', 0, vWaveFront, { opacity: 0.92 });
 
   LIVE_LOOPS.push(t => {
     const beamAng = Math.sin(t * 1.15) * 16;
     beamPivot.setAttribute('transform', `translate(${lhX},${lhY - 406}) rotate(${beamAng.toFixed(2)})`);
     vBeam.setAttribute('transform', `translate(${lhX},${lhY - 414}) rotate(${(Math.round(beamAng / 4) * 4).toFixed(1)})`);
-    const wx1 = Math.sin(t * 1.4) * 34;
+    const wx1 = Math.sin(t * 1.4) * 26;
     const wy1 = Math.cos(t * 1.8) * 8;
-    const wx2 = Math.cos(t * 1.6) * 42;
-    const wy2 = Math.sin(t * 2.1) * 10;
+    const wx2 = Math.cos(t * 1.6) * 32;
+    const wy2 = Math.sin(t * 2.1) * 9;
     waveBack.setAttribute('transform', `translate(${wx1.toFixed(1)},${wy1.toFixed(1)})`);
     waveFront.setAttribute('transform', `translate(${wx2.toFixed(1)},${wy2.toFixed(1)})`);
     vWaveBack.setAttribute('transform', `translate(${(Math.round(wx1 / 8) * 8).toFixed(1)},${(Math.round(wy1 / 4) * 4).toFixed(1)})`);
     vWaveFront.setAttribute('transform', `translate(${(Math.round(wx2 / 8) * 8).toFixed(1)},${(Math.round(wy2 / 4) * 4).toFixed(1)})`);
-    const boatY = Math.sin(t * 2.1 + 0.5) * 12;
-    const boatTilt = Math.cos(t * 1.9) * 5.2;
-    boat.setAttribute('transform', `translate(${Z3X - 115},${(GY + 86 + boatY).toFixed(1)}) rotate(${boatTilt.toFixed(2)})`);
-    vBoat.setAttribute('transform', `translate(${Z3X - 115},${(GY + 86 + Math.round(boatY / 4) * 4).toFixed(1)}) rotate(${(Math.round(boatTilt / 2) * 2).toFixed(1)})`);
+    const boatY = Math.sin(t * 2.1 + 0.5) * 11;
+    const boatTilt = Math.cos(t * 1.9) * 4.8;
+    boat.setAttribute('transform', `translate(${CX - 115},${(GY + 86 + boatY).toFixed(1)}) rotate(${boatTilt.toFixed(2)})`);
+    vBoat.setAttribute('transform', `translate(${CX - 115},${(GY + 86 + Math.round(boatY / 4) * 4).toFixed(1)}) rotate(${(Math.round(boatTilt / 2) * 2).toFixed(1)})`);
   });
 }
 
-/* Partikel bercahaya 100% deterministik (halus + voxel kotak) */
+/* Partikel bercahaya 100% deterministik pada grup tanpa filter */
 {
+  const { smooth: atmosSmooth, voxel: atmosVoxel } = makePairGroups(layerHero, '');
   const fireflies = [];
   for (let i = 0; i < 14; i++) {
-    const bx = (Z1X - 180) + i * 105;
+    const bx = (CX - (PORTRAIT ? 420 : 640)) + i * (PORTRAIT ? 65 : 98);
     const by = (GY - 520) + ((i * 137) % 440);
     const r = 4 + (i % 3) * 2.2;
-    const cEl = CI(bx, by, r, i % 2 === 0 ? '#FFE39C' : '#F5C249', heroSmooth, { opacity: 0.72 });
-    const vEl = R(bx - r, by - r, r * 2, r * 2, i % 2 === 0 ? '#FFE680' : '#9FE259', 0, heroVoxel, { opacity: 0.78 });
+    const cEl = CI(bx, by, r, i % 2 === 0 ? '#FFE39C' : '#F5C249', atmosSmooth, { opacity: 0.72 });
+    const vEl = R(bx - r, by - r, r * 2, r * 2, i % 2 === 0 ? '#FFE680' : '#9FE259', 0, atmosVoxel, { opacity: 0.78 });
     THEME_REFS.fireflies.push({ el: cEl, vEl, even: i % 2 === 0 });
     fireflies.push({ el: cEl, vEl, bx, by, r, i });
   }
   LIVE_LOOPS.push(t => {
     fireflies.forEach(f => {
-      const dx = Math.sin(t * (0.9 + (f.i % 4) * 0.2) + f.i * 1.1) * 26;
-      const dy = Math.cos(t * (1.1 + (f.i % 3) * 0.25) + f.i * 0.8) * 22;
+      const dx = Math.sin(t * (0.9 + (f.i % 4) * 0.2) + f.i * 1.1) * 24;
+      const dy = Math.cos(t * (1.1 + (f.i % 3) * 0.25) + f.i * 0.8) * 20;
       const op = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t * 2.6 + f.i * 1.7));
       f.el.setAttribute('cx', (f.bx + dx).toFixed(1));
       f.el.setAttribute('cy', (f.by + dy).toFixed(1));
@@ -1134,40 +1133,31 @@ const hero3Group = G({}, heroSmooth);
   });
 }
 
-/* Lapis 5: Bingkai proscenium depan dan daun pakis ber-parallax */
+/* Lapis 5: Bingkai proscenium depan statis berfilter #shadowFg (nol osilasi Math.sin) */
 {
   const { smooth, voxel } = makePairGroups(layerFg, 'shadowFg');
-  const fgLeft = G({ id: 'fgFernL', transform: `translate(${Z1X - 420},${H - 220})` }, smooth);
+  const fgLeft = G({ id: 'fgFernL', transform: `translate(${-16},${H - 200})` }, smooth);
   THEME_REFS.fg1.push(regEdge(PA('M -220 340 C -190 -40 -60 -360 110 -520 C 40 -260 10 20 80 340 Z', '#1D2E28', fgLeft, PAPER_EDGE)));
   THEME_REFS.fg2.push(regEdge(PA('M -120 340 C -80 -10 20 -210 175 -320 C 105 -120 85 80 140 340 Z', '#2A4239', fgLeft, PAPER_EDGE)));
 
-  const fgRight = G({ id: 'fgFernR', transform: `translate(${Z3X + 430},${H - 200})` }, smooth);
+  const fgRight = G({ id: 'fgFernR', transform: `translate(${W + 16},${H - 190})` }, smooth);
   THEME_REFS.fg1.push(regEdge(PA('M 220 340 C 190 -50 50 -350 -120 -500 C -40 -240 -10 40 -80 340 Z', '#1D2E28', fgRight, PAPER_EDGE)));
   THEME_REFS.fg2.push(regEdge(PA('M 120 340 C 80 10 -25 -200 -180 -310 C -110 -110 -85 90 -140 340 Z', '#2A4239', fgRight, PAPER_EDGE)));
 
-  THEME_REFS.topFrames.push(regEdge(PA(`M -1600 -240 L 2800 -240 L 2800 120 Q ${CX} 200 -1600 120 Z`, '#18242C', smooth, PAPER_EDGE)));
+  THEME_REFS.topFrames.push(regEdge(PA(`M ${OV_X} -200 L ${OV_R} -200 L ${OV_R} 96 Q ${CX} 152 ${OV_X} 96 Z`, '#18242C', smooth, PAPER_EDGE)));
 
-  /* Lapis depan voxel: dedaunan piksel sudut + balok gantung atas */
-  const vFgLeft = G({ transform: `translate(${Z1X - 420},${H - 220})` }, voxel);
+  /* Lapis depan voxel: dedaunan piksel sudut + balok gantung atas statis */
+  const vFgLeft = G({ transform: `translate(${-16},${H - 200})` }, voxel);
   R(-160, -140, 140, 420, '#243F14', 0, vFgLeft, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-40, -280, 120, 340, '#547F20', 0, vFgLeft, { stroke: '#2A3122', 'stroke-width': 2 });
-  const vFgRight = G({ transform: `translate(${Z3X + 430},${H - 200})` }, voxel);
+  const vFgRight = G({ transform: `translate(${W + 16},${H - 190})` }, voxel);
   R(20, -160, 140, 420, '#243F14', 0, vFgRight, { stroke: '#2A3122', 'stroke-width': 2 });
   R(-80, -300, 120, 340, '#547F20', 0, vFgRight, { stroke: '#2A3122', 'stroke-width': 2 });
-  R(-1600, -240, 4400, 320, '#2B2E38', 0, voxel, { stroke: '#1B1D24', 'stroke-width': 2 });
-
-  LIVE_LOOPS.push(t => {
-    const aL = Math.sin(t * 1.3) * 3.4;
-    const aR = Math.cos(t * 1.25 + 0.8) * 3.4;
-    fgLeft.setAttribute('transform', `translate(${Z1X - 420},${H - 220}) rotate(${aL.toFixed(2)})`);
-    fgRight.setAttribute('transform', `translate(${Z3X + 430},${H - 200}) rotate(${aR.toFixed(2)})`);
-    vFgLeft.setAttribute('transform', `translate(${Z1X - 420},${H - 220}) rotate(${(Math.round(aL * 2) / 2).toFixed(1)})`);
-    vFgRight.setAttribute('transform', `translate(${Z3X + 430},${H - 200}) rotate(${(Math.round(aR * 2) / 2).toFixed(1)})`);
-  });
+  R(OV_X, -200, OV_W, 290, '#2B2E38', 0, voxel, { stroke: '#1B1D24', 'stroke-width': 2 });
 }
 
-/* Lapisan overlay serat kertas halus di atas seluruh panggung */
-const GRAIN_OVERLAY = R(-1000, -1000, W + 2000, H + 2000, '#FFFFFF', 0, S, {
+/* Lapisan overlay serat kertas halus tepat seukuran kanvas W x H (statis bebas artefak) */
+const GRAIN_OVERLAY = R(0, 0, W, H, '#FFFFFF', 0, S, {
   id: 'grainOverlay', filter: 'url(#paperGrain)', opacity: '0.11', 'pointer-events': 'none'
 });
 
@@ -1369,46 +1359,38 @@ function syncWordCaptions(t) {
   }
 }
 
-/* Koreografi kamera #world dan Audio-First Sync */
+/* Koreografi Gentle Camera Glide #world, Clean Scene Handover, dan Audio-First Sync */
 tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
-const cam = (at, x, y, z, dur = 1.8, ease = 'power2.inOut') => tl.to(CAM, { x, y, z, duration: dur, ease }, at);
-const bump = (at, amp = 11, dur = .24) => BUMPS.push({ at, amp, dur });
+const cam = (at, x, y, z, dur = 1.1, ease = 'sine.inOut') => tl.to(CAM, { x, y, z, duration: dur, ease }, at);
+const bump = () => {};
 
-tl.set(CAM, { x: Z1X, y: CY, z: 1.12 }, 0);
+tl.set(CAM, { x: CX - 24, y: CY + 10, z: 1.00 }, 0);
+tl.set('#scene1Wrap', { autoAlpha: 1, y: 0 }, 0);
+tl.set(['#scene2Wrap', '#scene3Wrap'], { autoAlpha: 0, y: 18 }, 0);
 
 say('#cap1', SEG[0] + 0.12);
-cam(SEG[0] + 0.12, Z1X, CY - 24, 1.04, 2.2, 'power2.inOut');
-bump(SEG[0] + 2.20, 10, 0.24);
+cam(SEG[0] + 0.12, CX - 14, CY - 4, 1.03, 1.1, 'sine.inOut');
+tl.to('#scene1Wrap', { autoAlpha: 0, y: 18, duration: 0.35, ease: 'sine.inOut' }, SEG[1] - 0.60);
 
+tl.fromTo('#scene2Wrap', { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'sine.inOut', immediateRender: false }, SEG[1]);
 say('#cap2', SEG[1] + 0.12);
-cam(SEG[1] - 0.10, Z2X, CY - 36, 1.09, 1.9, 'power3.inOut');
-bump(SEG[1] + 2.40, 12, 0.24);
+cam(SEG[1], CX + 28, CY - 16, 1.06, 1.1, 'sine.inOut');
+tl.to('#scene2Wrap', { autoAlpha: 0, y: 18, duration: 0.35, ease: 'sine.inOut' }, SEG[2] - 0.60);
 
+tl.fromTo('#scene3Wrap', { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'sine.inOut', immediateRender: false }, SEG[2]);
 say('#cap3', SEG[2] + 0.12);
-cam(SEG[2] - 0.10, Z3X, CY - 16, 1.05, 1.9, 'power3.inOut');
-bump(SEG[2] + 2.10, 11, 0.24);
+cam(SEG[2], CX - 18, CY + 6, 1.02, 1.1, 'sine.inOut');
 tl.to({}, { duration: 0.01 }, DUR);
 
-/* Loop render deterministik dan kontrak global window.OPENER */
+/* Loop render deterministik (paralaks linear bebas shimmer) dan kontrak global window.OPENER */
 function live(t) {
-  let bx = Math.sin(t * 0.85) * 6;
-  let by = Math.cos(t * 0.65) * 4;
-  for (let i = 0; i < BUMPS.length; i++) {
-    const b = BUMPS[i];
-    const dt = t - b.at;
-    if (dt >= 0 && dt <= b.dur) {
-      const k = 1 - dt / b.dur;
-      bx += k * k * b.amp * Math.sin(dt * 52);
-      by += k * k * b.amp * Math.cos(dt * 44);
-    }
-  }
-  CAM.bx = bx;
-  CAM.by = by;
+  CAM.bx = 0;
+  CAM.by = 0;
 
   for (let i = 0; i < PARALLAX_LAYERS.length; i++) {
     const ly = PARALLAX_LAYERS[i];
-    const dx = (CX - (CAM.x + bx)) * ly.depth;
-    const dy = (CY - (CAM.y + by)) * ly.depth;
+    const dx = (CX - CAM.x) * ly.depth;
+    const dy = (CY - CAM.y) * ly.depth;
     const sc = Math.max(0.55, 1 + (CAM.z - 1) * (0.35 + 0.65 * ly.depth));
     ly.el.setAttribute(
       'transform',

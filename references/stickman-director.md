@@ -181,14 +181,13 @@ Fungsi `say(sel, at, opts)` secara otomatis mendaftarkan rentang aktif `[at, end
 - Warna sorotan `--cap-act-bg` (diambil dari `th.capKw`) dan teks `--cap-act-fg` (`#11141B` pada tema gelap, `#FFFFFF` pada tema terang) dikalkulasi di `applyTheme()` sehingga seluruh **21 tema (`B1`-`C4`)** memenuhi kontras WCAG AA `>= 4.5:1`.
 - Wadah caption membawa kelas `.say cap-line` di dalam `.safe` sehingga terdeteksi otomatis oleh *Numeric Safe-Zone Gate* pada `scripts/snap.mjs`.
 
-### C. Prinsip *One-World Shotlist* (Kamera `#world`)
+### C. Prinsip *One-World Shotlist* & Standar Gerak Mulus (`#world`)
 
-Untuk menjaga narasi mengalir seperti satu film (bukan deretan slide terputus), susun setiap segmen sebagai zona bersebelahan di dalam satu dunia menyatu (`#world` / `sc.cam`), lalu gerakkan kamera menyusuri zona mengikuti ketukan *Beat Sheet*:
+Untuk menjaga narasi mengalir mulus tanpa getar maupun tumpang tindih, susun setiap segmen di dalam panggung `#world` yang mengikuti 3 hukum gerak mulus:
 
-1. **Wide Establishing (`SEG[0]`):** Kamera membuka lebar (zoom `1.06-1.15`) agar penonton langsung memahami hubungan tokoh, latar, dan properti awal.
-2. **Pan / Dolly ke Zona Aksi (`SEG[1]`):** Kamera bergeser mulus (`power2.inOut`) mengikuti tokoh berjalan atau menunjuk properti di zona berikutnya, paralel dengan `say()`.
-3. **Medium Close-Up Klimaks (`SEG[1]..SEG[2]`):** Perbesar zoom (`1.22-1.45`) tepat pada kontak properti, ekspresi `shock`/`pull_lever`, serta `bump()` di kata kunci.
-4. **Pull-Back Resolusi (`SEG` akhir):** Tarik kamera sedikit mundur atau angkat ke langit/roket untuk menutup cerita dengan rasa lega dan tetap menjaga seluruh teks di dalam `.safe`.
+1. **Gentle Camera Glide:** Perpindahan kamera `#world` antar-segmen `SEG[i]` dibatasi maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06` (`1.00` ke `1.06`) memakai easing `sine.inOut` atau `power1.inOut` berdurasi `0.9s` hingga `1.2s`. Dilarang lonjakan kamera instan atau easing `back.out`/`elastic` pada `#world` maupun lapisan latar.
+2. **Zero Filter Shimmer:** Dilarang menerapkan osilasi `Math.sin` atau efek blur CSS/SVG (`filter="url(#...)"`) pada node bergerak maupun transisi `#world` (`will-change: transform`).
+3. **Clean Scene Handover:** Sebelum panggung atau properti segmen baru masuk pada `SEG[i]`, panggung/properti segmen sebelumnya wajib selesai keluar (`autoAlpha: 0`) minimal `0.25s` sebelum `SEG[i]` dimulai agar dua adegan tidak bertumpuk di layar.
 
 ---
 
@@ -197,6 +196,7 @@ Untuk menjaga narasi mengalir seperti satu film (bukan deretan slide terputus), 
 - [ ] Generator naskah VO bebas dari metadata teknis (tidak menyebut "Stickman Director", kode gaya, "rig sendi", "SVG", `ACTING_PRESETS`, atau `live(t)`).
 - [ ] `STYLE_ID` dikunci ke salah satu dari 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`) dengan kontras caption dan sorotan *Word-Synced Caption* WCAG AA `>= 4.5:1`.
 - [ ] Default rasio `9:16` (`1080x1920`) dengan seluruh elemen penting di dalam `.safe` (`atas >= 190 px`, `bawah >= 260 px`, `sisi >= 72 px`).
+- [ ] Memenuhi Standar Global Gerak Mulus: kamera `#world` `sine.inOut`/`power1.inOut` (`0.9s`-`1.2s`, maks `60px` X/Y, skala `1.00`-`1.06`), nol osilasi/blur pada node berfilter SVG (`will-change: transform`), dan handover `autoAlpha: 0` selesai minimal `0.25s` sebelum `SEG[i]`.
 - [ ] Bila `window.STAGE_ASSETS` terisi, gambar telah di-preload sebelum `OPENER.ready = true` dan dianimasikan di `live(t)`; bila kosong, rig vektor 21 gaya + `ACTING_PRESETS` tampil utuh.
 - [ ] Audio-First Sync aktif (`say` di `SEG[i] + 0.12`, puncak aksi di `[SEG[i], SEG[i+1]]`, `unsay` selesai `0.30` dtk sebelum `SEG[i+1]`).
 - [ ] Nol `repeat: -1`, `Math.random()`, `Date.now()`, `performance.now()`, dan nol karakter em dash (`\u2014`).

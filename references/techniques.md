@@ -1,4 +1,4 @@
-# Teknik — resep efek yang sudah teruji
+# Teknik: resep efek yang sudah teruji
 
 Semua resep dinyatakan generik; angka adalah titik awal yang terbukti enak,
 bukan hukum. Font, warna, dan konten selalu milik brand user.
@@ -9,8 +9,9 @@ bukan hukum. Font, warna, dan konten selalu milik brand user.
 2. Motion blur berarah (pembeda utama dari "web animation")
 3. Kamera: push-through (opsional, termotivasi)
 3b. Ukuran shot: kamera ke elemen (wide ↔ medium close-up ↔ close-up)
+3c. Standar Global Gerak Mulus (Anti-Geter untuk Semua Starter)
 4. Kamera: pan 3D menyusur kalimat per kata
-4b. Transisi antar adegan — hierarki yang benar
+4b. Transisi antar adegan: hierarki yang benar
 5. Light leak transisi
 6. Glow yang benar (dan kapan tidak)
 7. Latar Three.js: nebula, debu, grid, ornamen 3D, bloom
@@ -23,7 +24,7 @@ bukan hukum. Font, warna, dan konten selalu milik brand user.
 
 ---
 
-## 1. Tipografi hidup — resep yang berhasil vs yang gagal
+## 1. Tipografi hidup: resep yang berhasil vs yang gagal
 
 Dua pola yang sering muncul. Opener A terasa kaku: setiap
 judulnya KAPITAL SEMUA, satu font lebar bobot 800, selalu di tengah, masuk
@@ -37,7 +38,7 @@ adegan gelap bergantian dengan adegan terang. Resep B:
 > **Peringatan bentuk.** Di opener B, sorotannya berupa pill biru yang
 > mengembang dari kiri dengan bintang kecil (sparkle) di sudutnya. Itu
 > TANDA TANGAN proyek itu, bukan aturan. Yang jadi aturan hanya: kalimat
-> punya penekanan. Sorotan kata adalah SATU cara dan OPSIONAL — banyak opener
+> punya penekanan. Sorotan kata adalah SATU cara dan OPSIONAL; banyak opener
 > yang baik tanpa sorotan sama sekali (kata per kata redup → penuh, ukuran,
 > jeda, ikon/UI di samping kata). Bila dipakai, BENTUK dipilih di style brief
 > dan konsisten dalam satu video, tidak wajib di setiap kalimat; ORNAMEN
@@ -48,13 +49,13 @@ adegan gelap bergantian dengan adegan terang. Resep B:
 
 | Varian | Rasa | Cocok untuk |
 |---|---|---|
-| `tanpa` — tidak ada bidang/garis; kata per kata redup → penuh, ukuran, jeda, atau ikon/UI di samping kata | tenang, produk yang bicara | SaaS, AI, brand minimal, pengumuman fitur |
-| `pill` — blok warna mengembang dari kiri | tegas, produk digital | app, SaaS, tech |
-| `under` — garis bawah tebal menggambar dari kiri | editorial, tenang | finansial, produktivitas, jurnalistik |
-| `marker` — coretan stabilo miring, sedikit transparan | hangat, manusiawi | edukasi, komunitas, kuliner |
-| `box` — kotak garis tipis menggambar keliling | teknis, presisi | developer tools, hardware |
-| `color` — hanya warna kata berubah, tanpa bidang | mewah, minimal | fashion, properti, otomotif |
-| `strike` — garis coret lalu kata pengganti muncul | ironis, sebelum/sesudah | promo "bukan X, tapi Y" |
+| `tanpa`: tidak ada bidang/garis; kata per kata redup → penuh, ukuran, jeda, atau ikon/UI di samping kata | tenang, produk yang bicara | SaaS, AI, brand minimal, pengumuman fitur |
+| `pill`: blok warna mengembang dari kiri | tegas, produk digital | app, SaaS, tech |
+| `under`: garis bawah tebal menggambar dari kiri | editorial, tenang | finansial, produktivitas, jurnalistik |
+| `marker`: coretan stabilo miring, sedikit transparan | hangat, manusiawi | edukasi, komunitas, kuliner |
+| `box`: kotak garis tipis menggambar keliling | teknis, presisi | developer tools, hardware |
+| `color`: hanya warna kata berubah, tanpa bidang | mewah, minimal | fashion, properti, otomotif |
+| `strike`: garis coret lalu kata pengganti muncul | ironis, sebelum/sesudah | promo "bukan X, tapi Y" |
 
 **CSS**
 ```css
@@ -77,17 +78,16 @@ adegan gelap bergantian dengan adegan terang. Resep B:
 .hl.marker i{left:-.1em;right:-.1em;top:.5em;bottom:-.02em;background:var(--accent);opacity:.55;transform:scaleX(0) rotate(-1.5deg)}
 .hl.box i{inset:-.06em -.14em;border:.04em solid var(--accent);border-radius:.12em;background:none}
 .hl.color .hl-t{color:var(--accent)}      /* tanpa <i> */
-/* ornamen OPSIONAL — hanya bila bentuk brand memintanya; ganti path dengan bentuk brand */
+/* ornamen OPSIONAL: hanya bila bentuk brand memintanya; ganti path dengan bentuk brand */
 .hl-orn{position:absolute;width:.46em;height:.46em;right:-.22em;top:-.24em;fill:var(--accent-lit);opacity:0}
 ```
 
-**Markup** — hanya `.txt` yang di-split per huruf; sorotan dan tanda baca
-punya tween sendiri (contoh varian `under`, tanpa ornamen):
+**Markup** (hanya `.txt` yang di-split per huruf; sorotan dan tanda baca punya tween sendiri, contoh varian `under`, tanpa ornamen):
 ```html
 <h1 class="line md"><span class="txt">Capek ngetik</span>&nbsp;<span class="hl under" id="hl-a"><i></i><span class="hl-t">caption</span></span>&nbsp;<span class="txt">satu-satu</span><span class="txt2">?</span></h1>
 ```
 
-**JS** — empat pintu masuk/keluar + pill + tanda baca:
+**JS** (empat pintu masuk/keluar + pill + tanda baca):
 ```js
 const inUp  =(ch,el,at,{dur=.8,st=.024}={})=>{tl.fromTo(ch,{opacity:0,yPercent:60,scaleY:1.45},{opacity:1,yPercent:0,scaleY:1,duration:dur,ease:'power4.out',stagger:st,immediateRender:false},at);blurTween(tl,el,at,30,0,dur,VERT);};
 const inLeft=(ch,el,at,{dur=.75,st=.02}={})=>{tl.fromTo(ch,{opacity:0,xPercent:-45},{opacity:1,xPercent:0,duration:dur,ease:'power4.out',stagger:st,immediateRender:false},at);blurTween(tl,el,at,50,0,dur,{ease:'power4.out'});};
@@ -100,14 +100,14 @@ const mark=(hl,at)=>{const i=$('i',hl);if(i)tl.fromTo(i,{scaleX:0},{scaleX:1,dur
 const popDot=(el,at)=>tl.fromTo(el,{opacity:0,yPercent:60},{opacity:1,yPercent:0,duration:.5,ease:'power4.out',immediateRender:false},at);
 ```
 Urutan satu kalimat dengan sorotan: `inUp(ch)` → 0,4–0,6 dtk kemudian `mark(hl)` →
-`popDot(txt2)` 0,25 dtk setelahnya — HANYA bila kalimatnya memang bertanda baca. Tanpa
+`popDot(txt2)` 0,25 dtk setelahnya, HANYA bila kalimatnya memang bertanda baca. Tanpa
 sorotan: pintu teks saja (mis. per kata atau redup → penuh); hapus span `.hl`, dan hapus
 `.txt2` bila kalimat tidak bertanda baca (default untuk judul dan klaim).
 
 **Aturan keras tipografi (dari kegagalan A):**
 1. Sentence case, bobot 500–600. KAPITAL SEMUA + bobot 800 + font lebar
    hanya untuk SATU adegan penekanan, bukan semua.
-2. Sorotan kata OPSIONAL — diputuskan di style brief, bukan bawaan. Bila
+2. Sorotan kata OPSIONAL (diputuskan di style brief, bukan bawaan). Bila
    dipakai: bentuk dari menu di atas, satu bentuk per video, tidak wajib di
    setiap kalimat, berbeda dari proyek sebelumnya; ornamen tidak default.
    Bila tidak: penekanan dari urutan kata, ukuran/bobot, redup → penuh, jeda,
@@ -121,7 +121,7 @@ sorotan: pintu teks saja (mis. per kata atau redup → penuh); hapus span `.hl`,
    baris). Tanda baca hanya bila mengubah arti atau irama: `?` untuk pertanyaan
    sungguhan, titik untuk gaya dua kalimat pendek berturut-turut yang disengaja, `!`
    sangat jarang. Gayanya diputuskan sekali di style brief dan konsisten. Bila dipakai,
-   tanda baca adalah elemen terpisah yang muncul terakhir (`.txt2` + `popDot`) — tetapi
+   tanda baca adalah elemen terpisah yang muncul terakhir (`.txt2` + `popDot`), tetapi
    jangan menambah titik hanya karena resepnya punya `popDot`.
 6. Teks yang menempel pada objek (mockup, kartu) diposisikan di sisinya
    (`.pos` + left/top), bukan dipaksa ke tengah di atas objek.
@@ -138,15 +138,15 @@ ramai tanpa kontras. Aturan yang bisa diukur:
 - **Elemen latar apa pun (partikel, bentuk, tekstur, garis)**: warna diambil dari palet sisi GELAP (bukan
   putih), opacity ≤ .35 di dalam kantong teks, jumlah elemen terang yang
   terlihat ≤ 40, ukuran kecil. Bloom threshold tinggi (≥ .55) dan hanya
-  untuk objek — bukan lapisan latar.
+  untuk objek, bukan lapisan latar.
 - **Uji cepat**: potret frame saat judul penuh, ubah ke grayscale; kalau
   ada bagian latar seterang huruf, latar terlalu ramai. Kalau semua teks
   disembunyikan latar harus terasa TENANG, bukan "menarik".
 - **Irama gelap–terang**: selang-seling adegan gelap dan terang (mis. kartu
-  "kertas" terang dengan teks ink) — kontras antar adegan lebih kuat
+  "kertas" terang dengan teks ink); kontras antar adegan lebih kuat
   daripada efek apa pun di dalam adegan.
 
-## 2. Motion blur berarah — `feGaussianBlur` SVG
+## 2. Motion blur berarah: `feGaussianBlur` SVG
 
 `filter: blur()` CSS mengabur ke segala arah → terlihat "tidak fokus".
 Motion blur AE mengabur SEARAH gerak. `feGaussianBlur` menerima
@@ -160,12 +160,12 @@ f.setAttribute('width','240%'); f.setAttribute('height','240%');
 blur.setAttribute('stdDeviation', `${v} ${v*0.08}`);   // gerak horizontal
 ```
 
-Pasang filter saat tween mulai, LEPAS saat selesai (`filter:'none'`) —
-elemen yang terus memakai filter SVG dirasterisasi ulang tiap frame, mahal.
+Pasang filter saat tween mulai, LEPAS saat selesai (`filter:'none'`).
+Elemen yang terus memakai filter SVG dirasterisasi ulang tiap frame, mahal, dan berisiko shimmer.
 
 ## 3. Kamera: push-through (opsional, termotivasi)
 
-Salah satu transisi dari menu §4c — jatah ±1 per video, hanya bila ada alasan
+Salah satu transisi dari menu §4c: jatah ±1 per video, hanya bila ada alasan
 (§4b), bukan transisi antar semua segmen. Tiga langkah pada rig `#world` (dunia utuh):
 
 ```js
@@ -181,24 +181,24 @@ const camThrough = (atCut, {push=2.0, from=1.5, inDur=.5, outDur=.95,
 - Dorong MASUK ke teks yang pergi (`power2.in` = makin cepat), cut,
   tarik MUNDUR dari teks baru yang lahir oversized (`power3.out`).
 - Lompatan scale di titik cut TIDAK terlihat karena terjadi saat frame
-  kosong / tertutup light leak — sengaja, ini teknik filmnya.
+  kosong / tertutup light leak (sengaja, ini teknik filmnya).
 - `transformOrigin` menunjuk POSISI TEKS (tengah untuk hero; ~'50% 22%'
-  untuk adegan yang teksnya di atas) — zoom harus menuju subjek.
+  untuk adegan yang teksnya di atas); zoom harus menuju subjek.
 - Sinkron dengan kamera WebGL (`camZ`) menambah kedalaman, tapi rig DOM
   yang membawa perasaan "kamera".
 
-## 3b. Ukuran shot — kamera ke elemen (supaya tidak statis)
+## 3b. Ukuran shot: kamera ke elemen (supaya tidak statis)
 
 "Zoom in-out" dalam motion graphic berarti **pergantian ukuran shot**: kamera mendekat ke
 satu elemen yang sedang bercerita, lalu mundur lagi. Napas kamera beberapa persen (§4b)
-hampir tidak terlihat — itu lapisan dasar, bukan jawaban bila video terasa statis.
+hampir tidak terlihat: itu lapisan dasar, bukan jawaban bila video terasa statis.
 
 **Kosakata shot** (skala dihitung dari ukuran elemen, bukan angka tetap)
-- **Wide** — seluruh komposisi terlihat; dipakai saat banyak elemen atau teks lebar perlu
+- **Wide**: seluruh komposisi terlihat; dipakai saat banyak elemen atau teks lebar perlu
   dibaca bersama.
-- **Medium close-up** — elemen utama beserta sedikit konteksnya; target mengisi kira-kira
+- **Medium close-up**: elemen utama beserta sedikit konteksnya; target mengisi kira-kira
   sepertiga sampai setengah frame.
-- **Close-up** — satu elemen atau detailnya mengisi sebagian besar frame; dipakai untuk
+- **Close-up**: satu elemen atau detailnya mengisi sebagian besar frame; dipakai untuk
   penekanan, momen aksi, atau detail kecil yang harus terbaca.
 
 **Memilih target dan waktu**
@@ -209,11 +209,11 @@ hampir tidak terlihat — itu lapisan dasar, bukan jawaban bila video terasa sta
   dengan ukuran sama berturut-turut terasa datar.
 - Dua tempo gerak: **perpindahan shot** (ringkas, ease in-out) dan **push pelan saat
   menahan** (lambat, ease sine) supaya hold tidak mati.
-- Di titik cut, kamera boleh langsung berada di close-up tanpa tween — adegan lahir dekat,
+- Di titik cut, kamera boleh langsung berada di close-up tanpa tween; adegan lahir dekat,
   lalu mundur. Video pun boleh dibuka sudah dalam close-up.
 - Penutup yang ditahan (logo, CTA) tetap diberi push pelan; jangan membeku.
 - Hindari bolak-balik dekat–jauh lebih cepat daripada pembaca sempat membaca atau
-  melihat — terasa pusing. Teks muncul setelah kamera tiba, bukan di tengah perpindahan.
+  melihat, karena terasa pusing. Teks muncul setelah kamera tiba, bukan di tengah perpindahan.
 
 **Rig**
 ```js
@@ -250,6 +250,22 @@ function applyCam(t){
 - Potret di puncak tiap shot: teks tidak terpotong tepi, tepi dunia tidak tersingkap.
 - Aset raster cukup tajam untuk skala close-up (resolusi ≥ skala × ukuran tampil).
 
+## 3c. Standar Global Gerak Mulus (Anti-Geter untuk Semua Starter)
+
+Untuk mencegah judder di layar HP, raster ulang filter SVG bergetar (*filter shimmer*), dan penumpukan objek antar-segmen di seluruh 11 starter:
+
+1. **Gentle Camera Glide:** perpindahan kamera `#world` antar-segmen `SEG[i]` dibatasi maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06` (`1.00` ke `1.06`) dengan easing halus `sine.inOut` atau `power1.inOut` berdurasi `0.9s` hingga `1.2s`. Dilarang lonjakan kamera instan maupun easing `back.out`/`elastic` pada `#world` dan lapisan latar.
+2. **Zero Filter Shimmer:** dilarang keras menerapkan osilasi `Math.sin` atau gerak berulang pada grup/elemen SVG yang memiliki atribut `filter="url(#...)"` (`feDropShadow`, `feGaussianBlur`, `feTurbulence`). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera `#world` dengan `will-change: transform`, sedangkan gerak lokal ditaruh pada grup saudara tanpa atribut `filter`.
+3. **Clean Scene Handover:** sebelum properti, karakter, atau ilustrasi adegan baru masuk pada `SEG[i]`, objek adegan sebelumnya wajib selesai keluar (`autoAlpha: 0`) minimal `0.25s` sebelum `SEG[i]` dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.
+
+```js
+// Contoh pola aman: kamera glide halus + grup berfilter statis + handover bersih 0.25s sebelum SEG[1]
+const cam = (at, x, y, z, dur = 1.1, ease = 'sine.inOut') => tl.to(CAM, { x, y, z, duration: dur, ease }, at);
+cam(SEG[1], CX + 28, CY - 16, 1.06, 1.1, 'sine.inOut'); // |dx| <= 60, |dy| <= 60, 1.00 <= z <= 1.06
+tl.to('#scene1Wrap', { autoAlpha: 0, duration: 0.35, ease: 'sine.inOut' }, SEG[1] - 0.60); // selesai di SEG[1] - 0.25
+tl.fromTo('#scene2Wrap', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'sine.inOut', immediateRender: false }, SEG[1]);
+```
+
 ## 4. Pan 3D menyusur kalimat
 
 Untuk 1 (maks 2) segmen istimewa: satu kalimat LEBIH LEBAR dari frame,
@@ -257,7 +273,7 @@ kamera menyusurinya, tiap kata bangun saat dilewati.
 
 ```js
 // x menaruh pivot di tengah frame; xPercent (relatif lebar kalimat)
-// membawa kamera — bebas dari lebar font aktual
+// membawa kamera (bebas dari lebar font aktual)
 tl.set(line, {x:W/2, xPercent:-6, rotateY:10});          // parent: perspective
 tl.to (line, {xPercent:-94, duration:2.9, ease:'power1.inOut'});
 tl.to (line, {rotateY:-10,  duration:2.9, ease:'power1.inOut'});
@@ -271,7 +287,7 @@ Kunci rasanya: kata di DEPAN kamera redup (~20%) menunggu, kata yang sudah
 dilewati tetap terang; `rotateY` berayun (bukan statis) supaya terasa dolly
 melengkung; kamera WebGL ikut geser `camX` searah untuk paralaks latar.
 
-## 4b. Transisi antar adegan — hierarki yang benar
+## 4b. Transisi antar adegan: hierarki yang benar
 
 Dua jenis transisi yang terasa murahan: whip translasi (menyingkap gap
 hitam, terbaca "pindah halaman"), dan spin/yaw/roll kejut (zoom tiba-tiba +
@@ -280,18 +296,18 @@ blur adalah bahasa preset editor video, bukan motion design). Urutan yang benar:
 1. **Kamera bernapas** (fondasi, selalu aktif): rig dunia drift zoom pelan
    `sine.inOut` ±4-5% per adegan, arah bergantian, dirantai tanpa lompatan.
    Kamera tidak pernah diam dan tidak pernah menyentak. Napas ini hanya lapisan
-   dasar — tidak terbaca sebagai "zoom in-out"; untuk itu pakai ukuran shot (§3b).
+   dasar (tidak terbaca sebagai "zoom in-out"); untuk itu pakai ukuran shot (§3b).
 2. **Koreografi elemen beririsan**: elemen adegan lama keluar (cepat,
-   `power2.in`, blur berarah) SAMBIL elemen adegan baru masuk — irisan
+   `power2.in`, blur berarah) SAMBIL elemen adegan baru masuk; irisan
    waktunya yang membuat perpindahan terasa hidup, bukan efek kameranya.
 3. **Object wipe**: ornamen (bintang/bentuk brand) menyapu DEKAT lensa dan
    menutup frame tepat di titik cut; adegan berganti di baliknya. Resep:
    posisi z ≈ (camZ - 3), scale dunia ~2× tinggi-frame-pada-jarak-itu,
    lintasan diagonal `power1.inOut` ~1 detik, puncak skala tepat di cut,
    arah bergantian antar pemakaian. Awas tween lama yang masih menulis
-   properti ornamen yang sama — ia membunuh wipe (cek overlap waktu).
+   properti ornamen yang sama, karena itu membunuh wipe (cek overlap waktu).
 4. **Zoom termotivasi**: push-through sebagai TRANSISI (jatah ±1 per video) HANYA
-   bila ada alasannya — menyelam ke layar mockup, masuk ke lubang logo. Zoom tanpa
+   bila ada alasannya (menyelam ke layar mockup, masuk ke lubang logo). Zoom tanpa
    motivasi terasa efek kejut. Jatah ini khusus zoom transisi: kamera yang mendekat
    ke area UI yang sedang diklik lalu mundur lagi adalah bahasa demo, bukan efek
    kejut, dan tidak dihitung jatah (§8 "Kamera mengikuti interaksi UI").
@@ -299,7 +315,7 @@ blur adalah bahasa preset editor video, bukan motion design). Urutan yang benar:
 Element-driven exit tetap resep bagus: elemen lama terbang MELEWATI lensa
 (scale ~2.2 + blur + stagger), kamera cuma menyusul halus (tanpa lompatan).
 
-### 4c. Menu transisi — bukan balok persegi yang menyapu
+### 4c. Menu transisi: bukan balok persegi yang menyapu
 
 Kegagalan yang umum: "object wipe" berupa balok warna datar raksasa yang
 melintas miring terasa aneh dan murah, dan mudah terulang bila contoh menyebut
@@ -330,8 +346,8 @@ layar, match cut bentuk + ganti gaya render, tarik mundur menyingkap tujuan, tan
 penjemput, menembus simbol, parade mendorong, putar tipis → kartu warna membuka,
 halaman naik bertumpuk, titik tumbuh, wadah mekar/menyusut, hasil menjauh jadi
 kalimat, zoom ke potongan UI, meredup lalu berganti, hapus-ketik) ada di `opener-konsep.md` → "Menu transisi yang
-dibawa benda". Medan warna palet yang MENJADI latar babak berikutnya — logo tetap di
-tempat dan berbalik warna di garis medan — bukan balok dekoratif yang lewat: boleh,
+dibawa benda". Medan warna palet yang MENJADI latar babak berikutnya (logo tetap di
+tempat dan berbalik warna di garis medan) bukan balok dekoratif yang lewat: boleh,
 paling banyak dua kali per video.
 
 ## 5. Light leak transisi
@@ -352,8 +368,8 @@ Pelajaran yang mahal: **glow di semua judul = teks kusam dan norak**.
 - Judul: putih penuh + `text-shadow: 0 4px 28px rgba(0,0,0,.5)` saja
   (drop shadow keterbacaan, bukan glow).
 - Glow disimpan untuk OBJEK produk: tile/kartu (rim border terang + inner glow
-  naik dari bawah), mockup, ornamen, bar spektrum — objek yang memang ada di konsep.
-- Elemen realistis (baris app store, tombol) TANPA glow sama sekali —
+  naik dari bawah), mockup, ornamen, bar spektrum (objek yang memang ada di konsep).
+- Elemen realistis (baris app store, tombol) TANPA glow sama sekali;
   makin realistis elemennya, makin salah glow-nya.
 - Bloom WebGL: `threshold ≥ 0.5`. Threshold rendah membuat latar ikut mekar
   dan seluruh frame putih (sudah pernah terjadi).
@@ -362,20 +378,20 @@ Pelajaran yang mahal: **glow di semua judul = teks kusam dan norak**.
 
 Lapisan dari belakang ke depan, semua diikat `state`:
 
-- **Nebula**: plane fbm-noise shader, `NormalBlending` (JANGAN additive —
-  menumpuk lewat bloom → putih), gradasi vertikal: `exp(-((y-0.02)*3.4)^2)`
+- **Nebula**: plane fbm-noise shader, `NormalBlending` (JANGAN additive,
+  karena menumpuk lewat bloom → putih), gradasi vertikal: `exp(-((y-0.02)*3.4)^2)`
   menyalakan horizon, atas diredupkan ~70%. Ini penangkal "latar flat".
 - **Debu**: 1000–1500 `Points`, ukuran ∝ 1/z, kelip via sinus per-seed.
 - **Grid lantai**: shader `fwidth`-antialiased, fade JAUH sebelum horizon
   (garis yang bertemu di horizon menumpuk jadi pita terang memotong teks);
   opasitas per adegan 0.2–0.6, jangan lebih.
 - **Ornamen 3D** (bintang ✦, bentuk brand): `Shape` + kurva cekung →
-  `ExtrudeGeometry` + bevel, `MeshStandardMaterial` + DirectionalLight —
+  `ExtrudeGeometry` + bevel, `MeshStandardMaterial` + DirectionalLight;
   Basic material terlihat flat, dan flat = PPT. Goyangkan sumbu Y dengan
   sinus ±0.55 rad, JANGAN putar penuh (benda pipih dilihat dari samping =
   sebatang garis). Satu ornamen "hero" melintas cepat saat transisi.
 - **Tunnel/rush**: partikel PENDEK (len 0.8–2.5), warna gelap-sedang,
-  ≤300 buah, opasitas ≤0.6 — versi garis panjang putih terlalu ramai
+  ≤300 buah, opasitas ≤0.6; versi garis panjang putih terlalu ramai
   dan membuat teks tidak kontras.
 - **Bloom**: `UnrealBloomPass(strength .75–.95, radius .7, threshold .52)`,
   + denyut kecil mengikuti beat.
@@ -411,25 +427,25 @@ tl.to('.paper .b',{x:60,y:-40,duration:3,ease:'sine.inOut',yoyo:true,repeat:1,st
 /* di t=0 (loop): kembalikan semuanya */
 tl.set('#paper',{autoAlpha:0},0); tl.set(['#gl','.vignette','.bgfx'],{opacity:1},0);
 ```
-Kapan berganti: kapan pun dibutuhkan, direncanakan di style brief — mood
+Kapan berganti: kapan pun dibutuhkan, direncanakan di style brief saat mood
 atau topik segmen berubah (masalah → solusi, klaim → produk, isi → CTA),
 brand warna-warni menuntut ritme warna (medan warna palet bergantian), atau
 aksi di layar mengubahnya (toggle dinyalakan, benda menutup lensa, ikon
 membesar memenuhi frame). Bumper pendek atau opener satu mood boleh satu
-warna latar, tetapi latar itu tetap BERGERAK (§7c) — latar diam ditolak.
+warna latar, tetapi latar itu tetap BERGERAK (§7c), karena latar diam ditolak.
 Yang tidak sah: latar yang tidak pernah dipertimbangkan (gelap otomatis
 karena starter-nya gelap) dan pergantian tanpa pemicu. Bila berganti: di
 titik cut/ketukan, di balik wipe/benda (camThrough/wipe/leak), atau sebagai
-akibat aksi di layar — tidak pernah cross-fade tanpa sebab; teks ganti
+akibat aksi di layar, tidak pernah cross-fade tanpa sebab; teks ganti
 varian (`.ink`) dan kantong gelap (`.pocket`) dimatikan di adegan terang;
 vignette diringankan (0,3–0,4), bloom WebGL dimatikan. Gradien terang
 contoh: `background:linear-gradient(160deg,color-mix(in srgb,var(--accent-lit) 30%,#fff),#fff 55%,color-mix(in srgb,var(--accent) 14%,#fff))`.
 
-## 7c. Menu gerak latar — "gerak tiap detik" bukan berarti benda melintas
+## 7c. Menu gerak latar ("gerak tiap detik" bukan berarti benda melintas)
 
 Kegagalan yang umum: opener untuk produk berbeda sama-sama memakai
 batang/potongan cahaya yang melesat ke samping, karena aturan "gerak harus
-ada di dunia (objek melintas) tiap detik" dibaca sempit — model memilih cara
+ada di dunia (objek melintas) tiap detik" dibaca sempit sehingga model memilih cara
 termurah lalu mencari alasannya dari produk. Gerak latar dipilih di style brief dari
 menu ini, dan harus berbeda dari proyek sebelumnya:
 
@@ -438,7 +454,7 @@ menu ini, dan harus berbeda dari proyek sebelumnya:
 | 1 | Latar bertekstur + kamera bernapas + satu gerak halus (tint/cahaya/grain bergeser pelan) | tenang, mahal | pilihan paling tenang yang masih sah; latar yang benar-benar diam ditolak |
 | 2 | Gradien besar yang berpindah/berputar pelan (2–3 warna palet) | lembut, modern | `background-position`/sudut di-tween 8–15 dtk |
 | 3 | Blob warna mengambang (2–4 lingkaran blur) | ramah, ringan | ikut palet; drift ±60 px, 4–6 dtk |
-| 4 | Grain/tekstur kertas yang hidup (offset mask per frame dari t) | organik, cetak | jangan noise acak — offset dari `t` |
+| 4 | Grain/tekstur kertas yang hidup (offset mask per frame dari t) | organik, cetak | jangan noise acak; hitung offset dari `t` |
 | 5 | Sapuan cahaya SEKALI per segmen (light sweep) | premium | bukan sapuan terus-menerus |
 | 6 | Bentuk geometris besar (lingkaran/garis/logo negatif) berputar 20–40 dtk per putaran, 2 lapis parallax | brand, kuat | bentuk dari logo/tema |
 | 7 | Partikel NAIK pelan (debu, gelembung, percik) | hangat, hidup | bukan horizontal; opacity ≤ .35 di kantong teks |
@@ -456,7 +472,7 @@ adalah #1, debu naik adalah #7; "tunnel/rush" adalah #11. Latar tidak pernah
 diam di adegan mana pun; pergantian warna latar (§7b) boleh ditambahkan di atas
 bahasa gerak mana pun.
 
-## 7d. Menu permukaan latar — gradien, cahaya, tekstur (jangan flat)
+## 7d. Menu permukaan latar: gradien, cahaya, tekstur (jangan flat)
 
 "Gelap ≤ 25 % / terang ≥ 80 % di bawah teks" adalah aturan KANTONG TEKS,
 bukan perintah membuat seluruh latar flat satu warna. Opener yang diterima
@@ -491,7 +507,7 @@ sekaligus menjadi dither yang mencegah banding (garis tangga) saat video dikompr
 - Palet 2–3 warna yang berjauhan (mis. biru ↔ oranye, teal ↔ krem, ungu ↔ merah muda) di
   atas dasar gelap atau warna dalam.
 - Butiran monokrom halus di seluruh frame (latar DAN objek), intensitas sama di terang
-  dan gelap — bukan bintik besar, bukan debu.
+  dan gelap (bukan bintik besar, bukan debu).
 - Gerak tenang: lapisan membuka/berputar pelan, kamera menembus lubang bentuk, satu bola
   cahaya kecil memandu mata.
 
@@ -514,14 +530,14 @@ const grainAt=t=>{const k=Math.floor(t*12);grainEl.style.transform=`translate(${
 - `baseFrequency` .65–.9 pada 1920×1080 memberi butiran 1–2 px; lebih halus dari itu
   hilang saat encode.
 - WebGL: tambahkan di akhir fragment shader
-  `col += (hash(gl_FragCoord.xy + floor(uTime*12.)) - .5) * .06;` — lebih ringan daripada
+  `col += (hash(gl_FragCoord.xy + floor(uTime*12.)) - .5) * .06;`, lebih ringan daripada
   filter SVG layar penuh.
 - Preview real-time berat dengan filter SVG layar penuh: buat sekali tile noise 256 px di
   canvas lalu pakai sebagai `background-image` berulang. Untuk render per frame keduanya aman.
 
 **Jaga-jaga**
 - Butiran dan gradien halus rusak oleh kompresi: encode dengan `-crf 10–12 -tune grain`
-  (libx264) atau bitrate tinggi, lalu periksa MP4-nya — bukan hanya browser. Video yang
+  (libx264) atau bitrate tinggi, lalu periksa MP4-nya, bukan hanya browser. Video yang
   diunggah ulang di resolusi rendah kehilangan butiran dan memperlihatkan banding; butiran
   yang sedikit lebih besar lebih tahan.
 - Kantong teks tetap diuji kontras; teks kecil boleh diletakkan di atas lapisan grain supaya
@@ -529,7 +545,7 @@ const grainAt=t=>{const k=Math.floor(t*12);grainEl.style.transform=`translate(${
 - Grainy gradient adalah kulit, bukan kerangka: konsep dan transisi tetap dari
   `opener-konsep.md`.
 
-## 7e. Menu gaya render objek — satu keluarga per video
+## 7e. Menu gaya render objek: satu keluarga per video
 
 Objek (ikon, benda, maskot, perangkat) bisa dirender dengan banyak bahasa material.
 Pilih satu keluarga per video, atau dua bila pergantiannya dijadikan momen (bentuk flat
@@ -549,30 +565,30 @@ berputar dan ternyata benda 3D). Mencampur tanpa alasan terasa seperti kumpulan 
 
 - Objek realistis (logam, marmer, perangkat) paling efisien dibuat sebagai gambar/video dari
   generator atau render 3D, lalu dianimasikan sebagai lapisan (parallax, masuk/keluar, DOF
-  palsu) — jangan memaksa Three.js bila hasilnya jauh di bawah.
+  palsu), jangan memaksa Three.js bila hasilnya jauh di bawah.
 - Gaya render ditulis di style brief dan berbeda dari proyek sebelumnya.
 
 ## 8. Tile ikon & mockup UI
 
-**Tile ikon** (SATU opsi menyajikan fitur, bukan default — menu lengkap di
+**Tile ikon** (SATU opsi menyajikan fitur, bukan default; menu lengkap di
 `opener-konsep.md`; jumlah mengikuti fitur, tidak selalu tiga): rounded-square ±210px, rim border
 aksen terang 2px, inner glow naik dari bawah (radial di 50% 115%), ikon
 stroke putih 3.5–4.5 + `drop-shadow`, label 1–2 kata di bawah. Masuk
 `back.out(1.9)` stagger 0.15.
 
 **Mockup UI**: bezel `border-radius` besar + layar `overflow:hidden`;
-isi mockup memakai FONT & WARNA PRODUK ASLI (bukan font display) — mockup
+isi mockup memakai FONT & WARNA PRODUK ASLI (bukan font display) karena mockup
 dinilai sebagai "aplikasinya", bukan dekorasi. Elemen hidup di dalamnya
 (spektrum, angka, sparkline) digerakkan dari sumber data yang sama dengan
 latar 3D supaya konsisten. Masuk sebagai OBJEK (naik dari bawah frame,
 rotateY ±10–24° dengan parent `perspective`), bukan sebagai kolom layout.
 
-**Animasi UI app/SaaS** — UI dirakit dari komponen, dipakai (kursor/jari/aksi UI), data
+**Animasi UI app/SaaS**: UI dirakit dari komponen, dipakai (kursor/jari/aksi UI), data
 hidup, dan transisi yang dibawa UI (panel mekar, lencana menyusut, karusel jendela):
 panduan layout-warna-ritme dan menu gerak di `opener-konsep.md` bagian "Animasi UI
 untuk app & SaaS".
 
-**Kamera mengikuti interaksi UI** — supaya demo tidak statis dan jelas apa yang diklik.
+**Kamera mengikuti interaksi UI**: supaya demo tidak statis dan jelas apa yang diklik.
 UI penuh di frame dengan hanya kursor yang bergerak terasa seperti rekaman layar diam, dan
 klik yang kecil tidak terbaca. Bila sebuah klik penting untuk cerita, kamera ikut:
 
@@ -585,8 +601,8 @@ klik yang kecil tidak terbaca. Bila sebuah klik penting untuk cerita, kamera iku
 4. **Pilih, jangan semua**: 1–3 klik penting per babak mendapat zoom; klik lain cukup di
    kamera lebar atau pan pelan. Adegan UI yang memang tenang (dasbor dipamerkan, data
    mengisi) boleh tanpa zoom. Hindari zoom masuk-keluar bolak-balik lebih cepat dari
-   ±1,5 dtk — terasa pusing.
-5. Halus, tanpa blur radial — berbeda dari zoom hentak.
+   ±1,5 dtk karena terasa pusing.
+5. Halus, tanpa blur radial (berbeda dari zoom hentak).
 
 ```js
 /* ui = pembungkus seluruh UI + kursor (position:relative; transform-origin:0 0), berada di dalam
@@ -604,33 +620,33 @@ dalam elemen ber-posisi lain: hitung posisinya dengan menjumlahkan `offsetLeft/T
 ## 9. Ketikan & angka hidup (deterministik)
 
 Ketikan untuk teks yang memang diketik di dunia konsep (pesan, perintah, pencarian
-yang jadi inti produk) — bukan kotak input yang ditaruh di setiap opener.
+yang jadi inti produk), bukan kotak input yang ditaruh di setiap opener.
 
 - Ketikan: `tl.fromTo(o,{i:0},{i:n, ease:'none', onUpdate: el.textContent =
-  str.slice(0, Math.round(o.i))})` — BUKAN setInterval.
+  str.slice(0, Math.round(o.i))})` (BUKAN setInterval).
 - Uptime/counter: `f(t) = base + (t - tStart)`, format di render loop.
-- Sparkline/spektrum: jumlah sinus berbeda frekuensi atas `t` — murah,
-  terlihat organik, dan reproducible.
+- Sparkline/spektrum: jumlah sinus berbeda frekuensi atas `t` (murah,
+  terlihat organik, dan reproducible).
 
 ## 9b. Video sebagai layer footage
 
 Motion graphic tidak hanya gambar dan shape: klip video bisa menjadi layer seperti footage
-di After Effects — dipotong, diposisikan, di-mask, di-grade, dan dianimasikan bersama elemen
-lain. Semua starter sudah membawa helper `clip()`.
+di After Effects (dipotong, diposisikan, di-mask, di-grade, dan dianimasikan bersama elemen
+lain). Semua starter sudah membawa helper `clip()`.
 
 **Kapan video lebih kuat daripada gambar**
 - Gerak nyata yang menjadi bukti: rekaman layar produk, orang memakai produk, proses yang
   berjalan, suasana tempat.
-- Satu momen penekanan 3–8 dtk — bukan pengganti seluruh motion design. Teks, angka,
+- Satu momen penekanan 3–8 dtk, bukan pengganti seluruh motion design. Teks, angka,
   anotasi, dan transisi tetap dianimasikan di atas/sekitar klip.
 - Bila gambar diam cukup menjelaskan, pakai gambar (lebih ringan, ekspor lebih cepat).
 
-**Sumber klip** (ditanyakan ke user, sama seperti foto — `opener-konsep.md` "Foto dalam opener")
+**Sumber klip** (ditanyakan ke user, sama seperti foto di `opener-konsep.md` "Foto dalam opener")
 - File dari user (prioritas): rekaman layar produk, B-roll brand, footage acara.
-- Generate lewat MCP Higgsfield bila disetujui — cek biaya dulu (klip video jauh lebih mahal
+- Generate lewat MCP Higgsfield bila disetujui; cek biaya dulu (klip video jauh lebih mahal
   daripada gambar). Paling konsisten: generate gambar dengan gaya proyek, lalu image-to-video.
 - Stok berlisensi. Konteks faktual (berita, sejarah, data): klip hasil generate diberi label
-  "ilustrasi/rekonstruksi" — jangan disajikan sebagai rekaman asli; wajah orang nyata tidak
+  "ilustrasi/rekonstruksi", jangan disajikan sebagai rekaman asli; wajah orang nyata tidak
   di-generate.
 
 **Format**
@@ -664,7 +680,7 @@ tl.fromTo('#box1', {scale:.8}, {scale:1, duration:1, ease:'power3.out', immediat
   memanggil `play()` sendiri.
 - `OPENER.seekFrame(t)` men-seek timeline DAN menunggu frame klip siap; `snap.mjs` dan
   `export-frames.mjs` memakainya otomatis, dan menunggu `OPENER.clipsReady()` sebelum mulai.
-- Sembunyikan pembungkus di luar rentang klip (`autoAlpha`) — di luar rentang, video dijeda.
+- Sembunyikan pembungkus di luar rentang klip (`autoAlpha`), karena di luar rentang, video dijeda.
 
 **Jaga-jaga**
 - Paling banyak 2–3 klip tampil bersamaan; klip besar yang tak terlihat tetap di-decode.
@@ -685,6 +701,9 @@ tl.fromTo('#box1', {scale:.8}, {scale:1, duration:1, ease:'power3.out', immediat
 | Pita terang memotong teks di horizon | garis grid menumpuk di titik temu | fade grid sebelum horizon |
 | Scrub menghasilkan gambar beda-beda | ada random/akumulasi di render | lihat daftar larangan determinisme |
 | Teks patah/selebar salah saat split | split sebelum font termuat | tunggu `document.fonts.ready` |
-| Huruf/pill "flash" sesaat sebelum animasi masuknya | `tl.set(el,{autoAlpha:1})` lalu `fromTo(...immediateRender:false)` mulai beberapa frame kemudian — di antaranya elemen tampil penuh | state awal `.ch`, `.hl-t`, tanda baca = `opacity:0` DI CSS, bukan hanya pembungkusnya |
+| Huruf/pill "flash" sesaat sebelum animasi masuknya | `tl.set(el,{autoAlpha:1})` lalu `fromTo(...immediateRender:false)` mulai beberapa frame kemudian, sehingga di antaranya elemen tampil penuh | state awal `.ch`, `.hl-t`, tanda baca = `opacity:0` DI CSS, bukan hanya pembungkusnya |
 | Kartu kontrol/teks bergetar lebarnya saat angka berjalan | digit proporsional (1 lebih sempit dari 8) | `font-variant-numeric:tabular-nums` + `min-width` pada elemen angka |
 | Screenshot scrub tertinggal satu langkah / tidak sinkron | GSAP menulis gaya secara lazy di tick berikutnya dan kanvas menunggu rAF (yang dithrottle di tab tersembunyi) | sediakan `OPENER.seek(t)` = `tl.pause(); tl.time(t); gsap.ticker.tick(); render(t)` dan pakai itu dari puppeteer/konsol |
+| Filter SVG berkedip/bergetar (*filter shimmer*) | osilasi `Math.sin` atau blur dipasang pada grup SVG beratribut `filter="url(#...)"` (`feDropShadow`, `feGaussianBlur`, `feTurbulence`) | jaga node berfilter tetap statis (hanya geser linear bersama `#world` dengan `will-change: transform`) dan pindahkan gerak lokal ke grup saudara tanpa `filter` |
+| Kamera patah/judder saat pindah segmen | perpindahan `#world` > `60px` atau memakai `back.out`/`elastic` atau durasi instan | batasi geser `#world` maks `60px` X/Y dan skala maks `0.06` (`1.00`-`1.06`) dengan `sine.inOut`/`power1.inOut` (`0.9s`-`1.2s`) |
+| Dua objek adegan bertumpuk di layar saat transisi | properti adegan baru masuk sebelum objek lama selesai disembunyikan | selesaikan `autoAlpha: 0` objek adegan sebelumnya minimal `0.25s` sebelum `SEG[i]` baru dimulai |

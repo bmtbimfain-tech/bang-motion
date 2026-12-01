@@ -262,7 +262,7 @@ adalah fungsi murni `t = tl.time()` (waktu timeline GSAP) di `onUpdate`:
 
 - **Fisika keyframe & stagger:** Gunakan kurva akselerasi alami (`power3.out`,
   `back.out`, `expo.out`) dan *stagger* 50-90ms antar-elemen agar gerakan berbobot
-  dan tidak kaku.
+  dan tidak kaku (`back.out` hanya untuk aksen mikro elemen lokal, dilarang pada `#world` atau lapisan latar).
 - **Zero Dead Frame (`live(t)`):** Setiap detik wajib memiliki gerak hidup mikro
   (partikel atmosfer, kilau cahaya, jarum/meteran, gelombang, kedipan, atau ayunan
   halus) yang dihitung deterministik di `live(t)` pada `tl`'s `onUpdate`.
@@ -270,6 +270,25 @@ adalah fungsi murni `t = tl.time()` (waktu timeline GSAP) di `onUpdate`:
   `Date.now()`. Spektrum, angka berjalan, partikel, getar kamera (sinus frekuensi
   tinggi), dan objek mengalir (tween JARAK, bukan akumulasi kecepatan per frame)
   menjamin scrub dan render MP4 per frame selalu identik.
+
+## Standar Global Gerak Mulus (Anti-Geter untuk Seluruh 11 Starter)
+
+Aturan wajib berikut berlaku untuk seluruh video yang dihasilkan dari starter `01` sampai `11`:
+
+1. **Gentle Camera Glide:** Perpindahan kamera `#world` antar-segmen `SEG[i]` dibatasi
+   maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06` (`1.00` ke `1.06`)
+   dengan kurva easing halus `sine.inOut` atau `power1.inOut` berdurasi `0.9s` hingga
+   `1.2s`. Dilarang keras lonjakan kamera instan atau easing `back.out`/`elastic` pada
+   `#world` maupun lapisan latar.
+2. **Zero Filter Shimmer:** Dilarang keras menerapkan osilasi `Math.sin` atau gerak
+   berulang pada grup maupun elemen SVG yang memiliki atribut `filter="url(#...)"`
+   (`feDropShadow`, `feGaussianBlur`, `feTurbulence`). Elemen berfilter harus statis
+   atau hanya ikut bergeser linear bersama kamera `#world` dengan `will-change: transform`,
+   sedangkan gerak lokal ditempatkan pada grup saudara tanpa atribut `filter`.
+3. **Clean Scene Handover:** Sebelum properti, karakter, atau ilustrasi adegan baru
+   masuk pada `SEG[i]`, objek adegan sebelumnya wajib sudah selesai keluar (`autoAlpha: 0`)
+   minimal `0.25s` sebelum `SEG[i]` dimulai agar tidak pernah ada dua objek adegan
+   bertumpuk di layar.
 
 ## Hukum #3: Gaya lahir dari tema, bukan dari starter, bukan dari referensi
 
@@ -558,9 +577,15 @@ bagian 1 dan 1b. Ringkasnya:
 - [ ] Kamera, cut, dan gerak objek dipilih sesuai konteks; saat kamera bergerak,
       seluruh dunia ikut, berjalan paralel dengan `say()`, tidak menunda teks.
 - [ ] **Fisika Keyframe & Zero Dead Frame (`live(t)`):** memakai kurva alami
-      (`power3.out`, `back.out`, `expo.out`) dan stagger 50-90ms; setiap detik
+      (`power3.out`, `back.out` khusus aksen elemen lokal, `expo.out`) dan stagger 50-90ms; setiap detik
       berisi gerak mikro deterministik di `live(t)` pada `onUpdate`; label
       layar di luar rig, tidak terpotong zoom
+- [ ] **Standar Global Gerak Mulus (Anti-Geter):** perpindahan kamera `#world`
+      antar-segmen `SEG[i]` maks `60px` X/Y dan delta skala maks `0.06` (`1.00`-`1.06`)
+      dengan `sine.inOut` atau `power1.inOut` (`0.9s`-`1.2s`) tanpa `back.out`/`elastic`
+      di `#world`/latar; nol osilasi `Math.sin` pada node SVG beratribut `filter="url(#...)"`
+      (`will-change: transform`); serta objek adegan sebelumnya selesai keluar `autoAlpha: 0`
+      minimal `0.25s` sebelum `SEG[i]` dimulai
 - [ ] Motion blur berarah pada semua teks masuk/keluar
 - [ ] Latar lahir dari tema (tidak otomatis gelap; terang bisa gradien,
       warna lembut, blok warna, kertas), punya kedalaman (bukan satu warna

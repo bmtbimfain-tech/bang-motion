@@ -1,4 +1,4 @@
-# Arsitektur — struktur proyek dan alasannya
+# Arsitektur: struktur proyek dan alasannya
 
 Tiap keputusan di sini pernah salah dulu sebelum benar. Bagian "kenapa"
 lebih penting daripada kodenya.
@@ -64,6 +64,25 @@ Men-zoom layer teks saja terasa palsu; men-zoom seluruh dunia terasa kamera.
 Light leak justru HARUS di luar world: ia cahaya di depan lensa, bukan
 bagian dunia.
 
+## Standar Global Gerak Mulus (Anti-Geter)
+
+Berlaku wajib untuk seluruh 11 starter di Bang Motion Studio:
+
+1. **Gentle Camera Glide:** perpindahan kamera `#world` antar-segmen `SEG[i]`
+   dibatasi maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06`
+   (`1.00` ke `1.06`) memakai kurva easing halus `sine.inOut` atau `power1.inOut`
+   berdurasi `0.9s` hingga `1.2s`. Dilarang lonjakan kamera instan maupun easing
+   `back.out`/`elastic` pada `#world` atau lapisan latar.
+2. **Zero Filter Shimmer:** dilarang keras menerapkan osilasi `Math.sin` atau
+   gerak berulang pada grup maupun elemen SVG yang memiliki atribut
+   `filter="url(#...)"` (`feDropShadow`, `feGaussianBlur`, `feTurbulence`).
+   Elemen berfilter harus statis atau hanya ikut bergeser linear bersama `#world`
+   dengan `will-change: transform`.
+3. **Clean Scene Handover:** sebelum properti, karakter, atau ilustrasi adegan
+   baru masuk pada `SEG[i]`, objek adegan sebelumnya wajib selesai keluar
+   (`autoAlpha: 0`) minimal `0.25s` sebelum `SEG[i]` dimulai agar tidak terjadi
+   dua objek adegan bertumpuk di layar.
+
 ## State-driven WebGL
 
 Scene Three.js tidak tahu apa-apa soal waktu. Ia mengekspos satu objek:
@@ -84,7 +103,7 @@ benar karena WebGL tidak punya jam sendiri.
 
 **Aturan `flow`:** benda yang "mengalir" (tunnel, hujan partikel) disimpan
 sebagai JARAK yang di-tween (`flow: '+=300'`), posisi tiap partikel =
-`(seed + flow*speed) % span`. JANGAN `pos += speed*dt` — itu akumulasi yang
+`(seed + flow*speed) % span`. JANGAN `pos += speed*dt`, karena itu akumulasi yang
 membuat scrub dan export tidak reproducible.
 
 ## Timeline: detik absolut
@@ -107,7 +126,7 @@ tl.fromTo(el, {opacity:0,y:60}, {opacity:1,y:0, immediateRender:false}, 8.1);
 ```
 
 **Kenapa:** dengan `immediateRender:false`, CSS-lah yang memegang keadaan
-sebelum tween mulai — tanpanya semua elemen berkedip di frame pertama.
+sebelum tween mulai; tanpanya semua elemen berkedip di frame pertama.
 
 **JEBAKAN yang pernah terjadi:** selector state awal kalah spesifisitas.
 `.card.ghost{opacity:.85}` mengalahkan `.card{opacity:0}` sehingga elemen
@@ -115,7 +134,7 @@ muncul mendahului animasinya. Jangan pernah menulis `opacity` di selector
 yang lebih spesifik dari selector state-awal; biarkan GSAP yang memberi
 nilai akhirnya.
 
-## Determinisme — daftar larangan
+## Determinisme: daftar larangan
 
 | Larangan | Gantinya |
 |---|---|
@@ -128,18 +147,18 @@ nilai akhirnya.
 ## Dev server wajib no-cache
 
 `python -m http.server` membiarkan browser menahan module JS lama lewat
-heuristic caching — edit "tidak ngefek", dan kamu akan mengejar hantu.
+heuristic caching: edit "tidak ngefek", dan kamu akan mengejar hantu.
 Selalu pakai server yang mengirim `Cache-Control: no-store`
 (`scripts/serve.py`). ES module tidak jalan lewat `file://`, jadi server
 memang wajib.
 
-## Verifikasi vs export — dua hal berbeda
+## Verifikasi vs export (dua hal berbeda)
 
 - **Verifikasi** (setiap batch perubahan): `scripts/snap.mjs` memotret
   6–20 detik kunci lewat `OPENER.seek(t)`; hasilnya dilihat, bukan
   disimpan. Tanpa Node: `?debug=1` + screenshot manual.
 - **Export** (hanya bila user minta MP4): render semua frame. Jangan
-  tertukar — merender penuh untuk "ngetes" membuang ribuan gambar dan tidak
+  tertukar, karena merender penuh untuk "ngetes" membuang ribuan gambar dan tidak
   memberi penilaian apa pun.
 
 ## Export ke video
@@ -170,7 +189,7 @@ Ekspos `window.OPENER = { W, H, DURATION, tl, ready, seek, seekFrame, clipsReady
 supaya skrip export, `snap.mjs`, dan tombol ekspor browser bisa mengendalikan timeline
 secara konsisten.
 
-## Panel kontrol developer — tersembunyi
+## Panel kontrol developer (tersembunyi)
 
 Jangan tampilkan player di deliverable. Default: autoplay saat dibuka, loop
 saat selesai, R ulang, Space jeda. Panel (Play/Pause, Reset, slider scrub,
@@ -182,8 +201,8 @@ mereka berpikir dalam "detik ke-X", lewat URL debug, bukan di hasil akhir.
 di luar `#stage` (bukan di dalam kontainer yang terkena `transform: scale(s)`)
 agar ukurannya tetap 1:1 terhadap viewport layar sentuh, ditemani
 `<meta name="viewport" content="width=device-width, initial-scale=1">`.
-Tombol memakai `min-height: 46px` (memenuhi standar sentuh >= 44 px), slider
-memiliki area sentuh tinggi `44px` dengan thumb `26px` serta `touch-action: none`
+Tombol memakai `min-height: 48px` (memenuhi standar sentuh mobile), slider
+memiliki area sentuh tinggi `48px` dengan thumb `26px` serta `touch-action: none`
 agar geseran jari tidak memicu scroll halaman, tombol Export Video menampilkan
 progres persentase pada latar tombol (`--p`) sambil mengunci kontrol lain selama
 proses merekam, dan tata letak responsif membungkus slider ke baris atas pada
@@ -208,12 +227,12 @@ DISERAHKAN adalah satu `index.html` yang bisa diklik dua kali:
   CDN https tanpa masalah.
 - Import map + GSAP/Three dari CDN tetap dipakai (butuh internet, tidak butuh
   server). Font Google juga.
-- Aset lokal (ikon, gambar) cukup path relatif — `<img src="icon.png">`
-  aman di `file://`.
-- Hindari `fetch()`/XHR ke berkas lokal — itu diblokir di `file://`.
+- Aset lokal (ikon, gambar) cukup path relatif (`<img src="icon.png">`
+  aman di `file://`).
+- Hindari `fetch()`/XHR ke berkas lokal karena itu diblokir di `file://`.
 - Node/puppeteer hanya untuk render MP4; jangan sampai user mengira opener
   butuh `node_modules`. Jelaskan itu di README. Tanpa Node: rekam layar
-  (dengan catatan bisa drop frame). Tanpa Python: tidak ada yang hilang —
+  (dengan catatan bisa drop frame). Tanpa Python: tidak ada yang hilang, karena
   server hanya perlu bila memakai module lokal, dan deliverable satu-berkas
   tidak memakainya.
 - Skrip render/snap memakai default `pathToFileURL(process.cwd())` supaya
