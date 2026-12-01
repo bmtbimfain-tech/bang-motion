@@ -149,10 +149,10 @@ yang utama.
 Starter dinamai menurut kategorinya: `starter-opener.html` untuk opener, promo,
 bumper, intro, dan kinetic typography; `starter-explainer-*.html` untuk explainer,
 dengan akhiran mode/gaya (`-kartun`, `-jurnalisme`, `-katalog`, `-sketsa` = kolase;
-tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung); dan
+tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung);
 `starter-canvas-shorts.html` (Paket C) untuk video vertikal/landscape multi-scene
-berbasis HTML5 Canvas 2D `(ctx, s)`, serta `starter-stickman.html` (Stickman Director)
-untuk animasi karakter stickman 21 gaya (`B1`-`B8` Code Engine, `A1`-`A9` Mode A, `C1`-`C4` ekstra) dengan mode Hybrid AI Sprite & rig sendi `J()`. Kartun panggung adalah mode explainer (gaya 6),
+berbasis HTML5 Canvas 2D `(ctx, s)`; `starter-stickman.html` (Stickman Director)
+untuk animasi karakter stickman 21 gaya (`B1`-`B8` Code Engine, `A1`-`A9` Mode A, `C1`-`C4` ekstra) dengan `ACTING_PRESETS` (`act()`), Word-Synced Caption, One-World Camera (`#world`), Hybrid AI Sprite & rig sendi `J()`; `starter-paper-diorama.html` untuk panggung karton 3D berlapis; serta `starter-captions-greenscreen.html` untuk overlay takarir chroma-key `#00FF00`. Kartun panggung adalah mode explainer (gaya 6),
 bukan kategori sendiri: tujuannya tetap menjelaskan dengan VO, yang berbeda hanya
 cara produksinya.
 
@@ -165,7 +165,9 @@ cara produksinya.
 | Title / lower third / bumper segmen | 2–6 dtk | elemen kecil di atas footage, masuk-keluar bersih, latar transparan | `techniques.md` |
 | Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, lima gaya | `references/explainer.md` + starter per gaya |
 | Shorts / klip geometri Canvas 2D | 5–30 dtk | grafis kanvas 2D cepat, audio synth prosedural tanpa aset eksternal, subtitle kata-per-kata, default 9:16 | `assets/starter-canvas-shorts.html` (Paket C di bawah) |
-| Stickman Director (21 Gaya) | 10–60 dtk | 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), Hybrid AI Sprite (`window.STAGE_ASSETS`) + rig sendi `J()`, SFX CC0 ringan (`assets/sfx/`), default 9:16 safe zone | `references/stickman-director.md` + `assets/starter-stickman.html` |
+| Stickman Director (21 Gaya) | 10–60 dtk | 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), `ACTING_PRESETS` (`act()`), Word-Synced Caption, One-World Camera (`#world`), Hybrid AI Sprite (`window.STAGE_ASSETS`) + rig sendi `J()`, SFX CC0 (`assets/sfx/`), default 9:16 | `references/stickman-director.md` + `assets/starter-stickman.html` |
+| Paper Diorama (Karton 3D) | 10–60 dtk | panggung karton 3D >= 4 lapis kedalaman, `feDropShadow` bertingkat, `feTurbulence` serat kertas, paralaks `#world` deterministik, Word-Synced Caption di safe zone 9:16 | `references/paper-diorama.md` + `assets/starter-paper-diorama.html` |
+| Green-Screen Captions (Chroma #00FF00) | 10–70 dtk | latar chroma `#00FF00` (+ `?bg=dark`/`transparent`), Word-Synced Caption kinetik kontras tinggi anti-spill, terkunci dalam safe zone 9:16 | `assets/starter-captions-greenscreen.html` |
 
 ## Explainer dan karakter: baca sebelum menentukan shot
 
@@ -448,8 +450,10 @@ bagian 1 dan 1b. Ringkasnya:
    angka/label menyatu di ruang), `starter-explainer-panggung.html` (kartun panggung: rig sendi
    tanpa GSAP menyentuh sendi langsung, >= 10 elemen panggung hidup lewat `live(t)`, nol caption overlay,
    teks diegetik), `starter-canvas-shorts.html` (Canvas 2D deterministik bergradasi cahaya berlapis,
-   bayangan lembut, transisi mulus ~0.35s antar-adegan, dan Web Audio `SFX` sinkron), atau
-   `starter-stickman.html` (`references/stickman-director.md`: 21 gaya `B1`-`B8`, `A1`-`A9`, `C1`-`C4`, mode Hybrid AI Sprite via `window.STAGE_ASSETS` atau rig karakter stickman SVG bersendi manual `J()`, 6 SFX CC0 ringan di `assets/sfx/`, default `9:16`).
+   bayangan lembut, transisi mulus ~0.35s antar-adegan, dan Web Audio `SFX` sinkron),
+   `starter-stickman.html` (`references/stickman-director.md`: 21 gaya `B1`-`B8`, `A1`-`A9`, `C1`-`C4`, `ACTING_PRESETS` via `act()`, Word-Synced Caption, One-World Camera `#world`, mode Hybrid AI Sprite via `window.STAGE_ASSETS` atau rig sendi manual `J()`, 6 SFX CC0 ringan di `assets/sfx/`, default `9:16`),
+   `starter-paper-diorama.html` (`references/paper-diorama.md`: panggung karton 3D >= 4 lapis kedalaman dengan `feDropShadow` bertingkat, `feTurbulence`, paralaks `#world` deterministik, Word-Synced Caption, default `9:16`), atau
+   `starter-captions-greenscreen.html` (overlay takarir kinetik Word-Synced berlatar chroma `#00FF00` + `?bg=dark`/`transparent`, default `9:16`).
    Jika format `9:16`, pastikan seluruh adegan, posisi kamera `(CX, CY)`, dan
    bungkus teks di-reflow vertikal di dalam safe zone (`atas >= 190px`, `bawah >= 260px`, `sisi >= 72px`).
    Semua sudah autoplay + loop tanpa player (`?debug=1` untuk kontrol sentuh HP). Struktur multi-file dan
@@ -660,12 +664,15 @@ dan buat layer dari belakang ke depan. Build 10 panggung ≈ 1 jam, 0 kredit.
 | `assets/starter-explainer-jurnalisme.html` | EXPLAINER jurnalisme visual: hitam + grain, stiker `#F3EEDD` + tag sumber, Barlow Condensed + Plex Mono, highlighter kuning/merah, `live(t)`, Audio-First Sync |
 | `assets/starter-explainer-katalog.html` | EXPLAINER katalog putih: grid samar, stiker `#F3EEDD` + `.tape`, `live(t)`, Audio-First Sync, Archivo Black + Caveat + Inter |
 | `assets/starter-explainer-sketsa.html` | EXPLAINER sketsa vintage: kertas sepia (tekstur CSS), stiker SVG `#F3EEDD` multiply + `.tape`, Playfair + Garamond + Cinzel, `live(t)`, Audio-First Sync |
-| `references/stickman-director.md` | STICKMAN DIRECTOR: 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), mode Hybrid AI Sprite (`window.STAGE_ASSETS`), panduan CLI `scripts/generate-stickman-assets.mjs`, rig sendi SVG `J()`, 6 SFX CC0 `assets/sfx/`, determinisme `live(t)`, default `9:16` safe zone, Audio-First Sync |
-| `assets/starter-stickman.html` | STICKMAN DIRECTOR: starter HTML mandiri 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), mode Hybrid AI Sprite + rig sendi SVG ekspresif, `SFX_CUES` CC0, `window.OPENER` (`setStyle`, `setAssets`), panel `?debug=1` (`min-height: 48px` + Export Video) |
+| `references/stickman-director.md` | STICKMAN DIRECTOR: 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), `ACTING_PRESETS` (`act()`), Word-Synced Caption WCAG AA, One-World Shotlist (`#world`), Hybrid AI Sprite (`window.STAGE_ASSETS`), CLI `scripts/generate-stickman-assets.mjs`, rig sendi `J()`, 6 SFX CC0 `assets/sfx/`, `live(t)`, default `9:16` safe zone |
+| `assets/starter-stickman.html` | STICKMAN DIRECTOR: starter HTML mandiri 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), helper `act(presetName, t0, t1, t)` (10 preset baku), Word-Synced Caption deterministik, Hybrid AI Sprite + rig sendi `J()`, `SFX_CUES` CC0, `window.OPENER` (`setStyle`, `setAssets`, `ACTING_PRESETS`, `act`), panel `?debug=1` (`min-height: 48px` + Export Video) |
+| `references/paper-diorama.md` | PAPER DIORAMA: panduan panggung karton 3D berlapis >= 4 depth layers, filter `feDropShadow` bertingkat, `feTurbulence` serat kertas, paralaks `#world` deterministik, Word-Synced Caption safe zone `9:16`, kontrak `window.OPENER` |
+| `assets/starter-paper-diorama.html` | PAPER DIORAMA: starter #10 HTML mandiri panggung karton 3D berlapis (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan), `feDropShadow` + `feTurbulence`, paralaks `live(t)`, Word-Synced Caption safe zone `9:16`, `?debug=1` (`min-height: 48px` + Export Video) |
+| `assets/starter-captions-greenscreen.html` | GREEN-SCREEN CAPTIONS: starter #11 HTML mandiri latar chroma `#00FF00` (+ `?bg=dark`/`transparent`, `#dBg`, `setBg`), takarir kinetik Word-Synced kontras tinggi anti-spill, terkunci dalam safe zone `9:16`, `?debug=1` (`min-height: 48px` + Export Video) |
 | `assets/sfx/` | 6 berkas efek suara CC0 ringan (< 150 KB: `boing.mp3`, `lever.wav`, `paper.wav`, `pop.mp3`, `shutter.wav`, `swish.wav`) untuk `SFX_CUES` Stickman Director |
 | `assets/starter-canvas-shorts.html` | PAKET C (Canvas 2D Shorts): multi-scene deterministik `(ctx, s)` gradasi pencahayaan berlapis, bayangan lembut, transisi mulus ~0.35s antar-adegan, dual-rasio `9:16` & `16:9`, PRNG `s.rand`, Web Audio `s.sfx` sinkron, `s.caption`, ekspor kanvas langsung |
 | `scripts/generate-stickman-assets.mjs` | TERMUX HELPER: generator CLI latar panggung & sprite Stickman via Gemini API (`gemini-2.5-flash-image` / `imagen-3.0-generate-002`) sesuai style-lock 21 gaya |
 | `scripts/serve.py` | dev server no-cache (opsional, butuh Python; hanya bila memakai module lokal) |
-| `scripts/snap.mjs` | VERIFIKASI: potret detik kunci → lembar kontak (opsional, butuh Node + puppeteer) |
+| `scripts/snap.mjs` | VERIFIKASI: potret detik kunci + Numeric Safe-Zone Gate `9:16` (`y >= 190`, `y + height <= 1660`) dengan status `PASS/WARN` non-blokir `16:9` (opsional, butuh Node + puppeteer) |
 | `scripts/vo-pauses.html` | deteksi jeda VO di browser (pengganti ffmpeg silencedetect, tanpa instal) |
-| `scripts/export-frames.mjs` | EXPORT: render semua frame → MP4, hanya bila diminta (opsional, butuh Node + puppeteer + ffmpeg) |
+| `scripts/export-frames.mjs` | EXPORT: render semua frame -> MP4, hanya bila diminta (opsional, butuh Node + puppeteer + ffmpeg) |

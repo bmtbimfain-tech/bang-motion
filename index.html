@@ -139,7 +139,7 @@ details.card .controls-grid .btn{min-height:48px;white-space:normal;line-height:
 
     <section class="surface-box" aria-labelledby="secStarterEngine">
       <h3 id="secStarterEngine">Pilih Mesin Starter &amp; Preview Demo</h3>
-      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 9 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
+      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 11 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
       <ul id="starterList" class="starter-list"></ul>
 
       <details id="studioPreviewDetails" class="card">
@@ -442,7 +442,7 @@ BM.registerPage('studio', function () {
         `<span class="starter-meta">${s.engine} · ${s.desc}</span>`;
       b.onclick = () => {
         state.starterId = s.id;
-        if ((s.id === 'canvas' || s.id === 'stickman') && state.ratio !== '9:16') state.ratio = '9:16';
+        if (['canvas', 'stickman', 'paper-diorama', 'captions-gs'].includes(s.id) && state.ratio !== '9:16') state.ratio = '9:16';
         syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open));
         renderActiveProjectCard();
       };

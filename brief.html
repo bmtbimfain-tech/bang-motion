@@ -17,7 +17,9 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+.beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
+.beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}
 .stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
 .stickman-panel[hidden]{display:none}
 .stickman-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -84,7 +86,7 @@
           </div>
           <div class="field-grid cols-2">
             <div class="field">
-              <label for="bfStyle">Gaya &amp; Starter (9 Pilihan)</label>
+              <label for="bfStyle">Gaya &amp; Starter (11 Pilihan)</label>
               <select id="bfStyle"></select>
             </div>
             <div class="field">
@@ -127,6 +129,8 @@
                 <option value="white-catalog">Katalog Putih (Bedah Objek + Cap Bukti)</option>
                 <option value="cartoon-stage">Kartun Panggung (Karakter Bersendi Tanpa Caption)</option>
                 <option value="stickman">Stickman Director (21 Gaya + Hybrid Sprite)</option>
+                <option value="paper-diorama">Paper Diorama (Karton 3D Berlapis &amp; Paralaks)</option>
+                <option value="captions-gs">Green-Screen Captions (Takarir Kinetik Chroma #00FF00)</option>
               </select>
             </div>
           </div>
@@ -209,12 +213,32 @@
             <h4>Naskah Voice Over</h4>
             <span class="step-tag">Langkah A</span>
           </div>
+          <div class="field" style="margin-bottom:10px">
+            <label for="bfScriptFormula">Pola Struktur Naskah</label>
+            <select id="bfScriptFormula">
+              <option value="natural-edukasi">Natural Edukasi (Default)</option>
+              <option value="shorts-curiosity">Shorts Curiosity Hook (55-70 dtk: Hook Penasaran - Eskalasi - Twist)</option>
+              <option value="bagaimana-ditemukan">Bagaimana X Ditemukan (Asal-Usul &amp; Evolusi Penemuan)</option>
+              <option value="apa-yang-terjadi-jika">Apa yang Terjadi Jika... (Eksperimen Hipotesis &amp; Dampak Berantai)</option>
+              <option value="evolution-ladder">Evolution Ladder (Dari Nol Sampai Ekstrem)</option>
+              <option value="cerita-dunia">Cerita Dunia (Di Dunia Ini... - Konflik &amp; Resolusi)</option>
+            </select>
+          </div>
           <div class="field">
             <label for="bfScript">Teks narasi VO (bisa disunting sebelum diubah ke suara)</label>
             <textarea id="bfScript" placeholder="Naskah hasil Gemini akan muncul di sini, atau ketik naskah Anda sendiri..."></textarea>
           </div>
           <div class="controls-bar">
             <button id="genScriptBtn" class="btn" type="button">Buat Naskah via API</button>
+            <button id="bfBeatSheetBtn" class="btn btn-secondary" type="button">Susun Beat Sheet</button>
+            <button id="bfClearBeatSheetBtn" class="btn" type="button" hidden>Hapus Beat Sheet</button>
+          </div>
+          <div id="bfBeatSheetPanel" class="beat-sheet-panel">
+            <div class="field">
+              <label for="bfBeatSheet">Beat Sheet per Segmen ([Kamera #world] + [Pose/Aksi] + [Properti] + [Teks Layar])</label>
+              <textarea id="bfBeatSheet" placeholder="Ketuk Susun Beat Sheet untuk memetakan setiap segmen narasi menjadi rencana kamera, pose/aksi, properti, dan teks layar..."></textarea>
+            </div>
+            <p id="bfBeatSheetStatus" class="helper-note" role="status" aria-live="polite">Belum ada Beat Sheet. Isi Topik atau Naskah VO lalu ketuk Susun Beat Sheet.</p>
           </div>
         </div>
 
@@ -312,7 +336,9 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '.beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
+      '.beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}' +
       '.stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
       '.stickman-panel[hidden]{display:none}' +
       '.stickman-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
@@ -362,7 +388,12 @@ BM.registerPage('brief', function () {
   const runPipelineBtn = $('#runPipelineBtn');
   const pipelineStatusEl = $('#pipelineStatus');
   const bfScriptEl = $('#bfScript');
+  const bfScriptFormulaEl = $('#bfScriptFormula');
   const genScriptBtn = $('#genScriptBtn');
+  const bfBeatSheetBtn = $('#bfBeatSheetBtn');
+  const bfClearBeatSheetBtn = $('#bfClearBeatSheetBtn');
+  const bfBeatSheetEl = $('#bfBeatSheet');
+  const bfBeatSheetStatusEl = $('#bfBeatSheetStatus');
   const bfVoiceEl = $('#bfVoice');
   const bfTestVoiceBtn = $('#bfTestVoiceBtn');
   const genTtsBtn = $('#genTtsBtn');
@@ -539,6 +570,8 @@ BM.registerPage('brief', function () {
       ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
       styleDir: bfStyleDirEl.value || 'auto',
       concept: bfConceptEl.value || 'auto',
+      scriptFormula: bfScriptFormulaEl ? (bfScriptFormulaEl.value || 'natural-edukasi') : 'natural-edukasi',
+      beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
       stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
       dur: Math.max(3, Math.min(180, Number(bfDurEl.value) || 30)),
       topic: bfTopicEl.value.trim(),
@@ -549,6 +582,22 @@ BM.registerPage('brief', function () {
       scriptText: bfScriptEl.value,
       voiceName: bfVoiceEl.value
     };
+  }
+
+  function syncBeatSheetUi(customMsg = '', kind = '') {
+    if (!bfBeatSheetEl || !bfBeatSheetStatusEl || !bfClearBeatSheetBtn) return;
+    const text = String(bfBeatSheetEl.value || '').trim();
+    const lines = text ? text.split(/\n+/).filter(Boolean).length : 0;
+    bfClearBeatSheetBtn.hidden = !text;
+    if (customMsg) {
+      BM.setStatus(bfBeatSheetStatusEl, customMsg, kind);
+      return;
+    }
+    if (text) {
+      BM.setStatus(bfBeatSheetStatusEl, `Beat Sheet aktif (${lines} beat) dan otomatis disertakan ke prompt & paket AI.`, 'ok');
+    } else {
+      BM.setStatus(bfBeatSheetStatusEl, 'Belum ada Beat Sheet. Isi Topik atau Naskah VO lalu ketuk Susun Beat Sheet.');
+    }
   }
 
   function persistForm() {
@@ -656,10 +705,27 @@ BM.registerPage('brief', function () {
         `Mesin aktif: 09 Stickman Director (21 Gaya + Hybrid AI Sprite, merujuk references/stickman-director.md).`,
         `- Kunci tema terpilih ${st.id} (${st.label}) dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra) dengan kontras caption WCAG AA (>= 4.5:1).`,
         `- Dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) dengan preload sebelum OPENER.ready = true, atau putar rig karakter stickman SVG berlapis HANYA lewat proxy manual J() tanpa transformOrigin/rotation GSAP.`,
+        `- Manfaatkan kamus ACTING_PRESETS via act(presetName, t0, t1, t), Word-Synced Caption deterministik pada say(), serta aturan One-World Shotlist (#world).`,
         `- Gunakan SFX ringan CC0 di assets/sfx/ (SFX_CUES) secara sinkron tanpa suara saat scrub/?clean=1.`,
         `- Gunakan default kanvas 9:16 (1080x1920) dengan safe zone .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
         `- Terapkan Audio-First Sync: say() di SEG[i] + 0.12, kamera paralel, puncak aksi di [SEG[i], SEG[i+1]], dan unsay() selesai 0.30 dtk sebelum SEG[i+1].`,
         `- Jalankan seluruh gerak berkala (napas, kedip, mulut bicara, jalan, lompat, partikel, pose sprite) murni secara deterministik di live(t) tanpa repeat: -1, Math.random(), Date.now(), atau requestAnimationFrame mandiri.`
+      ];
+    }
+    if (id === 'paper-diorama') {
+      return [
+        `Mesin aktif: 10 Paper Diorama (Panggung Karton 3D Berlapis, merujuk references/paper-diorama.md).`,
+        `- Bangun minimal 4 lapis kedalaman potongan kertas SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai feDropShadow bertingkat dan tekstur serat kertas feTurbulence.`,
+        `- Gerakkan kamera paralaks #world menyusuri zona cerita secara 100% deterministik di live(t) tanpa tepi kosong dan tanpa repeat: -1, Math.random(), Date.now(), atau performance.now().`,
+        `- Terapkan tipografi Word-Synced Caption tebal di tengah-bawah layar di dalam safe zone 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) dengan sorotan kata aktif deterministik.`
+      ];
+    }
+    if (id === 'captions-gs') {
+      return [
+        `Mesin aktif: 11 Green-Screen Captions (Takarir Kinetik Chroma #00FF00).`,
+        `- Render takarir kinetik Word-Synced per-kata/per-frasa yang sinkron deterministik dengan SEG dan PARA di live(t).`,
+        `- Gunakan latar hijau chroma-key murni #00FF00 serta dukung ?bg=dark dan ?bg=transparent untuk pratinjau lewat window.OPENER.setBg.`,
+        `- Jaga kontras tinggi dengan outline solid tegas anti-green-spill dan kunci seluruh teks di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     const collageVariant = {
@@ -763,10 +829,19 @@ BM.registerPage('brief', function () {
     }
 
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
+    const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
+    const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
+    const beatSheet = String(spec.beatSheet || '').trim();
     let stickmanRefText = '';
     let stickmanRefIncluded = false;
     let stickmanRefErr = '';
     let stickmanStarterExtra = '';
+    let paperDioramaRefText = '';
+    let paperDioramaRefIncluded = false;
+    let paperDioramaRefErr = '';
+    let paperDioramaStarterExtra = '';
+    let captionsGsStarterExtra = '';
+
     if (isStickman) {
       if (starter.id === 'stickman' && starterIncluded) {
         starterCode = BM.patchStickmanStyleInHtml(starterCode, stStyle.id);
@@ -797,6 +872,38 @@ BM.registerPage('brief', function () {
       }
     }
 
+    if (isPaperDiorama) {
+      try {
+        const pdRes = await fetch('./references/paper-diorama.md', { cache: 'no-store' });
+        if (!pdRes.ok) throw new Error(`HTTP ${pdRes.status}`);
+        const rawPd = await pdRes.text();
+        if (!rawPd.trim()) throw new Error('Berkas referensi kosong');
+        paperDioramaRefText = rawPd.trimEnd();
+        paperDioramaRefIncluded = true;
+      } catch (err) {
+        paperDioramaRefErr = err && err.message ? err.message : 'fetch lokal diblokir';
+      }
+      if (starter.id !== 'paper-diorama') {
+        try {
+          const pdHtmlRes = await fetch('./assets/starter-paper-diorama.html', { cache: 'no-store' });
+          if (pdHtmlRes.ok) {
+            const rawPdHtml = await pdHtmlRes.text();
+            if (rawPdHtml.trim()) paperDioramaStarterExtra = rawPdHtml.trimEnd();
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (isCaptionsGs && starter.id !== 'captions-gs') {
+      try {
+        const gsRes = await fetch('./assets/starter-captions-greenscreen.html', { cache: 'no-store' });
+        if (gsRes.ok) {
+          const rawGs = await gsRes.text();
+          if (rawGs.trim()) captionsGsStarterExtra = rawGs.trimEnd();
+        }
+      } catch (_) {}
+    }
+
     const starterSection = starterIncluded
       ? starterCode
       : `CATATAN: Kode berkas ${starterRel} belum termuat otomatis (${starterErrMsg}). Lampirkan isi berkas ${starterRel} secara manual bersama paket ini.`;
@@ -805,12 +912,24 @@ BM.registerPage('brief', function () {
         ? [``, `=== REFERENSI WAJIB: references/stickman-director.md ===`, stickmanRefText]
         : [``, `=== REFERENSI WAJIB: references/stickman-director.md ===`, `CATATAN: Berkas references/stickman-director.md belum termuat otomatis (${stickmanRefErr}). Lampirkan manual bersama paket ini.`])
       : [];
+    const paperDioramaRefSection = isPaperDiorama
+      ? (paperDioramaRefIncluded
+        ? [``, `=== REFERENSI WAJIB: references/paper-diorama.md ===`, paperDioramaRefText]
+        : [``, `=== REFERENSI WAJIB: references/paper-diorama.md ===`, `CATATAN: Berkas references/paper-diorama.md belum termuat otomatis (${paperDioramaRefErr}). Lampirkan manual bersama paket ini.`])
+      : [];
     const stickmanExtraSection = stickmanStarterExtra
       ? [``, `=== TEMPLATE STICKMAN DIRECTOR: assets/starter-stickman.html ===`, stickmanStarterExtra]
       : [];
-    const starterGuideLines = isStickman && starter.id !== 'stickman'
-      ? [...getStarterSpecificGuide(starter, stStyle.id), ...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id)]
-      : getStarterSpecificGuide(starter, stStyle.id);
+    const paperDioramaExtraSection = paperDioramaStarterExtra
+      ? [``, `=== TEMPLATE PAPER DIORAMA: assets/starter-paper-diorama.html ===`, paperDioramaStarterExtra]
+      : [];
+    const captionsGsExtraSection = captionsGsStarterExtra
+      ? [``, `=== TEMPLATE GREEN-SCREEN CAPTIONS: assets/starter-captions-greenscreen.html ===`, captionsGsStarterExtra]
+      : [];
+    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id));
 
     const closingLines = spec.execMode === 'brief-first'
       ? [
@@ -882,6 +1001,7 @@ BM.registerPage('brief', function () {
       audioBlock,
       `- Poin Utama / Alur Cerita:`,
       points,
+      ...(beatSheet ? [`- Rencana Beat Sheet per Segmen (WAJIB diikuti):`, beatSheet] : []),
       ``,
       `=== BAGIAN D: KODE STARTER LENGKAP ===`,
       `=== FILE STARTER ===`
@@ -903,6 +1023,9 @@ BM.registerPage('brief', function () {
       starterSection,
       ...stickmanExtraSection,
       ...stickmanRefSection,
+      ...paperDioramaExtraSection,
+      ...paperDioramaRefSection,
+      ...captionsGsExtraSection,
       ...footerLines
     ].join('\n');
     return {
@@ -911,6 +1034,9 @@ BM.registerPage('brief', function () {
       starterRel,
       isStickman,
       stickmanRefIncluded,
+      isPaperDiorama,
+      paperDioramaRefIncluded,
+      isCaptionsGs,
       headerLines: headerLines.length + footerLines.length
     };
   }
@@ -985,7 +1111,7 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn].forEach(el => {
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn].forEach(el => {
       if (el) el.disabled = flag;
     });
     const hasTopic = Boolean(bfTopicEl.value.trim());
@@ -1014,7 +1140,10 @@ BM.registerPage('brief', function () {
     bfPointsEl.value = p.points || '';
     bfAudioEl.value = p.audioMode || 'use-vo';
     bfModeEl.value = p.execMode || 'build-now';
+    if (bfScriptFormulaEl) bfScriptFormulaEl.value = BM.getScriptFormula(p.scriptFormula).id;
     bfScriptEl.value = p.scriptText || '';
+    if (bfBeatSheetEl) bfBeatSheetEl.value = p.beatSheet || '';
+    syncBeatSheetUi();
     bfVoiceEl.value = BM.getVoice(p.voiceName).id;
     updateVoMetricsUI(p.voMeta);
     updateStyleHint();
@@ -1069,15 +1198,11 @@ BM.registerPage('brief', function () {
   bfTopicEl.addEventListener('input', maybeAutoPortrait);
   bfPointsEl.addEventListener('input', maybeAutoPortrait);
   bfStyleEl.addEventListener('change', () => {
-    if ((bfStyleEl.value === 'canvas' || bfStyleEl.value === 'stickman') && bfRatioEl.value !== '9:16') {
+    const portraitStarterIds = ['canvas', 'stickman', 'paper-diorama', 'captions-gs'];
+    if (portraitStarterIds.includes(bfStyleEl.value) && bfRatioEl.value !== '9:16') {
       bfRatioEl.value = '9:16';
-      BM.setStatus(
-        pipelineStatusEl,
-        bfStyleEl.value === 'stickman'
-          ? 'Starter Stickman Director memakai default rasio vertikal 9:16 (1080x1920).'
-          : 'Starter Canvas Shorts memakai default rasio vertikal 9:16 (1080x1920).',
-        'ok'
-      );
+      const sObj = BM.getStarter(bfStyleEl.value);
+      BM.setStatus(pipelineStatusEl, `Starter ${sObj.name} memakai default rasio vertikal 9:16 (1080x1920).`, 'ok');
     }
     updateStyleHint();
     buildAndShowPrompt(false);
@@ -1085,14 +1210,69 @@ BM.registerPage('brief', function () {
   [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl].forEach(el => {
     if (!el) return;
     el.addEventListener('change', () => {
-      if (el === bfConceptEl && bfConceptEl.value === 'stickman' && bfRatioEl.value !== '9:16') {
+      const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs'];
+      if (el === bfConceptEl && portraitConceptIds.includes(bfConceptEl.value) && bfRatioEl.value !== '9:16') {
         bfRatioEl.value = '9:16';
-        BM.setStatus(pipelineStatusEl, 'Konsep Stickman Director memakai default rasio vertikal 9:16 (1080x1920).', 'ok');
+        const cObj = BM.getSceneConcept(bfConceptEl.value);
+        BM.setStatus(pipelineStatusEl, `Konsep ${cObj.shortLabel} memakai default rasio vertikal 9:16 (1080x1920).`, 'ok');
       }
       updateStyleHint();
       buildAndShowPrompt(false);
     });
   });
+  if (bfScriptFormulaEl) {
+    bfScriptFormulaEl.addEventListener('change', () => {
+      const curState = BM.getProjectState();
+      if (bfScriptFormulaEl.value !== 'natural-edukasi' && Number(bfDurEl.value) === 30 && !(curState.voMeta && curState.voMeta.dur)) {
+        bfDurEl.value = '60';
+        BM.setStatus(pipelineStatusEl, 'Pola Shorts aktif: target durasi disesuaikan otomatis ke 60 detik (rentang 55-70 detik).', 'ok');
+      }
+      buildAndShowPrompt(false);
+    });
+  }
+  if (bfBeatSheetBtn) {
+    bfBeatSheetBtn.onclick = () => {
+      if (busy) return;
+      try {
+        const spec = persistForm();
+        const starter = BM.getStarter(spec.starterId);
+        const sheet = BM.buildBeatSheet({
+          spec,
+          scriptText: bfScriptEl.value,
+          voMeta: BM.getProjectState().voMeta,
+          starter
+        });
+        bfBeatSheetEl.value = sheet;
+        persistForm();
+        syncBeatSheetUi('Beat Sheet tersusun dan otomatis masuk ke prompt & paket AI.', 'ok');
+        buildAndShowPrompt(false);
+        BM.setStatus(pipelineStatusEl, 'Beat Sheet berhasil disusun dari narasi aktif.', 'ok');
+      } catch (err) {
+        syncBeatSheetUi(err.message, 'err');
+        BM.setStatus(pipelineStatusEl, err.message, 'err');
+        if (!bfTopicEl.value.trim()) bfTopicEl.focus();
+      }
+    };
+  }
+  if (bfClearBeatSheetBtn) {
+    bfClearBeatSheetBtn.onclick = () => {
+      if (busy) return;
+      bfBeatSheetEl.value = '';
+      syncBeatSheetUi();
+      buildAndShowPrompt(false);
+      BM.setStatus(pipelineStatusEl, 'Beat Sheet dibersihkan.');
+    };
+  }
+  if (bfBeatSheetEl) {
+    bfBeatSheetEl.addEventListener('input', () => {
+      syncBeatSheetUi();
+      buildAndShowPrompt(false);
+    });
+    bfBeatSheetEl.addEventListener('change', () => {
+      syncBeatSheetUi();
+      buildAndShowPrompt(false);
+    });
+  }
   [bfRatioEl, bfDurEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
     el.addEventListener('change', () => buildAndShowPrompt(false));
     el.addEventListener('input', () => buildAndShowPrompt(false));
@@ -1139,7 +1319,10 @@ BM.registerPage('brief', function () {
     bfPresetStatusEl.hidden = true;
     bfAudioEl.value = 'use-vo';
     bfModeEl.value = 'build-now';
+    if (bfScriptFormulaEl) bfScriptFormulaEl.value = 'natural-edukasi';
     bfScriptEl.value = '';
+    if (bfBeatSheetEl) bfBeatSheetEl.value = '';
+    syncBeatSheetUi();
     bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
     bfCopyPromptBtn.disabled = true;
     bfCopyExternalBtn.disabled = true;
@@ -1154,6 +1337,8 @@ BM.registerPage('brief', function () {
       ratio: '16:9',
       styleDir: 'auto',
       concept: 'auto',
+      scriptFormula: 'natural-edukasi',
+      beatSheet: '',
       stickmanStyle: 'B1',
       stickmanAssetsMeta: null,
       scriptText: ''
@@ -1427,10 +1612,20 @@ BM.registerPage('brief', function () {
       const charStr = pkg.text.length.toLocaleString('id-ID');
       const kbStr = (new Blob([pkg.text]).size / 1024).toFixed(1);
       const copied = await tryCopyLargeText(pkg.text);
-      const bundleOk = pkg.starterIncluded && (!pkg.isStickman || pkg.stickmanRefIncluded);
-      const includedLabel = pkg.isStickman
-        ? `references/stickman-director.md + ${pkg.starterRel}${starter.id !== 'stickman' ? ' + assets/starter-stickman.html' : ''}`
-        : pkg.starterRel;
+      const bundleOk = pkg.starterIncluded && (!pkg.isStickman || pkg.stickmanRefIncluded) && (!pkg.isPaperDiorama || pkg.paperDioramaRefIncluded);
+      const refExtras = [pkg.starterRel];
+      if (pkg.isStickman) {
+        refExtras.unshift('references/stickman-director.md');
+        if (starter.id !== 'stickman') refExtras.push('assets/starter-stickman.html');
+      }
+      if (pkg.isPaperDiorama) {
+        refExtras.unshift('references/paper-diorama.md');
+        if (starter.id !== 'paper-diorama') refExtras.push('assets/starter-paper-diorama.html');
+      }
+      if (pkg.isCaptionsGs && starter.id !== 'captions-gs') {
+        refExtras.push('assets/starter-captions-greenscreen.html');
+      }
+      const includedLabel = refExtras.join(' + ');
       if (copied) {
         BM.setStatus(
           pipelineStatusEl,

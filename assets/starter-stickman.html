@@ -20,7 +20,7 @@
 <style>
   :root{
     --w:1080px;--h:1920px;--stage-bg:#FDFDFC;--ink:#1A1D24;--accent:#C62828;--cap-kw:#B91C1C;
-    --cap-bg:#FDFDFC;--cap-fg:#1A1D24;--cap-border:#1A1D24;--cap-font:"Plus Jakarta Sans",system-ui,sans-serif;
+    --cap-bg:#FDFDFC;--cap-fg:#1A1D24;--cap-border:#1A1D24;--cap-act-bg:#B91C1C;--cap-act-fg:#FFFFFF;--cap-font:"Plus Jakarta Sans",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#0F1218;overflow:hidden}
@@ -50,8 +50,10 @@
     letter-spacing:-.01em;opacity:0;box-shadow:0 10px 26px rgba(0,0,0,.16);
   }
   [data-ratio="9:16"] .cap-line{font-size:42px;max-width:96%;padding:14px 24px}
-  .cap-line .w{display:inline-block;white-space:nowrap;margin:0 .12em;opacity:0;will-change:transform,opacity}
+  .cap-line .w{display:inline-block;white-space:nowrap;margin:0 .1em;padding:2px 8px;border-radius:8px;opacity:0;will-change:transform,opacity}
   .cap-line .kw{color:var(--cap-kw);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:4px}
+  .cap-line .w.is-active{background:var(--cap-act-bg);color:var(--cap-act-fg);box-shadow:0 3px 0 rgba(0,0,0,.22)}
+  .cap-line .w.is-active .kw{color:inherit;text-decoration:none}
   #stage[data-style="B6"] .cap-line{
     background:var(--cap-bg);border-color:var(--cap-border);
     text-shadow:0 3px 0 #171319;letter-spacing:.01em;
@@ -102,9 +104,9 @@
       <svg id="pipSvg" viewBox="0 0 210 210"></svg>
     </div>
     <div id="captionLayer">
-      <div class="cap-line" id="cap1">Satu ide <span class="kw">sederhana</span> memicu gerak</div>
-      <div class="cap-line" id="cap2">Tarik tuas dan <span class="kw">mesin</span> bekerja</div>
-      <div class="cap-line" id="cap3">Target meluncur <span class="kw">tepat</span> waktu</div>
+      <div class="say cap-line" id="cap1">Satu ide <span class="kw">sederhana</span> memicu gerak</div>
+      <div class="say cap-line" id="cap2">Tarik tuas dan <span class="kw">mesin</span> bekerja</div>
+      <div class="say cap-line" id="cap3">Target meluncur <span class="kw">tepat</span> waktu</div>
     </div>
   </div>
 </div>
@@ -683,7 +685,9 @@ function createStickman(p, x, ground, scale, opts = {}) {
     a2Accs: [], a3Accs: [], a4Accs: [], a5Accs: [], a6Accs: [], a7Accs: [], a8Accs: [], a9Accs: [],
     c3Smears: [], pieOverlays: [], cubeHead: null, roundHead: null,
     exprs: [{ at: 0, expr: opts.initExpr || 'neutral' }],
-    talkWindows: opts.talkWindows || []
+    talkWindows: opts.talkWindows || [],
+    actExpr: null,
+    actTalking: false
   };
 
   /* Kaki bersendi (paha 104, betis 104) */
@@ -854,9 +858,11 @@ const EXPR_MAP = {
 };
 
 function evalFace(rig, t) {
-  let active = 'neutral';
-  for (let i = 0; i < rig.exprs.length; i++) {
-    if (t >= rig.exprs[i].at) active = rig.exprs[i].expr;
+  let active = rig.actExpr || 'neutral';
+  if (!rig.actExpr) {
+    for (let i = 0; i < rig.exprs.length; i++) {
+      if (t >= rig.exprs[i].at) active = rig.exprs[i].expr;
+    }
   }
   const spec = EXPR_MAP[active] || EXPR_MAP.neutral;
   const f = rig.faceNodes;
@@ -871,9 +877,11 @@ function evalFace(rig, t) {
   rig.eyes.sy = isBlink ? 0.08 : spec.esy;
   rig.eyes.apply();
 
-  let talking = false;
-  for (const w of rig.talkWindows) {
-    if (t >= w[0] && t <= w[1]) { talking = true; break; }
+  let talking = Boolean(rig.actTalking);
+  if (!talking) {
+    for (const w of rig.talkWindows) {
+      if (t >= w[0] && t <= w[1]) { talking = true; break; }
+    }
   }
   if (talking) {
     const open = 3 + 7.5 * (0.5 + 0.5 * Math.sin(t * 19.5 + rig.phase));
@@ -893,8 +901,164 @@ const bump = (sc, at, amp = 12, dur = .24) => BUMPS.push({ sc, at, amp, dur });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smoothstep = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 
+/* Kamus 10 preset pose karakter deterministik untuk dipanggil via act(presetName, t0, t1, t) */
+const ACTING_PRESETS = {
+  idle: (u, t, ph = 0) => ({
+    torso: Math.sin(t * 2.1 + ph) * 1.6,
+    head: Math.cos(t * 1.7 + ph) * 2.2,
+    Rarm: Math.sin(t * 1.9 + ph) * 2.0,
+    Larm: -Math.sin(t * 1.9 + ph) * 2.0,
+    Rfore: -8, Lfore: 8,
+    expr: 'neutral', talking: false
+  }),
+  talk: (u, t, ph = 0) => ({
+    torso: Math.sin(t * 3.2 + ph) * 3.0,
+    head: Math.sin(t * 4.5 + ph) * 5.0,
+    Rarm: -28 - Math.sin(t * 6.4 + ph) * 16,
+    Rfore: -48 - Math.cos(t * 5.8 + ph) * 14,
+    Larm: 24 + Math.cos(t * 5.4 + ph) * 14,
+    Lfore: 38 + Math.sin(t * 5.1 + ph) * 12,
+    expr: 'neutral', talking: true
+  }),
+  think: (u, t, ph = 0) => ({
+    torso: -3,
+    head: -10 + Math.sin(t * 1.6 + ph) * 2.5,
+    Rarm: -42,
+    Rfore: -102 + Math.sin(t * 2.4 + ph) * 4,
+    Larm: 14,
+    Lfore: 35,
+    expr: 'neutral', talking: false
+  }),
+  point: (u, t, ph = 0) => ({
+    torso: 5,
+    head: -6,
+    Rarm: -94 + Math.sin(t * 4.0 + ph) * 3,
+    Rfore: -6,
+    Larm: 18,
+    Lfore: 24,
+    expr: 'determined', talking: true
+  }),
+  shock: (u, t, ph = 0) => ({
+    torso: -9 + Math.sin(t * 16 + ph) * 1.5,
+    head: -14,
+    Rarm: -128, Rfore: -42,
+    Larm: 128, Lfore: 42,
+    Rthigh: -10, Rshin: 18,
+    Lthigh: 8, Lshin: 12,
+    rootY: -Math.sin(Math.min(1, u * 4) * Math.PI) * 26,
+    expr: 'surprised', talking: false
+  }),
+  celebrate: (u, t, ph = 0) => {
+    const hop = Math.abs(Math.sin(t * 7.5 + ph));
+    return {
+      torso: Math.sin(t * 5.0 + ph) * 4,
+      head: -6 + Math.cos(t * 6.0 + ph) * 4,
+      Rarm: -146 + Math.sin(t * 9.0 + ph) * 10, Rfore: -14,
+      Larm: 146 - Math.sin(t * 9.0 + ph) * 10, Lfore: 14,
+      Rthigh: -hop * 12, Rshin: hop * 22,
+      Lthigh: hop * 12, Lshin: hop * 22,
+      rootY: -hop * 28,
+      expr: 'happy', talking: false
+    };
+  },
+  facepalm: (u, t, ph = 0) => ({
+    torso: 8,
+    head: 24 + Math.sin(t * 6.0 + ph) * 3,
+    Larm: 68, Lfore: 102,
+    Rarm: -12, Rfore: -18,
+    expr: 'worried', talking: false
+  }),
+  walk: (u, t, ph = 0) => {
+    const st = Math.sin(t * 8.5 + ph);
+    return {
+      torso: 6,
+      head: -3 + Math.abs(st) * 2,
+      rootY: -Math.abs(st) * 10,
+      Lthigh: st * 26, Rthigh: -st * 26,
+      Lshin: Math.max(0, -st) * 32, Rshin: Math.max(0, st) * 32,
+      Larm: -st * 24, Rarm: st * 24,
+      Lfore: 26, Rfore: -26,
+      expr: 'determined', talking: false
+    };
+  },
+  panic: (u, t, ph = 0) => {
+    const fl = Math.sin(t * 17.0 + ph);
+    return {
+      torso: Math.sin(t * 13.0 + ph) * 6,
+      head: -8 + fl * 6,
+      Rarm: -118 + fl * 28, Rfore: -54,
+      Larm: 118 + fl * 28, Lfore: 54,
+      Lthigh: fl * 20, Rthigh: -fl * 20,
+      Lshin: Math.abs(fl) * 28, Rshin: Math.abs(fl) * 28,
+      rootY: -Math.abs(fl) * 12,
+      expr: 'worried', talking: true
+    };
+  },
+  pull_lever: (u) => {
+    const pull = smoothstep(clamp((u - 0.25) / 0.45, 0, 1));
+    return {
+      torso: -6 + pull * 16,
+      head: -8 + pull * 10,
+      Rarm: -102 + pull * 44, Rfore: 84 - pull * 46,
+      Larm: 22 + pull * 18, Lfore: 34,
+      Rthigh: -12, Rshin: 20,
+      Lthigh: 14, Lshin: 10,
+      expr: 'determined', talking: false
+    };
+  }
+};
+
+function applyRigAct(rig, presetName, t0, t1, t) {
+  const fn = ACTING_PRESETS[presetName];
+  if (!rig || !fn || t < t0 || t > t1) return false;
+  const span = t1 - t0;
+  const u = span > 0 ? clamp((t - t0) / span, 0, 1) : 0.5;
+  const env = span <= 0 ? 1 : smoothstep(clamp(Math.min(u / 0.14, (1 - u) / 0.14), 0, 1));
+  const p = fn(u, t, rig.phase || 0);
+  const blend = (j, val) => {
+    if (j && typeof val === 'number') j.lr = j.lr * (1 - env) + val * env;
+  };
+  blend(rig.torso, p.torso);
+  blend(rig.head, p.head);
+  blend(rig.Rarm, p.Rarm);
+  blend(rig.Rfore, p.Rfore);
+  blend(rig.Larm, p.Larm);
+  blend(rig.Lfore, p.Lfore);
+  blend(rig.Rthigh, p.Rthigh);
+  blend(rig.Rshin, p.Rshin);
+  blend(rig.Lthigh, p.Lthigh);
+  blend(rig.Lshin, p.Lshin);
+  if (typeof p.rootX === 'number') {
+    rig.root.lx += p.rootX * env;
+    rig.hybRoot.lx += p.rootX * env;
+  }
+  if (typeof p.rootY === 'number') {
+    rig.root.ly += p.rootY * env;
+    rig.hybRoot.ly += p.rootY * env;
+  }
+  if (p.expr) rig.actExpr = p.expr;
+  if (p.talking) rig.actTalking = true;
+  for (const key of ['torso', 'head', 'Rarm', 'Rfore', 'Larm', 'Lfore', 'Rthigh', 'Rshin', 'Lthigh', 'Lshin', 'root', 'hybRoot']) {
+    if (rig[key] && typeof rig[key].apply === 'function') rig[key].apply();
+  }
+  return true;
+}
+
+function act(presetName, t0, t1, t, targetRig) {
+  if (presetName && typeof presetName === 'object' && typeof t0 === 'string') {
+    return applyRigAct(presetName, t0, t1, t, targetRig);
+  }
+  let rig = targetRig;
+  if (!rig) {
+    const activeScene = scenes.find(sc => sc.g.style.display !== 'none') || scenes[0];
+    rig = (activeScene && activeScene.hero) || THEME_REFS.characters[0] || null;
+  }
+  return applyRigAct(rig, presetName, t0, t1, t);
+}
+
 function addIdle(rig, phase = 0) {
   rig.phase = phase;
+  rig.act = (presetName, t0, t1, t) => applyRigAct(rig, presetName, t0, t1, t);
   LIVE_LOOPS.push(t => {
     rig.torso.lr = Math.sin(t * 2.1 + phase) * 1.4;
     rig.head.lr = Math.cos(t * 1.7 + phase) * 2.0;
@@ -941,8 +1105,6 @@ function addIdle(rig, phase = 0) {
     } else {
       rig.c3Smears.forEach(sm => sm.setAttribute('opacity', '0'));
     }
-
-    evalFace(rig, t);
   });
 }
 
@@ -1030,12 +1192,40 @@ function slide(at, from, to, axis = 'x', dist = 96) {
   tl.to(b, { v: 0, duration: .42, ease: 'power3.out', onUpdate() { world.style.filter = b.v > .05 ? `blur(${b.v.toFixed(1)}px)` : 'none'; } }, at + .28);
 }
 
-/* ---------- CAPTION Audio-First Sync: say di SEG[i]+0.12, unsay selesai 0.30 dtk sebelum SEG[i+1] ---------- */
-const say = (sel, at, { dur = .45, st = .06 } = {}) => {
+/* Caption Audio-First Sync dan Word-Synced Caption deterministik */
+const WORD_SYNC_CUES = [];
+function resolveStickmanSegEnd(at, opts = {}) {
+  if (typeof opts.end === 'number' && Number.isFinite(opts.end)) return opts.end;
+  if (typeof opts.segIndex === 'number' && opts.segIndex >= 0 && opts.segIndex < SEG.length) {
+    const edge = opts.segIndex + 1 < SEG.length ? SEG[opts.segIndex + 1] : DUR;
+    return Math.max(at + 0.4, edge - 0.30);
+  }
+  for (let i = 0; i < SEG.length; i++) {
+    if (at >= SEG[i] - 0.15 && (i === SEG.length - 1 || at < SEG[i + 1] - 0.15)) {
+      const edge = i + 1 < SEG.length ? SEG[i + 1] : DUR;
+      return Math.max(at + 0.4, edge - 0.30);
+    }
+  }
+  return Math.min(DUR - 0.30, at + 4.0);
+}
+
+const say = (sel, at, { dur = .45, st = .06, wordSync = true, segIndex, end } = {}) => {
   const el = $(sel), ws = $$('.w', el);
   tl.set(el, { opacity: 1 }, at);
   tl.fromTo(ws, { opacity: 0, yPercent: 55, scaleY: 1.2 }, { opacity: 1, yPercent: 0, scaleY: 1, duration: dur, ease: 'power3.out', stagger: st, immediateRender: false }, at);
   blurTween(tl, el, at, 16, 0, dur + st * ws.length, VERT);
+  if (wordSync && ws.length) {
+    const cueEnd = resolveStickmanSegEnd(at, { segIndex, end });
+    const weights = ws.map(w => Math.max(2, (w.textContent || '').trim().length));
+    const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+    let acc = 0;
+    const bounds = weights.map(wt => {
+      const b0 = acc / totalW;
+      acc += wt;
+      return [b0, acc / totalW];
+    });
+    WORD_SYNC_CUES.push({ el, ws, start: at, end: cueEnd, bounds });
+  }
 };
 const unsay = (sel, at, { dur = .22 } = {}) => {
   const el = $(sel), ws = $$('.w', el);
@@ -1044,6 +1234,29 @@ const unsay = (sel, at, { dur = .22 } = {}) => {
   blurTween(tl, el, at, 0, 22, dur + .05, { ease: 'power2.in', ...VERT });
   tl.set(el, { opacity: 0 }, at + dur + .06);
 };
+
+LIVE_LOOPS.push(t => {
+  for (let cIdx = 0; cIdx < WORD_SYNC_CUES.length; cIdx++) {
+    const cue = WORD_SYNC_CUES[cIdx];
+    if (t < cue.start || t > cue.end) {
+      for (let i = 0; i < cue.ws.length; i++) {
+        cue.ws[i].classList.remove('is-active', 'is-spoken');
+      }
+      continue;
+    }
+    const span = Math.max(0.15, cue.end - cue.start);
+    const p = clamp((t - cue.start) / span, 0, 0.9999);
+    let activeIdx = 0;
+    for (let i = 0; i < cue.bounds.length; i++) {
+      if (p >= cue.bounds[i][0] && p < cue.bounds[i][1]) { activeIdx = i; break; }
+      if (p >= cue.bounds[i][1]) activeIdx = i;
+    }
+    for (let i = 0; i < cue.ws.length; i++) {
+      cue.ws[i].classList.toggle('is-active', i === activeIdx);
+      cue.ws[i].classList.toggle('is-spoken', i < activeIdx);
+    }
+  }
+});
 
 /* ---------- PANGGUNG 1: GAGASAN & LAMPU IDE (0.0s .. 5.2s) ---------- */
 const GY1 = PORTRAIT ? 1270 : 815;
@@ -1117,6 +1330,7 @@ const S1 = scene('gagasan');
   S1.bulbGlass = bulbGlass;
 
   LIVE_LOOPS.push(t => {
+    hero1.act('talk', SEG[0] + 0.12, SEG[0] + 0.40, t);
     const inS1 = t <= SEG[1] + 0.3;
     const pulse = inS1 && t >= 1.8 ? 0.45 + 0.25 * Math.sin((t - 1.8) * 6.5) : 0;
     bulbGlow.setAttribute('opacity', pulse.toFixed(3));
@@ -1417,7 +1631,15 @@ LIVE_LOOPS.push(t => {
   });
 });
 
-/* ---------- PENERAPAN 21 TEMA DINAMIS ---------- */
+function isDarkHex(hex) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
+}
+
+/* Penerapan 21 tema dinamis dan token kontras Word-Synced Caption WCAG AA */
 function applyTheme(code) {
   const key = String(code || 'B1').toUpperCase();
   const th = THEMES[key] || THEMES.B1;
@@ -1433,6 +1655,8 @@ function applyTheme(code) {
   st.style.setProperty('--cap-fg', th.capFg);
   st.style.setProperty('--cap-kw', th.capKw);
   st.style.setProperty('--cap-border', th.capBorder);
+  st.style.setProperty('--cap-act-bg', th.capKw);
+  st.style.setProperty('--cap-act-fg', isDarkHex(th.capBg) ? '#11141B' : '#FFFFFF');
   st.style.setProperty('--cap-font', th.fontCap);
 
   S.setAttribute('shape-rendering', th.pixelMode ? 'crispEdges' : 'auto');
@@ -1624,6 +1848,15 @@ function syncSfx(t) {
 /* ---------- LOOP RENDER DETERMINISTIK & KONTROL OPENER ---------- */
 function live(t) {
   for (const sc of scenes) { sc.cam.bx = 0; sc.cam.by = 0; }
+  for (const rig of THEME_REFS.characters) {
+    rig.actExpr = null;
+    rig.actTalking = false;
+    if (rig.root) { rig.root.lx = 0; rig.root.ly = 0; }
+    if (rig.hybRoot) { rig.hybRoot.lx = 0; rig.hybRoot.ly = 0; }
+    for (const k of ['torso', 'head', 'Rarm', 'Rfore', 'Larm', 'Lfore', 'Rthigh', 'Rshin', 'Lthigh', 'Lshin']) {
+      if (rig[k]) rig[k].lr = 0;
+    }
+  }
   for (const b of BUMPS) {
     const dt = t - b.at;
     if (dt >= 0 && dt <= b.dur) {
@@ -1633,6 +1866,7 @@ function live(t) {
     }
   }
   for (const fn of LIVE_LOOPS) fn(t);
+  for (const rig of THEME_REFS.characters) evalFace(rig, t);
   for (const j of ALL_JOINTS) j.apply();
   for (const sc of scenes) sc.apply();
 }
@@ -1661,6 +1895,8 @@ window.OPENER = {
   seek(t) { tl.pause(t, false); live(t); if (gsap.ticker.tick) gsap.ticker.tick(); },
   play: start,
   setStyle: applyTheme,
+  ACTING_PRESETS,
+  act,
   setAssets(nextAssets) {
     window.STAGE_ASSETS = nextAssets || { bg: '', sprites: [], props: [] };
     return preloadStageAssets().then(() => { live(tl.time()); });

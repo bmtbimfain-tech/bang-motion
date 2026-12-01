@@ -93,7 +93,27 @@
       file: 'assets/starter-stickman.html',
       engine: 'SVG/Sprite 21 Gaya',
       refs: 'references/stickman-director.md, references/kartun-panggung.md, references/anti-ppt.md',
-      desc: 'Rig stickman 21 gaya (B1-B8, A1-A9, C1-C4) + mode Hybrid AI Sprite, default 9:16.',
+      desc: 'Rig stickman 21 gaya (B1-B8, A1-A9, C1-C4) + ACTING_PRESETS & Hybrid AI Sprite, default 9:16.',
+      supportsDemo: false
+    },
+    {
+      id: 'paper-diorama',
+      num: '10',
+      name: 'Paper Diorama',
+      file: 'assets/starter-paper-diorama.html',
+      engine: 'SVG Karton 3D',
+      refs: 'references/paper-diorama.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Panggung potongan karton 4+ lapis feDropShadow, paralaks #world, & Word-Synced Caption, default 9:16.',
+      supportsDemo: false
+    },
+    {
+      id: 'captions-gs',
+      num: '11',
+      name: 'Green-Screen Captions',
+      file: 'assets/starter-captions-greenscreen.html',
+      engine: 'Chroma #00FF00',
+      refs: 'references/architecture.md, references/anti-ppt.md',
+      desc: 'Takarir kinetik Word-Synced di latar chroma-key #00FF00 (?bg=dark/transparent), default 9:16.',
       supportsDemo: false
     }
   ];
@@ -310,8 +330,65 @@
       shortLabel: 'Stickman Director',
       prefersOpener: false,
       recommendedStarter: '09 Stickman Director (assets/starter-stickman.html)',
-      hint: 'Karakter stickman bersendi + opsi AI Sprite dalam 21 gaya (B1-B8, A1-A9, C1-C4), default 9:16 safe zone, gerak 100% deterministik live(t).',
-      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau rig sendi SVG manual J() dengan ekspresi wajah dinamis + kontak properti, minimal 3 lapis kedalaman, default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync, SFX ringan CC0, serta determinisme penuh di live(t).'
+      hint: 'Karakter stickman bersendi + ACTING_PRESETS & AI Sprite dalam 21 gaya (B1-B8, A1-A9, C1-C4), default 9:16 safe zone, gerak 100% deterministik live(t).',
+      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau rig sendi SVG manual J() dengan ACTING_PRESETS via act() + kontak properti, Word-Synced Caption WCAG AA, One-World Shotlist #world, default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync, SFX ringan CC0, serta determinisme penuh di live(t).'
+    },
+    {
+      id: 'paper-diorama',
+      label: 'Paper Diorama (Karton 3D Berlapis & Paralaks)',
+      shortLabel: 'Paper Diorama',
+      prefersOpener: false,
+      recommendedStarter: '10 Paper Diorama (assets/starter-paper-diorama.html)',
+      hint: 'Potongan kertas karton 4+ lapis dengan bayangan feDropShadow bertingkat, serat feTurbulence, paralaks kamera #world, dan Word-Synced Caption.',
+      recipe: 'Paper Diorama (references/paper-diorama.md): bangun minimal 4 lapis kedalaman karton 3D (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan) dengan feDropShadow bertingkat dan tekstur feTurbulence, gerakkan kamera paralaks #world deterministik di live(t), serta tampilkan Word-Synced Caption tebal di zona aman 9:16.'
+    },
+    {
+      id: 'captions-gs',
+      label: 'Green-Screen Captions (Takarir Kinetik Chroma #00FF00)',
+      shortLabel: 'Green-Screen Captions',
+      prefersOpener: false,
+      recommendedStarter: '11 Green-Screen Captions (assets/starter-captions-greenscreen.html)',
+      hint: 'Takarir kinetik Word-Synced di latar hijau murni #00FF00 (?bg=dark / ?bg=transparent) dengan outline tegas anti-green-spill, terkunci di safe zone 9:16.',
+      recipe: 'Green-Screen Captions: render takarir kinetik Word-Synced sinkron SEG dan PARA di live(t) dengan outline solid tegas bebas green-spill di atas latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent), terkunci di zona aman 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).'
+    }
+  ];
+
+  const SCRIPT_FORMULAS = [
+    {
+      id: 'natural-edukasi',
+      label: 'Natural Edukasi (Default)',
+      shortLabel: 'Natural Edukasi',
+      guide: 'Alur obrolan edukasi alami: buka dengan masalah dekat pendengar, jelaskan fakta atau cara kerja secara runtut dengan contoh konkret, beri rehook di tengah, lalu tutup dengan satu langkah nyata.'
+    },
+    {
+      id: 'shorts-curiosity',
+      label: 'Shorts Curiosity Hook (55-70 dtk: Hook Penasaran - Eskalasi - Twist)',
+      shortLabel: 'Shorts Curiosity Hook',
+      guide: 'Struktur Shorts 55-70 detik (sekitar 135-170 kata): (1) Hook Penasaran 0-5 detik yang mematahkan asumsi umum dalam satu kalimat tajam; (2) Eskalasi fakta bertahap tiap 5-7 detik dengan taruhan yang makin tinggi; (3) Twist atau fakta pembalik di sepertiga akhir; (4) Penutup singkat yang mengunci ingatan.'
+    },
+    {
+      id: 'bagaimana-ditemukan',
+      label: 'Bagaimana X Ditemukan (Asal-Usul & Evolusi Penemuan)',
+      shortLabel: 'Bagaimana X Ditemukan',
+      guide: 'Struktur asal-usul dan evolusi penemuan: (1) Hook kejutan soal hal yang sering dianggap biasa; (2) Masalah awal atau kejadian tak terduga sebelum penemuan lahir; (3) Titik balik percobaan pertama; (4) Evolusi hingga wujud modern yang dipakai hari ini.'
+    },
+    {
+      id: 'apa-yang-terjadi-jika',
+      label: 'Apa yang Terjadi Jika... (Eksperimen Hipotesis & Dampak Berantai)',
+      shortLabel: 'Apa yang Terjadi Jika...',
+      guide: 'Struktur eksperimen hipotesis: (1) Pertanyaan skenario ekstrem langsung di detik awal; (2) Dampak instan di momen pertama; (3) Efek domino lanjutan ke skala lebih luas; (4) Pelajaran nyata di balik batas logika atau fenomena tersebut.'
+    },
+    {
+      id: 'evolution-ladder',
+      label: 'Evolution Ladder (Dari Nol Sampai Ekstrem)',
+      shortLabel: 'Evolution Ladder',
+      guide: 'Struktur tangga evolusi bertingkat: susun 4 sampai 5 anak tangga yang bergerak dari level paling dasar atau nol, naik ke tahap menengah, lalu ke level ekstrem dengan perbandingan skala yang makin mencolok di tiap tingkat.'
+    },
+    {
+      id: 'cerita-dunia',
+      label: 'Cerita Dunia (Di Dunia Ini... - Konflik & Resolusi)',
+      shortLabel: 'Cerita Dunia',
+      guide: 'Struktur narasi mikro berbasis dunia cerita: (1) Buka dengan premis "Di dunia ini..." yang langsung menetapkan aturan main; (2) Munculkan satu konflik atau tokoh yang menabrak aturan tersebut; (3) Eskalasi konsekuensi yang memuncak; (4) Resolusi cerdas yang menyisakan kesan kuat.'
     }
   ];
 
@@ -426,6 +503,8 @@
     mood: '',
     styleDir: 'auto',
     concept: 'auto',
+    scriptFormula: 'natural-edukasi',
+    beatSheet: '',
     stickmanStyle: 'B1',
     stickmanAssetsMeta: null,
     points: '',
@@ -520,6 +599,10 @@
 
   function getSceneConcept(id) {
     return SCENE_CONCEPTS.find(item => item.id === id) || SCENE_CONCEPTS[0];
+  }
+
+  function getScriptFormula(id) {
+    return SCRIPT_FORMULAS.find(item => item.id === id) || SCRIPT_FORMULAS[0];
   }
 
   function setStatus(el, msg, kind = '') {
@@ -1077,7 +1160,7 @@
     const starter = getStarter(src.starterId);
     const ratio = src.ratio === '9:16'
       ? '9:16'
-      : (src.ratio === '16:9' ? '16:9' : ((starter.id === 'canvas' || starter.id === 'stickman') ? '9:16' : '16:9'));
+      : (src.ratio === '16:9' ? '16:9' : (['canvas', 'stickman', 'paper-diorama', 'captions-gs'].includes(starter.id) ? '9:16' : '16:9'));
     const moodRaw = src.moodColor !== undefined ? src.moodColor : (src.mood || '');
     return {
       id: String(src.id || `sp_${idx + 1}`),
@@ -1718,6 +1801,7 @@
     if (!topic) {
       throw new Error('Isi kolom Topik / Nama Produk terlebih dahulu sebelum membuat naskah VO.');
     }
+    const formula = getScriptFormula(spec.scriptFormula);
     const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
     const targetWords = Math.max(12, Math.round(dur * 2.4));
     const minWords = Math.max(10, Math.round(targetWords * 0.96));
@@ -1734,12 +1818,14 @@
       ``,
       `Detail topik cerita:`,
       `- Topik / Produk: ${topic}`,
+      `- Pola Struktur Naskah: ${formula.label}`,
+      `  Panduan Alur Narasi: ${formula.guide}`,
       `- Target Durasi & Kalibrasi Kata: ${dur} detik wajib berisi ${minWords} - ${maxWords} kata (target tepat ${targetWords} kata dengan rasio 2.4 kata/detik), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
       `- Mood / Nada: ${spec.mood || 'Santai, dekat, jelas, dan komunikatif seperti mengobrol langsung'}`,
       `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan langkah konkret.'}`,
       ``,
       `Aturan pemisahan topik & larangan kebocoran teknis (WAJIB DIPATUHI):`,
-      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah teknis animasi, sutradara tongkat, rig sendi, kode gaya visual, atau elemen antarmuka di dalam naskah.`,
+      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah teknis animasi, sutradara tongkat, rig sendi, preset pose, Beat Sheet, kode gaya visual, nama template/starter, nama pola naskah, atau elemen antarmuka di dalam naskah.`,
       ``,
       `Aturan gaya bahasa & struktur alur (WAJIB DIPATUHI):`,
       `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
@@ -1918,6 +2004,158 @@
     return { ...entry, cached };
   }
 
+  function buildBeatSheet({ spec = {}, scriptText = '', voMeta = null, starter = null } = {}) {
+    const clean = s => String(s || '').replace(/\u2014/g, ', ').replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
+    const topic = clean(spec.topic);
+    const rawScript = String(scriptText || spec.scriptText || '').trim();
+    const rawPoints = String(spec.points || '').trim();
+    if (!topic && !rawScript && !rawPoints) {
+      throw new Error('Isi Topik, Poin Utama, atau Naskah VO terlebih dahulu sebelum menyusun Beat Sheet.');
+    }
+
+    let chunks = [];
+    if (rawScript) {
+      chunks = rawScript.split(/\n+/).map(clean).filter(Boolean);
+      if (chunks.length <= 1) {
+        chunks = rawScript.split(/(?<=[.!?])\s+/).map(clean).filter(Boolean);
+      }
+    } else if (rawPoints) {
+      chunks = rawPoints.split(/\n+|;\s*/).map(clean).filter(Boolean);
+      if (chunks.length <= 1) {
+        chunks = rawPoints.split(/(?<=[.!?])\s+|,\s+/).map(clean).filter(Boolean);
+      }
+    } else {
+      const f = getScriptFormula(spec.scriptFormula);
+      if (f.id === 'shorts-curiosity') {
+        chunks = [
+          `Fakta mengejutkan soal ${topic}`,
+          `Alasan utama di balik ${topic}`,
+          `Dampak tak terduga saat ${topic} diuji`,
+          `Twist penutup penting tentang ${topic}`
+        ];
+      } else if (f.id === 'bagaimana-ditemukan') {
+        chunks = [
+          `Kondisi sebelum ${topic} ditemukan`,
+          `Masalah dan percobaan awal ${topic}`,
+          `Momen titik balik penemuan ${topic}`,
+          `Wujud modern ${topic} hari ini`
+        ];
+      } else if (f.id === 'apa-yang-terjadi-jika') {
+        chunks = [
+          `Skenario ekstrem: jika ${topic} terjadi`,
+          `Dampak instan pada detik pertama`,
+          `Reaksi berantai ke skala lebih besar`,
+          `Kesimpulan nyata dari eksperimen ${topic}`
+        ];
+      } else if (f.id === 'evolution-ladder') {
+        chunks = [
+          `Level dasar dari ${topic}`,
+          `Peningkatan tahap menengah ${topic}`,
+          `Lompatan ekstrem di puncak ${topic}`,
+          `Ringkasan perbandingan skala ${topic}`
+        ];
+      } else if (f.id === 'cerita-dunia') {
+        chunks = [
+          `Di dunia ini, aturan ${topic} berlaku`,
+          `Konflik muncul saat aturan dilanggar`,
+          `Eskalasi akibat berantai di dunia cerita`,
+          `Resolusi akhir yang mengunci makna`
+        ];
+      } else {
+        chunks = [
+          `Masalah nyata seputar ${topic}`,
+          `Cara kerja inti ${topic}`,
+          `Bukti konkret perubahan ${topic}`,
+          `Langkah praktis berikutnya`
+        ];
+      }
+    }
+
+    const segs = voMeta && Array.isArray(voMeta.seg) ? voMeta.seg : [];
+    const totalDur = voMeta && Number(voMeta.dur) > 0
+      ? Number(voMeta.dur)
+      : Math.max(5, Math.min(180, Number(spec.dur) || 30));
+    const beatCount = segs.length ? Math.max(segs.length, chunks.length) : chunks.length;
+    const starterObj = starter || getStarter(spec.starterId);
+    const conceptId = getSceneConcept(spec.concept).id;
+    const isStickman = starterObj.id === 'stickman' || conceptId === 'stickman';
+    const isDiorama = starterObj.id === 'paper-diorama' || conceptId === 'paper-diorama';
+    const isCaptionsGs = starterObj.id === 'captions-gs' || conceptId === 'captions-gs';
+
+    const stopWords = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kamu', 'kita', 'mereka', 'tidak', 'bukan', 'tapi', 'padahal', 'ada', 'lagi', 'aja', 'udah', 'lebih', 'paling', 'sangat', 'hanya']);
+    const pickPreset = (text, idx, total) => {
+      const low = text.toLowerCase();
+      if (/\b(kaget|ternyata|tiba|kejut|aneh|twist|wah)\b/.test(low)) return 'shock';
+      if (/\b(kenapa|mengapa|pikir|bingung|tanya|misteri|coba)\b/.test(low)) return 'think';
+      if (/\b(panik|bahaya|darurat|rusak|lari|cepat|kacau)\b/.test(low)) return 'panic';
+      if (/\b(gagal|salah|malu|repot|tepok|keliru|rugi)\b/.test(low)) return 'facepalm';
+      if (/\b(berhasil|menang|hebat|sukses|selamat|juara|lega)\b/.test(low)) return 'celebrate';
+      if (/\b(tuas|tarik|nyalakan|tekan|klik|aktifkan|mulai)\b/.test(low)) return 'pull_lever';
+      if (/\b(jalan|pindah|lanjut|pergi|menuju|melangkah)\b/.test(low)) return 'walk';
+      if (/\b(lihat|tunjuk|bukti|fakta|angka|data|grafik)\b/.test(low)) return 'point';
+      if (idx === 0) return 'talk';
+      if (idx === total - 1) return 'celebrate';
+      const fallbackCycle = ['talk', 'point', 'think', 'walk', 'shock', 'pull_lever', 'celebrate'];
+      return fallbackCycle[idx % fallbackCycle.length];
+    };
+
+    const lines = [];
+    for (let i = 0; i < beatCount; i++) {
+      const t0 = segs[i] ? Number(segs[i][0]) : (totalDur * i) / beatCount;
+      const t1 = segs[i] ? Number(segs[i][1]) : (totalDur * (i + 1)) / beatCount;
+      const rawLine = chunks[i % chunks.length] || topic;
+      const zoneNum = i + 1;
+
+      let camCue;
+      if (i === 0) {
+        camCue = `Wide ke Medium di Zona 1 #world (zoom 1.08 -> 1.15, paralel say)`;
+      } else if (i === beatCount - 1) {
+        camCue = `Pull-Back Resolusi di Zona ${zoneNum} #world (zoom 1.05, napas kamera)`;
+      } else if (i === beatCount - 2 && beatCount >= 4) {
+        camCue = `Push-In klimaks ke Zona ${zoneNum} #world (zoom 1.34 + bump pada kata kunci)`;
+      } else if (i % 2 === 1) {
+        camCue = `Pan #world menyusur ke Zona ${zoneNum} (power2.inOut)`;
+      } else {
+        camCue = `Medium Close-Up Zona ${zoneNum} #world (zoom 1.24 + bump)`;
+      }
+
+      let poseCue;
+      if (isStickman) {
+        const preset = pickPreset(rawLine, i, beatCount);
+        poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron`;
+      } else if (isDiorama) {
+        poseCue = i === 0
+          ? 'Paralaks 5 lapis karton #layerSky..#layerFg masuk bertahap + feDropShadow'
+          : (i === beatCount - 1
+            ? 'Semua lapis diorama terbuka lebar + kilau partikel kertas live(t)'
+            : 'Geser paralaks antar-lapis karton + subjek pop stagger 60ms');
+      } else if (isCaptionsGs) {
+        poseCue = i === 0
+          ? 'Takarir Word-Synced pop masuk + sorot kata kunci (#FFDD2E / #B91C1C)'
+          : 'Ganti chunk 3-4 kata sinkron SEG + skala pop kata aktif di live(t)';
+      } else {
+        poseCue = `Masuk subjek stagger 60ms + gerak mikro deterministik live(t)`;
+      }
+
+      const keywords = rawLine
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 4 && !stopWords.has(w))
+        .slice(0, 2);
+      const propCue = isCaptionsGs
+        ? `Overlay outline tebal #0B0D12 di atas latar #00FF00 (${keywords.join(', ') || topic || 'teks'})`
+        : (keywords.length ? `Ilustrasi/ikon ${keywords.join(' & ')} berbayangan kontak` : `Properti visual utama ${topic || 'cerita'}`);
+
+      const screenWords = rawLine.split(/\s+/).filter(Boolean).slice(0, 7).join(' ');
+      const numLabel = String(i + 1).padStart(2, '0');
+      lines.push(
+        `Beat ${numLabel} (${t0.toFixed(2)}s - ${t1.toFixed(2)}s): [Kamera #world: ${camCue}] + [Pose/Aksi: ${poseCue}] + [Properti: ${propCue}] + [Teks Layar: "${screenWords}"]`
+      );
+    }
+    return lines.join('\n');
+  }
+
   function getStarterPromptGuide(starter, stickmanStyle = 'B1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
@@ -1942,7 +2180,17 @@
     }
     if (id === 'stickman') {
       return [
-        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 21 gaya (${getStickmanStyle(stickmanStyle).id} = ${getStickmanStyle(stickmanStyle).label} di grup B1-B8 Code Engine, A1-A9 adaptasi Mode A, atau C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau putar rig sendi stickman HANYA lewat proxy manual J(), hadirkan ekspresi wajah dinamis + kontak properti panggung, minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync + SFX CC0 ringan (assets/sfx/), dan gerak 100% deterministik lewat live(t).`
+        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 21 gaya (${getStickmanStyle(stickmanStyle).id} = ${getStickmanStyle(stickmanStyle).label} di grup B1-B8 Code Engine, A1-A9 adaptasi Mode A, atau C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau putar rig sendi stickman HANYA lewat proxy manual J(), gunakan kamus ACTING_PRESETS via act(presetName, t0, t1, t) + kontak properti panggung, terapkan Word-Synced Caption deterministik WCAG AA pada say() dan prinsip One-World Shotlist (#world), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync + SFX CC0 ringan (assets/sfx/), dan gerak 100% deterministik lewat live(t).`
+      ];
+    }
+    if (id === 'paper-diorama') {
+      return [
+        `- Mesin 10 Paper Diorama (references/paper-diorama.md, assets/starter-paper-diorama.html): bangun minimal 4 lapis kedalaman karton 3D (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan) memakai SVG berlapis dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence, gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong, serta terapkan Word-Synced Caption tebal di tengah-bawah dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+      ];
+    }
+    if (id === 'captions-gs') {
+      return [
+        `- Mesin 11 Green-Screen Captions (assets/starter-captions-greenscreen.html): render takarir kinetik Word-Synced per-kata/per-frasa yang sinkron deterministik dengan SEG dan PARA di live(t), latar hijau chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     return [
@@ -1956,22 +2204,30 @@
     const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
     const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
+    const beatSheet = String(spec.beatSheet || '').trim();
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const hasScript = String(scriptText || '').trim();
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
-    const refList = starter.refs && starter.refs.includes('references/stickman-director.md')
-      ? `${starter.refs}, references/architecture.md`
-      : (isStickman
-        ? `references/stickman-director.md, ${starter.refs}, references/architecture.md`
-        : `${starter.refs}, references/architecture.md`);
-    const starterGuides = isStickman && starter.id !== 'stickman'
-      ? [...getStarterPromptGuide(starter, stStyle.id), ...getStarterPromptGuide(getStarter('stickman'), stStyle.id)]
-      : getStarterPromptGuide(starter, stStyle.id);
-    const extraStickmanStarterLine = isStickman && starter.id !== 'stickman'
-      ? [`- Starter Referensi Stickman: assets/starter-stickman.html`]
-      : [];
+    const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
+    const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
+    const refParts = String(starter.refs || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (isStickman && !refParts.includes('references/stickman-director.md')) refParts.unshift('references/stickman-director.md');
+    if (isPaperDiorama && !refParts.includes('references/paper-diorama.md')) refParts.unshift('references/paper-diorama.md');
+    if (!refParts.includes('references/architecture.md')) refParts.push('references/architecture.md');
+    const refList = refParts.join(', ');
+
+    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id));
+
+    const extraStarterLines = [];
+    if (isStickman && starter.id !== 'stickman') extraStarterLines.push('- Starter Referensi Stickman: assets/starter-stickman.html');
+    if (isPaperDiorama && starter.id !== 'paper-diorama') extraStarterLines.push('- Starter Referensi Paper Diorama: assets/starter-paper-diorama.html');
+    if (isCaptionsGs && starter.id !== 'captions-gs') extraStarterLines.push('- Starter Referensi Green-Screen Captions: assets/starter-captions-greenscreen.html');
+
     const safeTopicCmd = String(spec.topic || 'topik video').replace(/["`$\r\n]/g, ' ').trim() || 'topik video';
     const hasAiAssets = Boolean(stickmanAssets && (stickmanAssets.bg || (Array.isArray(stickmanAssets.sprites) && stickmanAssets.sprites.length)));
     const stickmanExtraLines = isStickman
@@ -2023,7 +2279,7 @@
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Starter Wajib: ${starter.file} (${starter.name})`,
-      ...extraStickmanStarterLine,
+      ...extraStarterLines,
       ...stickmanExtraLines,
       `- Referensi Wajib Dibaca: ${refList}`,
       `- Rasio & Resolusi: ${ratio} (${dim})`,
@@ -2036,6 +2292,7 @@
       `- Suara / VO: ${audioInstr}`,
       `- Poin Utama / Alur Cerita:`,
       points,
+      ...(beatSheet ? [`- Rencana Beat Sheet per Segmen (WAJIB diikuti):`, beatSheet] : []),
       ``,
       `Langkah Kerja: ${workflowStep}`
     ].join('\n');
@@ -2340,10 +2597,14 @@
     const concept = getSceneConcept(spec.concept);
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
+    const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
+    const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
+    const beatSheet = String(spec.beatSheet || '').trim();
     const savedAssets = stickmanAssets !== undefined ? stickmanAssets : (isStickman ? await getPayload('stickman_assets') : null);
     const hasAiAssets = Boolean(savedAssets && (savedAssets.bg || (Array.isArray(savedAssets.sprites) && savedAssets.sprites.length)));
     const templateCode = await loadStarterTemplate(starter);
     const stickmanRefDoc = isStickman ? await loadLocalTextFile('references/stickman-director.md', 80000) : '';
+    const paperDioramaRefDoc = isPaperDiorama ? await loadLocalTextFile('references/paper-diorama.md', 60000) : '';
     const stickmanStarterDoc = (isStickman && starter.id !== 'stickman')
       ? await loadLocalTextFile('assets/starter-stickman.html', 120000)
       : '';
@@ -2360,12 +2621,24 @@
         ? [
           `Aturan Khusus Stickman Director (21 Gaya + Hybrid AI Sprite, references/stickman-director.md):`,
           `- Kunci const STYLE_ID = '${stStyle.id}'; (${stStyle.label}) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
-          `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), lengkapi dengan ekspresi wajah dinamis + kontak properti panggung.`,
-          `- Dukung window.STAGE_ASSETS = { bg, sprites, props } untuk mode Hybrid AI Sprite (pose switching per SEG[i] & squash-stretch deterministik) dengan fallback otomatis ke rig vektor SVG 21 gaya.`,
+          `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), manfaatkan kamus ACTING_PRESETS lewat act(presetName, t0, t1, t), dan lengkapi kontak properti panggung serta prinsip One-World Shotlist (#world).`,
+          `- Terapkan Word-Synced Caption deterministik pada say() dan dukung window.STAGE_ASSETS = { bg, sprites, props } untuk mode Hybrid AI Sprite dengan fallback otomatis ke rig vektor SVG 21 gaya.`,
           hasAiAssets ? `- Aset AI Stickman (${stStyle.id}) sudah disiapkan di proyek dan akan disuntikkan otomatis ke window.STAGE_ASSETS pada HTML hasil.` : '',
           `- Terapkan Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), deterministik murni di live(t), serta panel #dbg di luar #stage dengan kontrol >= 48px.`
         ].filter(Boolean).join('\n')
-        : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`);
+        : (isPaperDiorama
+          ? [
+            `Aturan Khusus Paper Diorama (Karton 3D Berlapis, references/paper-diorama.md):`,
+            `- Bangun minimal 4 lapis kedalaman karton SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence.`,
+            `- Gerakkan kamera paralaks #world deterministik di live(t) tanpa tepi kosong dan tampilkan Word-Synced Caption tebal di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
+          ].join('\n')
+          : (isCaptionsGs
+            ? [
+              `Aturan Khusus Green-Screen Captions (Chroma #00FF00):`,
+              `- Render takarir kinetik Word-Synced per-kata/per-frasa yang sinkron deterministik dengan SEG dan PARA di live(t).`,
+              `- Gunakan latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+            ].join('\n')
+            : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`)));
 
     const prompt = [
       `Buat SATU berkas HTML5 mandiri (index.html lengkap, siap dibuka langsung lewat file://) untuk video motion graphics profesional.`,
@@ -2382,6 +2655,7 @@
       `- Konsep & Kerangka Adegan Wajib: ${concept.label}`,
       `  Resep Kerangka Adegan: ${concept.recipe}`,
       `- Poin Utama / Cerita: ${spec.points || 'Susun adegan yang hidup, beralur logis, dan tidak berbentuk slide statis.'}`,
+      beatSheet ? `- Rencana Beat Sheet per Segmen:\n${beatSheet}` : '',
       scriptText ? `- Naskah VO:\n${scriptText}` : '- Mode tanpa narasi teks VO.',
       voMeta && voMeta.snippet ? `- Konstanta Timing Audio VO (WAJIB dipakai agar visual mengikuti jeda napas):\n${voMeta.snippet}` : '',
       ``,
@@ -2394,6 +2668,7 @@
       `6. Kontrak Durasi Panjang (> 60 Detik): timeline dan animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> ditulis tuntas.`,
       canvasRules,
       stickmanRefDoc ? `\nReferensi Wajib Stickman Director (references/stickman-director.md):\n${stickmanRefDoc}` : '',
+      paperDioramaRefDoc ? `\nReferensi Wajib Paper Diorama (references/paper-diorama.md):\n${paperDioramaRefDoc}` : '',
       templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
       stickmanStarterDoc ? `\nReferensi Template Stickman Director (assets/starter-stickman.html):\n${stickmanStarterDoc}` : '',
       ``,
@@ -4278,6 +4553,7 @@
     VOICES,
     STYLE_DIRECTIONS,
     SCENE_CONCEPTS,
+    SCRIPT_FORMULAS,
     STICKMAN_STYLES,
     DEFAULT_MODELS,
     getStarter,
@@ -4285,6 +4561,7 @@
     populateVoiceSelect,
     getStyleDir,
     getSceneConcept,
+    getScriptFormula,
     getStickmanStyle,
     setStatus,
     copyText,
@@ -4334,6 +4611,7 @@
     drawWaveform,
     fetchGeminiModels,
     buildScriptPrompt,
+    buildBeatSheet,
     generateScript,
     generateTtsWav,
     previewVoiceSample,

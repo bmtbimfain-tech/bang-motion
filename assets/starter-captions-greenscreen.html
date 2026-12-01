@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="id">
+<!-- Made with the Bang Motion skill v1.19.0 by Bang Tutorial (https://youtube.com/bangtutorial) - MIT - https://github.com/bangtutorial/bang-motion -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter Green-Screen Captions: Takarir Kinetik Word-Synced Chroma #00FF00</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --w:1080px;--h:1920px;--stage-bg:#00FF00;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0F1218;overflow:hidden}
+  body[data-bg="dark"]{background:#090B0E}
+  body[data-bg="transparent"]{
+    background-color:#151821;
+    background-image:repeating-conic-gradient(#1E2330 0% 25%,#141822 0% 50%);
+    background-size:28px 28px;
+  }
+  #stage{
+    position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;
+    background:var(--stage-bg);font-family:"Montserrat","Plus Jakarta Sans",system-ui,sans-serif;
+  }
+  #stage[data-bg="green"]{background:#00FF00}
+  #stage[data-bg="dark"]{background:#101216}
+  #stage[data-bg="transparent"]{background:transparent}
+
+  #world{position:absolute;inset:0;will-change:transform}
+  .safe{position:absolute;inset:64px 120px 72px;pointer-events:none}
+  [data-ratio="9:16"] .safe{inset:190px 72px 260px}
+
+  .safe-guide{
+    display:none;position:absolute;inset:0;
+    border:3px dashed rgba(255,255,255,.78);border-radius:16px;
+    box-shadow:inset 0 0 0 2px rgba(11,13,18,.65);
+  }
+  #stage[data-debug="1"] .safe-guide{display:block}
+
+  #captionLayer{
+    position:absolute;left:0;right:0;bottom:48px;min-height:170px;
+    display:flex;justify-content:center;align-items:flex-end;pointer-events:none;
+  }
+  .cap-kinetic{
+    position:absolute;left:50%;bottom:0;transform:translate3d(-50%,0,0);
+    width:max-content;max-width:96%;
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 14px;
+    padding:12px 16px;text-align:center;opacity:0;visibility:hidden;
+  }
+  .cap-kinetic .w{
+    display:inline-block;white-space:nowrap;padding:4px 12px;border-radius:14px;
+    font-family:"Montserrat","Plus Jakarta Sans",system-ui,sans-serif;
+    font-weight:900;font-size:66px;line-height:1.18;letter-spacing:-.015em;
+    color:#FFFFFF;
+    text-shadow:
+      -4px -4px 0 #0B0D12, 4px -4px 0 #0B0D12, -4px 4px 0 #0B0D12, 4px 4px 0 #0B0D12,
+      0 -4px 0 #0B0D12, 0 4px 0 #0B0D12, -4px 0 0 #0B0D12, 4px 0 0 #0B0D12,
+      0 8px 0 #0B0D12;
+    transform-origin:center bottom;
+  }
+  [data-ratio="16:9"] .cap-kinetic .w{font-size:74px}
+  .cap-kinetic .w.is-upcoming{color:#E2E8F0}
+  .cap-kinetic .w.is-spoken{color:#FFFFFF}
+  .cap-kinetic .w.is-active{
+    background:#FFDD2E;color:#0B0D12;
+    border:4px solid #0B0D12;padding:4px 18px;
+    box-shadow:0 7px 0 #0B0D12;text-shadow:none;
+  }
+  .cap-kinetic .w.is-active.kw{
+    background:#B91C1C;color:#FFFFFF;
+    border:4px solid #0B0D12;
+    box-shadow:0 7px 0 #0B0D12;text-shadow:none;
+  }
+
+  #dbg,#dbg *{box-sizing:border-box}
+  #dbg{
+    position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);
+    width:min(94vw,860px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
+    padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.18);
+    color:#F2F4F8;font:600 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;z-index:50;
+    touch-action:manipulation;user-select:none;
+  }
+  #dbg button,#dbg select{
+    min-height:48px;min-width:74px;padding:0 14px;background:#282E3B;color:#FFFFFF;
+    border:1px solid rgba(255,255,255,.18);border-radius:10px;font:inherit;cursor:pointer;
+    transition:transform .1s,background .15s,opacity .15s;
+  }
+  #dbg select{min-width:196px}
+  #dbg button:not(:disabled):hover,#dbg select:not(:disabled):hover{background:#343C4D}
+  #dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
+  #dbg button:disabled,#dbg select:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
+  #dbg button:focus-visible,#dbg select:focus-visible,#dScrub:focus-visible{outline:2px solid #FFDD2E;outline-offset:2px}
+  #dbg #dExport{
+    min-width:142px;background:#1E3A5F;border-color:rgba(140,185,255,.35);
+    font-variant-numeric:tabular-nums;
+  }
+  #dbg #dExport:not(:disabled):hover{background:#264A78}
+  #dbg #dExport[data-rec="1"]{
+    opacity:1;cursor:wait;
+    background:linear-gradient(90deg,#2B5B9E var(--p,0%),#182940 var(--p,0%));
+    border-color:#5C9CE6;
+  }
+  #dbg #dExport[data-err="1"]{opacity:1;background:#6E2323;border-color:#E07A7A}
+  #dScrub{
+    flex:1 1 180px;min-width:0;height:48px;min-height:48px;margin:0;
+    background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none;
+  }
+  #dScrub::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.24)}
+  #dScrub::-webkit-slider-thumb{
+    -webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;
+    background:#FFDD2E;border:2px solid #0B0D12;box-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
+  #dScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.24)}
+  #dScrub::-moz-range-thumb{
+    width:26px;height:26px;border-radius:50%;
+    background:#FFDD2E;border:2px solid #0B0D12;box-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
+  #dClock{font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right;font-size:14px;color:#DCE1EC}
+  @media(max-width:600px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}#dbg select{flex:1 1 160px}}
+  @media(max-width:420px){#dbg #dExport{flex:1 1 100%;order:2}}
+</style>
+</head>
+<body>
+<div id="stage" data-bg="green">
+  <div id="world">
+    <div class="safe">
+      <div class="safe-guide" aria-hidden="true"></div>
+      <div id="captionLayer">
+        <div id="capStage" class="say cap-kinetic" aria-live="off"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="dbg" role="region" aria-label="Kontrol timeline Green-Screen Captions">
+  <button id="dPlay" type="button">Pause</button>
+  <button id="dReset" type="button">Reset</button>
+  <select id="dBg" aria-label="Pilih mode latar chroma">
+    <option value="green">Chroma Green #00FF00</option>
+    <option value="dark">Preview Gelap</option>
+    <option value="transparent">Transparan</option>
+  </select>
+  <input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+  <span id="dClock">0.00s</span>
+  <button id="dExport" type="button">Export Video</button>
+</div>
+<audio id="vo" src="" preload="auto"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const q = new URLSearchParams(location.search);
+
+/* Konfigurasi rasio, latar chroma, dan timing SEG/PARA */
+const ASPECT = '9:16';
+const BG_DEFAULT = 'green';
+const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
+const PORTRAIT = RATIO === '9:16';
+const W = PORTRAIT ? 1080 : 1920;
+const H = PORTRAIT ? 1920 : 1080;
+
+const SEG = [0, 3.8, 7.6, 11.4];
+const PARA = [0, 7.6];
+const DUR = 15.2;
+
+const CAPTIONS = [
+  { text: 'Jangan buang waktu edit takarir manual', keyWords: ['waktu', 'manual'] },
+  { text: 'Setiap kata menyala tepat mengikuti suara', keyWords: ['menyala', 'suara'] },
+  { text: 'Latar hijau murni siap tempel di editor', keyWords: ['hijau', 'editor'] },
+  { text: 'Hasil tajam aman di layar vertikal', keyWords: ['tajam', 'vertikal'] }
+];
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smoothstep = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
+
+let ACTIVE_BG = normalizeBg(q.get('bg') || BG_DEFAULT);
+function normalizeBg(raw) {
+  const v = String(raw || '').toLowerCase();
+  if (v === 'dark' || v === 'transparent' || v === 'green') return v;
+  return 'green';
+}
+
+function setBg(mode) {
+  ACTIVE_BG = normalizeBg(mode);
+  const st = $('#stage');
+  if (st) st.dataset.bg = ACTIVE_BG;
+  document.body.dataset.bg = ACTIVE_BG;
+  const sel = $('#dBg');
+  if (sel && sel.value !== ACTIVE_BG) sel.value = ACTIVE_BG;
+  return ACTIVE_BG;
+}
+
+document.documentElement.dataset.ratio = RATIO;
+document.documentElement.style.setProperty('--w', W + 'px');
+document.documentElement.style.setProperty('--h', H + 'px');
+if (q.has('debug')) $('#stage').dataset.debug = '1';
+setBg(ACTIVE_BG);
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  $('#stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* Pemecah frasa 3-4 kata per layar dan penjadwalan bobot deterministik */
+function buildPhraseChunks(text, keyWords = [], maxWords = 4) {
+  const kwSet = new Set(keyWords.map(k => String(k).toLowerCase()));
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const items = words.map(w => {
+    const clean = w.toLowerCase().replace(/[^a-z0-9]/gi, '');
+    return { text: w, isKey: kwSet.has(clean), weight: Math.max(2, w.length) };
+  });
+  const chunks = [];
+  for (let i = 0; i < items.length; i += maxWords) {
+    chunks.push(items.slice(i, i + maxWords));
+  }
+  return chunks;
+}
+
+const CAP_TRACKS = CAPTIONS.map((item, idx) => {
+  const start = (SEG[idx] !== undefined ? SEG[idx] : idx * 3.8) + 0.12;
+  const nextEdge = idx + 1 < SEG.length ? SEG[idx + 1] : DUR;
+  const end = Math.max(start + 0.5, nextEdge - 0.30);
+  const chunks = buildPhraseChunks(item.text, item.keyWords, PORTRAIT ? 3 : 4);
+  const flat = chunks.flat();
+  const totalW = flat.reduce((a, b) => a + b.weight, 0) || 1;
+  let acc = 0;
+  const wordBounds = [];
+  chunks.forEach((chunk, cIdx) => {
+    chunk.forEach((word, wIdx) => {
+      const b0 = acc / totalW;
+      acc += word.weight;
+      wordBounds.push({ cIdx, wIdx, b0, b1: acc / totalW });
+    });
+  });
+  let paraIdx = 0;
+  for (let p = 0; p < PARA.length; p++) {
+    if ((SEG[idx] || 0) >= PARA[p] - 0.05) paraIdx = p;
+  }
+  return { idx, start, end, chunks, wordBounds, paraIdx };
+});
+
+const capStage = $('#capStage');
+let renderedSig = '';
+let renderedSpans = [];
+
+function ensureChunkDom(track, cIdx) {
+  const sig = `${track.idx}:${cIdx}`;
+  if (renderedSig === sig && renderedSpans.length) return;
+  renderedSig = sig;
+  capStage.textContent = '';
+  renderedSpans = [];
+  const chunk = track.chunks[cIdx] || [];
+  chunk.forEach(word => {
+    const sp = document.createElement('span');
+    sp.className = 'w' + (word.isKey ? ' kw' : '');
+    sp.textContent = word.text;
+    capStage.appendChild(sp);
+    renderedSpans.push(sp);
+  });
+}
+
+function live(t) {
+  let activeTrack = null;
+  for (let i = 0; i < CAP_TRACKS.length; i++) {
+    const tr = CAP_TRACKS[i];
+    if (t >= tr.start && t <= tr.end) { activeTrack = tr; break; }
+  }
+
+  if (!activeTrack) {
+    capStage.style.opacity = '0';
+    capStage.style.visibility = 'hidden';
+    return;
+  }
+
+  const span = Math.max(0.2, activeTrack.end - activeTrack.start);
+  const p = clamp((t - activeTrack.start) / span, 0, 0.9999);
+  let activeEntry = activeTrack.wordBounds[0];
+  for (let i = 0; i < activeTrack.wordBounds.length; i++) {
+    const wb = activeTrack.wordBounds[i];
+    if (p >= wb.b0 && p < wb.b1) { activeEntry = wb; break; }
+    if (p >= wb.b1) activeEntry = wb;
+  }
+
+  ensureChunkDom(activeTrack, activeEntry.cIdx);
+
+  const paraStart = PARA[activeTrack.paraIdx] !== undefined ? PARA[activeTrack.paraIdx] : activeTrack.start;
+  const paraBoost = 1 + (1 - smoothstep(clamp((t - paraStart) / 0.22, 0, 1))) * 0.05;
+  const enterP = smoothstep(clamp((t - activeTrack.start) / 0.12, 0, 1));
+  const exitP = smoothstep(clamp((activeTrack.end - t) / 0.14, 0, 1));
+  const op = Math.max(0.2, Math.min(enterP, exitP));
+  const liftY = (1 - enterP) * 14;
+
+  capStage.style.opacity = op.toFixed(3);
+  capStage.style.visibility = 'visible';
+  capStage.style.transform = `translate3d(-50%,${liftY.toFixed(1)}px,0) scale(${paraBoost.toFixed(3)})`;
+
+  const wSpan = Math.max(0.01, activeEntry.b1 - activeEntry.b0);
+  const wp = clamp((p - activeEntry.b0) / wSpan, 0, 1);
+  const popScale = 1 + 0.12 * Math.sin(wp * Math.PI);
+
+  for (let i = 0; i < renderedSpans.length; i++) {
+    const sp = renderedSpans[i];
+    const isAct = i === activeEntry.wIdx;
+    const isSpoken = i < activeEntry.wIdx;
+    sp.classList.toggle('is-active', isAct);
+    sp.classList.toggle('is-spoken', isSpoken);
+    sp.classList.toggle('is-upcoming', i > activeEntry.wIdx);
+    sp.style.transform = isAct ? `translateY(-4px) scale(${popScale.toFixed(3)})` : 'none';
+  }
+}
+
+/* Master timeline GSAP deterministik */
+const tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
+tl.to({}, { duration: DUR }, 0);
+
+const vo = $('#vo'), hasVO = !!vo.getAttribute('src');
+let audioOn = false;
+function start() {
+  tl.play(0);
+  if (hasVO) {
+    vo.currentTime = 0;
+    vo.play().then(() => { audioOn = true; }).catch(() => {});
+  }
+}
+tl.eventCallback('onComplete', () => start());
+gsap.ticker.add(() => {
+  if (!audioOn || tl.paused()) return;
+  const cur = tl.time();
+  if (Math.abs(vo.currentTime - cur) > .12) vo.currentTime = cur;
+});
+
+window.OPENER = {
+  W, H, DURATION: DUR, tl, ready: false,
+  seek(t) { tl.pause(t, false); live(t); if (gsap.ticker.tick) gsap.ticker.tick(); },
+  play: start,
+  setBg
+};
+
+/* Helper footage terikat timeline */
+var CLIPS = CLIPS || [];
+function clip(el, o) {
+  o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
+  try { el.pause(); } catch (_) {}
+  var c = { el: el, at: o.at || 0, inT: o.in || 0, out: (o.out == null ? null : o.out), rate: o.rate || 1, hold: !!o.hold };
+  CLIPS.push(c);
+  return c;
+}
+function clipTime(c, t) {
+  var end = c.out != null ? c.out : (isFinite(c.el.duration) ? c.el.duration : 1e9);
+  var lt = (t - c.at) * c.rate;
+  if (lt < 0) return null;
+  var vt = c.inT + lt;
+  if (vt > end - 1 / 120) { if (!c.hold) return null; vt = end - 1 / 60; }
+  return vt;
+}
+function syncClips(t, playing) {
+  for (var i = 0; i < CLIPS.length; i++) {
+    var c = CLIPS[i], v = c.el, vt = clipTime(c, t);
+    if (vt === null) { if (!v.paused) v.pause(); continue; }
+    if (playing) {
+      if (v.playbackRate !== c.rate) v.playbackRate = c.rate;
+      if (v.paused) v.play().catch(function () {});
+      if (Math.abs(v.currentTime - vt) > .2) v.currentTime = vt;
+    } else {
+      if (!v.paused) v.pause();
+      if (Math.abs(v.currentTime - vt) > 1 / 90) v.currentTime = vt;
+    }
+  }
+}
+function seekClips(t) {
+  return Promise.all(CLIPS.map(function (c) {
+    return new Promise(function (res) {
+      var v = c.el, vt = clipTime(c, t);
+      try { v.pause(); } catch (_) {}
+      if (vt === null) return res();
+      var fin = function () { requestAnimationFrame(function () { requestAnimationFrame(res); }); };
+      if (Math.abs(v.currentTime - vt) < 1 / 240 && v.readyState >= 2) return fin();
+      var to = setTimeout(res, 4000);
+      v.addEventListener('seeked', function h() { v.removeEventListener('seeked', h); clearTimeout(to); fin(); });
+      v.currentTime = vt;
+    });
+  }));
+}
+gsap.ticker.add(function () { if (CLIPS.length) syncClips(window.OPENER.tl.time(), !window.OPENER.tl.paused()); });
+window.OPENER.clipsReady = function () { return CLIPS.every(function (c) { return c.el.readyState >= 2; }); };
+window.OPENER.seekFrame = function (t) { window.OPENER.seek(t); return seekClips(t); };
+
+addEventListener('keydown', e => {
+  if (/^[rR]$/.test(e.key)) start();
+  if (e.code === 'Space') { e.preventDefault(); tl.paused() ? tl.play() : tl.pause(); }
+});
+
+/* Panel ?debug=1 di luar #stage & Export Video */
+if (q.has('debug')) {
+  const dbg = $('#dbg'); dbg.style.display = 'flex';
+  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), bgSel = $('#dBg'), expBtn = $('#dExport');
+  let drag = false, recording = false, resetTm = 0;
+
+  bgSel.value = ACTIVE_BG;
+  bgSel.addEventListener('change', () => { if (!recording) setBg(bgSel.value); });
+
+  gsap.ticker.add(() => {
+    if (recording) return;
+    if (!drag) sc.value = String(tl.time() / DUR * 1000);
+    ck.textContent = tl.time().toFixed(2) + 's';
+    pl.textContent = tl.paused() ? 'Play' : 'Pause';
+  });
+  sc.addEventListener('pointerdown', () => { if (recording) return; drag = true; tl.pause(); if (hasVO) vo.pause(); });
+  addEventListener('pointerup', () => { drag = false; });
+  addEventListener('pointercancel', () => { drag = false; });
+  sc.addEventListener('input', () => {
+    if (recording) return;
+    const t = sc.value / 1000 * DUR;
+    window.OPENER.seek(t);
+    if (hasVO) vo.currentTime = t;
+  });
+  pl.onclick = () => {
+    if (recording) return;
+    if (tl.paused()) {
+      if (tl.progress() >= 1) tl.progress(0);
+      tl.play();
+      if (hasVO) { vo.currentTime = tl.time(); vo.play().then(() => { audioOn = true; }).catch(() => {}); }
+    } else {
+      tl.pause();
+      if (hasVO) vo.pause();
+    }
+  };
+  rst.onclick = () => { if (!recording) start(); };
+  expBtn.onclick = async () => {
+    if (recording) return;
+    clearTimeout(resetTm); recording = true; tl.pause(); if (hasVO) vo.pause();
+    [pl, rst, bgSel, sc, expBtn].forEach(el => { el.disabled = true; });
+    expBtn.dataset.rec = '1'; expBtn.removeAttribute('data-err'); expBtn.setAttribute('aria-busy', 'true');
+    expBtn.style.setProperty('--p', '0%'); expBtn.textContent = 'Menyiapkan...';
+    let ssCtx = null, destroyCtxFn = null, ok = false;
+    try {
+      await document.fonts.ready;
+      const stageEl = $('#stage'), fps = Math.max(12, Math.min(60, Number(q.get('fps')) || 30));
+      const total = Math.max(1, Math.ceil(DUR * fps));
+      const isAlpha = ACTIVE_BG === 'transparent';
+      const outCv = document.createElement('canvas'); outCv.width = W; outCv.height = H;
+      const outCtx = outCv.getContext('2d', { alpha: isAlpha });
+      const bgFill = ACTIVE_BG === 'dark' ? '#101216' : '#00FF00';
+      const { createContext, destroyContext, domToCanvas } = await import('https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/+esm');
+      destroyCtxFn = destroyContext;
+      ssCtx = await createContext(stageEl, {
+        width: W, height: H, scale: 1, pixelRatio: 1,
+        backgroundColor: isAlpha ? null : bgFill,
+        style: { left: '0px', top: '0px', transform: 'none', margin: '0px' }
+      });
+      const drawStage = async () => {
+        const snap = await domToCanvas(ssCtx);
+        if (isAlpha) { outCtx.clearRect(0, 0, W, H); }
+        else { outCtx.fillStyle = bgFill; outCtx.fillRect(0, 0, W, H); }
+        outCtx.drawImage(snap, 0, 0, W, H);
+      };
+      let wcCfg = null;
+      if (!isAlpha && typeof VideoEncoder === 'function') {
+        const codecs = ['avc1.64002a', 'avc1.640028', 'avc1.4d002a', 'avc1.4d0028', 'avc1.42002a', 'avc1.420028', 'avc1.640032', 'avc1.420032'];
+        for (const hw of ['prefer-hardware', 'no-preference']) {
+          for (const codec of codecs) {
+            try {
+              const r = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: 8_000_000, framerate: fps, hardwareAcceleration: hw });
+              if (r && r.supported) { wcCfg = r.config; break; }
+            } catch (_) {}
+          }
+          if (wcCfg) break;
+        }
+      }
+      let blob, ext = 'mp4';
+      if (wcCfg) {
+        const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
+        const target = new ArrayBufferTarget();
+        const muxer = new Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+        let encErr = null;
+        const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+        encoder.configure(wcCfg);
+        for (let i = 0; i < total; i++) {
+          if (encErr) throw encErr;
+          const t = Math.min(DUR, i / fps);
+          await window.OPENER.seekFrame(t);
+          await new Promise(r => requestAnimationFrame(r));
+          ck.textContent = t.toFixed(2) + 's'; sc.value = String(t / DUR * 1000);
+          await drawStage();
+          while (encoder.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 12));
+          const vf = new VideoFrame(outCv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+          encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+          const pct = Math.round(((i + 1) / total) * 100);
+          expBtn.style.setProperty('--p', pct + '%'); expBtn.textContent = 'Merekam ' + pct + '%';
+        }
+        expBtn.textContent = 'Menyimpan...';
+        await encoder.flush(); encoder.close(); muxer.finalize();
+        blob = new Blob([target.buffer], { type: 'video/mp4' });
+      } else {
+        if (typeof MediaRecorder !== 'function' || typeof outCv.captureStream !== 'function') throw new Error('Browser tidak mendukung perekaman video');
+        const mimes = isAlpha
+          ? ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+          : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+        const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const stream = outCv.captureStream(0), track = stream.getVideoTracks()[0];
+        const chunks = [];
+        const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : { videoBitsPerSecond: 8_000_000 });
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        const done = new Promise((res, rej) => { rec.onstop = res; rec.onerror = e => rej(e.error || e); });
+        rec.start();
+        for (let i = 0; i < total; i++) {
+          const t = Math.min(DUR, i / fps);
+          await window.OPENER.seekFrame(t);
+          await new Promise(r => requestAnimationFrame(r));
+          ck.textContent = t.toFixed(2) + 's'; sc.value = String(t / DUR * 1000);
+          await drawStage();
+          if (track && track.requestFrame) track.requestFrame();
+          await new Promise(r => setTimeout(r, Math.round(1000 / fps)));
+          const pct = Math.round(((i + 1) / total) * 100);
+          expBtn.style.setProperty('--p', pct + '%'); expBtn.textContent = 'Merekam ' + pct + '%';
+        }
+        expBtn.textContent = 'Menyimpan...'; rec.stop(); await done;
+        stream.getTracks().forEach(tr => tr.stop());
+        ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        blob = new Blob(chunks, { type: mime || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
+      }
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `bang-motion-captions-${ACTIVE_BG}-${W}x${H}.${ext}`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      ok = true; expBtn.style.setProperty('--p', '100%'); expBtn.textContent = 'Selesai!';
+    } catch (err) {
+      console.error(err); expBtn.dataset.err = '1'; expBtn.textContent = 'Gagal ekspor';
+    } finally {
+      if (ssCtx && destroyCtxFn) try { destroyCtxFn(ssCtx); } catch (_) {}
+      recording = false; expBtn.removeAttribute('data-rec'); expBtn.removeAttribute('aria-busy');
+      [pl, rst, bgSel, sc, expBtn].forEach(el => { el.disabled = false; });
+      window.OPENER.seek(0); ck.textContent = '0.00s'; sc.value = '0'; pl.textContent = 'Play';
+      resetTm = setTimeout(() => { expBtn.removeAttribute('data-err'); expBtn.style.removeProperty('--p'); expBtn.textContent = 'Export Video'; }, ok ? 1800 : 3000);
+    }
+  };
+}
+
+document.fonts.ready.then(() => {
+  live(0);
+  window.OPENER.ready = true;
+  if (q.has('clean')) return;
+  if (!hasVO) { start(); return; }
+  vo.play().then(() => { audioOn = true; vo.currentTime = 0; tl.play(0); }).catch(() => {
+    const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); start(); };
+    addEventListener('pointerdown', go);
+    addEventListener('keydown', go);
+  });
+});
+</script>
+</body>
+</html>
