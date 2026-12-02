@@ -527,6 +527,191 @@
     }
   ];
 
+  const OUTPUT_LANGUAGES = [
+    {
+      code: 'auto',
+      label: 'Otomatis (Sesuai Bahasa Input - Default)',
+      shortLabel: 'Otomatis',
+      nativeName: 'Otomatis',
+      countryContext: 'Menyesuaikan otomatis bahasa, konteks budaya, dan ritme penutur asli dari input pengguna',
+      unit: 'kata',
+      ratePerSec: 2.85,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'id',
+      voiceCue: 'Sesuaikan aksen, ritme napas, dan intonasi obrolan penutur asli secara autentik mengikuti bahasa naskah.',
+      sampleText: voiceId => `Halo, ini contoh suara ${voiceId} untuk narasi video Bang Motion kamu. Enak didengar, kan?`
+    },
+    {
+      code: 'id-ID',
+      label: 'Bahasa Indonesia (Natural & Komunikatif)',
+      shortLabel: 'Indonesia (ID)',
+      nativeName: 'Bahasa Indonesia',
+      countryContext: 'Indonesia (gaya obrolan kreator Indonesia sehari-hari yang dekat, mengalir, dan komunikatif)',
+      unit: 'kata',
+      ratePerSec: 2.85,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'id',
+      voiceCue: 'Pelafalan penutur asli Indonesia (id-ID) yang natural, luwes, dan komunikatif dengan ritme napas obrolan sehari-hari serta penekanan kata kunci yang hidup.',
+      sampleText: voiceId => `Halo, ini contoh suara ${voiceId} untuk narasi video Bang Motion kamu. Enak didengar, kan?`
+    },
+    {
+      code: 'en-US',
+      label: 'Inggris - Amerika (American English Native)',
+      shortLabel: 'English (US)',
+      nativeName: 'American English',
+      countryContext: 'United States (authentic American creator storytelling, crisp contractions, punchy conversational idioms)',
+      unit: 'kata',
+      ratePerSec: 2.70,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'en-US',
+      voiceCue: 'Speak with a natural General American English native accent (en-US), authentic US conversational cadence, crisp contractions, natural breathing pauses, and engaging local inflection.',
+      sampleText: voiceId => `Hey, this is ${voiceId} testing a natural American voiceover flow for your next story. Sounds clear and engaging, right?`
+    },
+    {
+      code: 'en-GB',
+      label: 'Inggris - Britania (British English Native)',
+      shortLabel: 'English (UK)',
+      nativeName: 'British English',
+      countryContext: 'United Kingdom (authentic British creator narration, crisp articulation, natural UK phrasing and understated wit)',
+      unit: 'kata',
+      ratePerSec: 2.70,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'en-GB',
+      voiceCue: 'Speak with a natural modern British English native accent (en-GB), authentic UK cadence, crisp consonants, natural breathing pauses, and engaging British conversational inflection.',
+      sampleText: voiceId => `Hello there, this is ${voiceId} sharing a crisp British voiceover preview for your story. Clean and natural, wouldn't you say?`
+    },
+    {
+      code: 'ja-JP',
+      label: 'Jepang (Nihongo - Natural Storytelling)',
+      shortLabel: 'Jepang (JA)',
+      nativeName: '日本語',
+      countryContext: 'Japan (authentic Japanese YouTube/Shorts storytelling, natural spoken particles, lively pitch accent, and smooth narrative rhythm)',
+      unit: 'karakter',
+      ratePerSec: 5.8,
+      rtl: false,
+      noSpaces: true,
+      htmlLang: 'ja',
+      voiceCue: 'Speak in natural native Japanese (ja-JP) with authentic Tokyo pitch accent, smooth spoken storytelling cadence, natural ma micro-pauses before key reveals, and local conversational inflection.',
+      sampleText: voiceId => `こんにちは、${voiceId}の日本語ナレーションサンプルです。自然なテンポで聴きやすいですよね。`
+    },
+    {
+      code: 'ko-KR',
+      label: 'Korea (Hangul - Natural Conversational)',
+      shortLabel: 'Korea (KO)',
+      nativeName: '한국어',
+      countryContext: 'South Korea (authentic Korean creator storytelling in natural spoken haeyoche style, lively hook rhythm, and relatable everyday expressions)',
+      unit: 'kata',
+      ratePerSec: 2.55,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'ko',
+      voiceCue: 'Speak in natural native Korean (ko-KR) with authentic Seoul intonation, expressive conversational endings, natural breathing pauses, and engaging Korean creator cadence.',
+      sampleText: voiceId => `안녕하세요, 지금 들으시는 목소리는 ${voiceId} 한국어 내레이션 샘플입니다. 자연스럽고 듣기 좋죠?`
+    },
+    {
+      code: 'tr-TR',
+      label: 'Turki (Turkce - Expressive Native Narration)',
+      shortLabel: 'Turki (TR)',
+      nativeName: 'Türkçe',
+      countryContext: 'Turkey (authentic Turkish creator narration with expressive emphasis, natural spoken idioms, and crisp agglutinative phrasing)',
+      unit: 'kata',
+      ratePerSec: 2.50,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'tr',
+      voiceCue: 'Speak in natural native Turkish (tr-TR) with authentic Istanbul pronunciation, expressive storytelling emphasis, natural breathing pauses, and lively local conversational inflection.',
+      sampleText: voiceId => `Merhaba, bu ${voiceId} sesiyle hazırlanan doğal Türkçe seslendirme örneği. Akıcı ve net geliyor, değil mi?`
+    },
+    {
+      code: 'ar-SA',
+      label: 'Arab (Natural Engaging Narration, RTL)',
+      shortLabel: 'Arab (AR)',
+      nativeName: 'العربية',
+      countryContext: 'Arab World / Saudi Arabia (natural modern engaging Arabic narration with eloquent flow, warm storytelling cadence, and authentic local inflection)',
+      unit: 'kata',
+      ratePerSec: 2.55,
+      rtl: true,
+      noSpaces: false,
+      htmlLang: 'ar',
+      voiceCue: 'Speak in natural native Arabic (ar-SA) with authentic clear articulation, warm engaging storytelling cadence, natural breathing pauses, and expressive local conversational inflection.',
+      sampleText: voiceId => `مرحباً، هذه عينة صوتية باللغة العربية بصوت ${voiceId} بأسلوب سرد طبيعي وواضح.`
+    },
+    {
+      code: 'es-ES',
+      label: 'Spanyol (Espanol - Energetic Native)',
+      shortLabel: 'Spanyol (ES)',
+      nativeName: 'Español',
+      countryContext: 'Spain / Spanish-speaking creators (energetic native Spanish narration, vivid conversational expressions, and punchy storytelling cadence)',
+      unit: 'kata',
+      ratePerSec: 2.90,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'es',
+      voiceCue: 'Speak in natural native Spanish (es-ES) with authentic accent, energetic conversational rhythm, natural breathing pauses, and expressive storytelling inflection.',
+      sampleText: voiceId => `Hola, esta es una prueba de voz en español natural con ${voiceId} para tu próximo video. Suena cercano y dinámico, ¿verdad?`
+    },
+    {
+      code: 'de-DE',
+      label: 'Jerman (Deutsch - Clear & Engaging)',
+      shortLabel: 'Jerman (DE)',
+      nativeName: 'Deutsch',
+      countryContext: 'Germany (clear, crisp, and engaging German creator storytelling with natural spoken phrasing and structured punchy pacing)',
+      unit: 'kata',
+      ratePerSec: 2.45,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'de',
+      voiceCue: 'Speak in natural native German (de-DE) with authentic standard pronunciation, clear engaging storytelling cadence, natural breathing pauses, and warm conversational inflection.',
+      sampleText: voiceId => `Hallo, das ist eine natürliche deutsche Stimmprobe mit ${voiceId} für dein nächstes Video. Klar und angenehm, oder?`
+    },
+    {
+      code: 'fr-FR',
+      label: 'Prancis (Francais - Expressive Native)',
+      shortLabel: 'Prancis (FR)',
+      nativeName: 'Français',
+      countryContext: 'France (expressive native French creator narration with fluid liaison, natural spoken rhythm, and vivid storytelling phrasing)',
+      unit: 'kata',
+      ratePerSec: 2.75,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'fr',
+      voiceCue: 'Speak in natural native French (fr-FR) with authentic pronunciation and fluid liaison, expressive storytelling cadence, natural breathing pauses, and lively conversational inflection.',
+      sampleText: voiceId => `Bonjour, voici un aperçu naturel de narration en français avec la voix ${voiceId}. Fluide et expressif, n'est-ce pas ?`
+    },
+    {
+      code: 'zh-CN',
+      label: 'Mandarin (Putonghua - Natural Storytelling)',
+      shortLabel: 'Mandarin (ZH)',
+      nativeName: '中文（普通话）',
+      countryContext: 'China (natural Mandarin Putonghua creator storytelling, authentic colloquial expressions, crisp four-tone delivery, and vivid pacing)',
+      unit: 'karakter',
+      ratePerSec: 4.5,
+      rtl: false,
+      noSpaces: true,
+      htmlLang: 'zh-CN',
+      voiceCue: 'Speak in natural native Mandarin Chinese (zh-CN Putonghua) with authentic tones, smooth storytelling cadence, natural breathing pauses, and expressive local conversational inflection.',
+      sampleText: voiceId => `你好，这是使用${voiceId}声音录制的自然普通话旁白示例，节奏清晰又好听，对吧？`
+    },
+    {
+      code: 'hi-IN',
+      label: 'Hindi (Natural Conversational)',
+      shortLabel: 'Hindi (HI)',
+      nativeName: 'हिन्दी',
+      countryContext: 'India (authentic conversational Hindi creator storytelling in natural Devanagari with relatable everyday cadence and lively hooks)',
+      unit: 'kata',
+      ratePerSec: 2.65,
+      rtl: false,
+      noSpaces: false,
+      htmlLang: 'hi',
+      voiceCue: 'Speak in natural native Hindi (hi-IN) with authentic Indian pronunciation, warm conversational storytelling cadence, natural breathing pauses, and expressive local inflection.',
+      sampleText: voiceId => `नमस्ते, यह ${voiceId} आवाज़ में आपकी अगली कहानी के लिए स्वाभाविक हिंदी वॉइसओवर का नमूना है। सुनने में बढ़िया है ना?`
+    }
+  ];
+
   const STICKMAN_STYLES = [
     { id: 'B1', group: 'Code Engine (B1-B8)', name: 'Minimal Line Art', label: 'B1 Minimal Line Art', promptLock: 'crisp black ink stickman on light #F8FAFC cream-paper studio, thin hand-drawn vector strokes, 2D flat editorial minimalism, clean silhouette, no text' },
     { id: 'B2', group: 'Code Engine (B1-B8)', name: 'Colorful Hand-Drawn', label: 'B2 Colorful Hand-Drawn', promptLock: 'pastel paper craft stickman illustration, warm rounded brush lines, coral orange and sky teal accents on soft #FFFDF7 off-white background, no text' },
@@ -765,6 +950,7 @@
     points: '',
     audioMode: 'use-vo',
     execMode: 'build-now',
+    outputLang: 'auto',
     scriptText: '',
     voiceName: 'Kore',
     voiceStyle: 'auto',
@@ -848,6 +1034,147 @@
       selectEl.appendChild(og);
     });
     selectEl.value = targetId;
+  }
+
+  function getOutputLanguage(code) {
+    const raw = String(code || '').trim();
+    if (!raw || raw.toLowerCase() === 'auto') return OUTPUT_LANGUAGES[0];
+    const norm = raw.toLowerCase();
+    const exact = OUTPUT_LANGUAGES.find(item => item.code.toLowerCase() === norm);
+    if (exact) return exact;
+    const prefix = norm.split(/[-_]/)[0];
+    if (prefix === 'en') return OUTPUT_LANGUAGES.find(item => item.code === 'en-US') || OUTPUT_LANGUAGES[0];
+    return OUTPUT_LANGUAGES.find(item => item.code.toLowerCase().split('-')[0] === prefix) || OUTPUT_LANGUAGES[0];
+  }
+
+  function detectLanguageFromText(text) {
+    const src = String(text || '').trim();
+    if (!src) return 'id-ID';
+    if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(src)) return 'ar-SA';
+    if (/[\u3040-\u30FF\u31F0-\u31FF]/.test(src)) return 'ja-JP';
+    if (/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/.test(src)) return 'ko-KR';
+    if (/[\u4E00-\u9FFF]/.test(src)) return 'zh-CN';
+    if (/[\u0900-\u097F]/.test(src)) return 'hi-IN';
+    if (/[ğüşöçıİĞÜŞÖÇ]/.test(src)) return 'tr-TR';
+    const low = ` ${src.toLowerCase()} `;
+    const countMatches = re => (low.match(re) || []).length;
+    const idHits = countMatches(/\b(yang|dan|atau|untuk|dengan|dalam|tidak|bukan|kamu|kita|ini|itu|adalah|kalau|karena|bisa|jadi|udah|gak|aja|padahal|kenapa|bagaimana)\b/g);
+    const enHits = countMatches(/\b(the|and|you|your|with|this|that|why|how|what|when|here|don't|it's|you're|actually|because|would|could)\b/g);
+    const esHits = countMatches(/[ñ¿¡áéíóúü]/g) + countMatches(/\b(el|la|los|las|que|para|con|por|como|pero|esta|este|porque)\b/g);
+    const deHits = countMatches(/[ßäöü]/g) + countMatches(/\b(der|die|das|und|ist|nicht|mit|für|wie|warum|auch|ein|eine)\b/g);
+    const frHits = countMatches(/[àâçéèêëîïôùûüÿœæ]/g) + countMatches(/\b(le|la|les|des|est|pour|avec|dans|mais|pas|une|cette|pourquoi)\b/g);
+    const ranked = [
+      ['id-ID', idHits],
+      ['en-US', enHits],
+      ['es-ES', esHits],
+      ['de-DE', deHits],
+      ['fr-FR', frHits]
+    ].sort((a, b) => b[1] - a[1]);
+    if (ranked[0][1] > 0 && ranked[0][1] > idHits) return ranked[0][0];
+    return 'id-ID';
+  }
+
+  function resolveOutputLanguage(code, sampleText = '') {
+    const selected = getOutputLanguage(code);
+    if (selected.code !== 'auto') {
+      return { ...selected, isAuto: false, selectedCode: selected.code };
+    }
+    const detectedCode = String(sampleText || '').trim() ? detectLanguageFromText(sampleText) : 'id-ID';
+    const resolved = getOutputLanguage(detectedCode);
+    const concrete = resolved.code === 'auto' ? (OUTPUT_LANGUAGES[1] || selected) : resolved;
+    return { ...concrete, isAuto: true, selectedCode: 'auto' };
+  }
+
+  function isRtlTextOrLang(code, text = '') {
+    return Boolean(getOutputLanguage(code).rtl || /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(text || '')));
+  }
+
+  function isNoSpaceCjkTextOrLang(code, text = '') {
+    if (getOutputLanguage(code).noSpaces) return true;
+    const src = String(text || '').trim();
+    return /[\u3040-\u30FF\u4E00-\u9FFF]/.test(src) && !/\s+/.test(src.replace(/[。！？、，\n]/g, ''));
+  }
+
+  function computeSpeechLengthBudget(durSec, langObj) {
+    const dur = Math.max(5, Math.min(600, Number(durSec) || 30));
+    const unit = langObj && langObj.unit === 'karakter' ? 'karakter' : 'kata';
+    const rate = Number(langObj && langObj.ratePerSec) || 2.85;
+    if (unit === 'karakter') {
+      const target = Math.max(30, Math.round(dur * rate));
+      const min = Math.max(24, Math.round(dur * rate * 0.93));
+      const max = Math.max(min + 12, Math.round(dur * rate * 1.08));
+      const hardFloor = Math.max(20, min - 12);
+      return { unit, ratePerSec: rate, target, min, max, hardFloor };
+    }
+    if (langObj && langObj.code === 'id-ID') {
+      const target = Math.max(14, Math.round(dur * 2.85));
+      const min = Math.max(12, Math.round(dur * 2.75));
+      const max = Math.max(min + 6, Math.round(dur * 3.05));
+      const hardFloor = Math.max(10, min - 5);
+      return { unit, ratePerSec: 2.85, target, min, max, hardFloor };
+    }
+    const target = Math.max(14, Math.round(dur * rate));
+    const min = Math.max(12, Math.round(dur * rate * 0.96));
+    const max = Math.max(min + 6, Math.round(dur * rate * 1.07));
+    const hardFloor = Math.max(10, min - 5);
+    return { unit, ratePerSec: rate, target, min, max, hardFloor };
+  }
+
+  function populateOutputLanguageSelect(selectEl, selectedCode) {
+    if (!selectEl) return;
+    selectEl.textContent = '';
+    const targetCode = getOutputLanguage(selectedCode).code;
+    OUTPUT_LANGUAGES.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.code;
+      opt.textContent = item.label;
+      if (item.code === targetCode) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = targetCode;
+  }
+
+  function splitSentencesMultilingual(text) {
+    const clean = s => String(s || '').replace(/\u2014/g, ', ').replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+    let chunks = raw.split(/\n+/).map(clean).filter(Boolean);
+    if (chunks.length <= 1) {
+      chunks = raw.split(/(?<=[.!?。！？؟])\s*/u).map(clean).filter(Boolean);
+    }
+    return chunks;
+  }
+
+  function extractKeywordsMultilingual(line, stopWords, langObj) {
+    const cleanLine = String(line || '').trim();
+    if (!cleanLine) return [];
+    if (langObj && langObj.noSpaces) {
+      const segs = cleanLine.split(/[\s、。！？，．：；「」『』（）()\[\],.!?]+/).filter(Boolean);
+      const out = [];
+      for (const s of segs) {
+        const chars = Array.from(s);
+        if (chars.length >= 2) out.push(chars.slice(0, 6).join(''));
+        if (out.length >= 2) break;
+      }
+      if (!out.length && cleanLine) {
+        const chars = Array.from(cleanLine.replace(/[\s、。！？，．]/g, ''));
+        if (chars.length) out.push(chars.slice(0, 4).join(''));
+      }
+      return out.slice(0, 2);
+    }
+    const tokens = cleanLine.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    const minLen = (langObj && (langObj.code === 'ko-KR' || langObj.code === 'ar-SA' || langObj.code === 'hi-IN')) ? 2 : 4;
+    return tokens.filter(w => w.length >= minLen && (!stopWords || !stopWords.has(w))).slice(0, 2);
+  }
+
+  function extractScreenWordsMultilingual(line, langObj) {
+    const cleanLine = String(line || '').trim();
+    if (!cleanLine) return '';
+    if (langObj && langObj.noSpaces) {
+      const chars = Array.from(cleanLine.replace(/\s+/g, ''));
+      return chars.slice(0, 18).join('');
+    }
+    return cleanLine.split(/\s+/).filter(Boolean).slice(0, 7).join(' ');
   }
 
   function getStyleDir(id) {
@@ -1048,16 +1375,22 @@
     }
     const metrics = computeChapterPlanMetrics(spec.totalMinutes);
     const formula = getScriptFormula(spec.scriptFormula);
+    const langSel = getOutputLanguage(spec.outputLang);
+    const langObj = resolveOutputLanguage(spec.outputLang, [topic, spec.points].join(' '));
     const seriesTitle = clean(spec.seriesTitle);
     const mood = clean(spec.mood);
     const points = clean(spec.points);
+    const langInstr = langSel.code !== 'auto'
+      ? `berbahasa ${langObj.nativeName} (${langObj.code} - ${langObj.label}) dengan gaya alami penutur asli ${langObj.countryContext}`
+      : `berbahasa alami sesuai bahasa input pengguna`;
 
     return [
-      `Susun kerangka multi-babak untuk video panjang YouTube rasio 16:9 (1920x1080) berbahasa Indonesia.`,
+      `Susun kerangka multi-babak untuk video panjang YouTube rasio 16:9 (1920x1080) ${langInstr}.`,
       `Tujuan pemecahan babak: setiap babak berdurasi aman 150 sampai 180 detik (2.5-3 menit) agar render cloud MP4 stabil, lalu digabung utuh menjadi ~${metrics.totalMinutes} menit.`,
       ``,
       `Detail Proyek:`,
       `- Topik Utama: ${topic}`,
+      langSel.code !== 'auto' ? `- Bahasa Output Wajib: ${langObj.nativeName} (${langObj.code})` : '',
       seriesTitle ? `- Judul Video / Seri: ${seriesTitle}` : '',
       `- Target Total Durasi: ${metrics.totalMinutes} menit (${metrics.totalSec} detik)`,
       `- Jumlah Babak Wajib: TEPAT ${metrics.chapterCount} babak (masing-masing ${metrics.minSec}-${metrics.maxSec} detik, rata-rata ~${metrics.avgSec} detik)`,
@@ -1244,44 +1577,221 @@
     const ctx = getSeriesContext(spec);
     if (!topic && !ctx.seriesTitle && !cleanScript) return '';
 
-    const subj = clipText(clean(ctx.isMultiPart ? (ctx.seriesTitle || topic) : (topic || ctx.seriesTitle)) || 'topik ini', 72);
+    const langObj = resolveOutputLanguage(spec.outputLang, cleanScript || topic);
+    const subj = clipText(clean(ctx.isMultiPart ? (ctx.seriesTitle || topic) : (topic || ctx.seriesTitle)) || 'this story', 72);
     const firstSentence = cleanScript
-      ? clipText(clean(cleanScript.split(/\n+|(?<=[.!?])\s+/).filter(Boolean)[0] || ''), 125)
+      ? clipText(clean(splitSentencesMultilingual(cleanScript)[0] || ''), 125)
       : '';
 
     const triggerKey = (ctx.mustCliffhanger && ctx.triggerObj.id === 'auto') ? 'cliffhanger' : ctx.triggerObj.id;
-    const nextEpLabel = `${ctx.unitLabel} ${ctx.episodeNumber + 1}`;
-    const pinnedByTrigger = {
-      'comment-debate': `Tim A atau Tim B untuk kasus ${subj}? Tulis pilihan paling logis versi kamu dan alasannya di bawah.`,
-      'relatable-tag': `Ngaku, siapa yang paling sering ngalamin kejadian di ${subj} ini? Tandai teman kamu yang paling pas sama cerita ini.`,
-      'correction-gap': `Ada satu detail tersembunyi di bagian akhir ${subj} yang sering luput dari perhatian. Kamu sadar di detik ke berapa?`,
-      'save-share': `Simpan dulu catatan inti soal ${subj} ini supaya gak lupa, lalu kirim ke orang terdekat yang paling butuh.`,
-      'cliffhanger': ctx.isLongform
-        ? `Menurutmu kejutan apa yang paling menentukan di ${subj} setelah momen ini? Tulis prediksi terbaikmu sebelum menonton sampai habis.`
-        : `Kira-kira apa yang terjadi tepat setelah momen terakhir ${subj} ini? Tulis tebakanmu sebelum ${nextEpLabel} tayang.`,
-      'seamless-loop': `Coba perhatikan kalimat terakhirnya, langsung nyambung ke kata pertama. Baru sadar di putaran ke berapa?`,
-      'open-question': `Kenapa fakta ganjil di bagian akhir ${subj} itu bisa terjadi? Tulis teori paling masuk akal versi kamu.`
+    const nextEpNum = ctx.episodeNumber + 1;
+
+    const localizedMap = {
+      'id-ID': {
+        nextEp: `${ctx.unitLabel} ${nextEpNum}`,
+        epDone: `${ctx.episodeLabel} resmi tamat.`,
+        debate: `Tim A atau Tim B untuk kasus ${subj}? Tulis pilihan paling logis versi kamu dan alasannya di bawah.`,
+        relatable: `Ngaku, siapa yang paling sering ngalamin kejadian di ${subj} ini? Tandai teman kamu yang paling pas sama cerita ini.`,
+        correction: `Ada satu detail tersembunyi di bagian akhir ${subj} yang sering luput dari perhatian. Kamu sadar di detik ke berapa?`,
+        saveShare: `Simpan dulu catatan inti soal ${subj} ini supaya gak lupa, lalu kirim ke orang terdekat yang paling butuh.`,
+        cliffLong: `Menurutmu kejutan apa yang paling menentukan di ${subj} setelah momen ini? Tulis prediksi terbaikmu sebelum menonton sampai habis.`,
+        cliffEp: `Kira-kira apa yang terjadi tepat setelah momen terakhir ${subj} ini? Tulis tebakanmu sebelum ${ctx.unitLabel} ${nextEpNum} tayang.`,
+        loop: `Coba perhatikan kalimat terakhirnya, langsung nyambung ke kata pertama. Baru sadar di putaran ke berapa?`,
+        question: `Kenapa fakta ganjil di bagian akhir ${subj} itu bisa terjadi? Tulis teori paling masuk akal versi kamu.`,
+        finale: `${ctx.episodeLabel} resmi tamat. Bagian mana dari ${subj} yang paling di luar dugaan kamu?`,
+        fallback: `Bagian mana dari ${subj} ini yang baru pertama kali kamu sadari? Tulis sudut pandangmu di bawah.`,
+        leadFallback: `Fakta menarik di balik ${subj}.`,
+        nicheTag: ctx.isLongform ? '#videopanjang' : (ctx.isEpisodic ? '#ceritabersambung' : '#faktamenarik'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#motiongraphic'
+      },
+      'en-US': {
+        debate: `Team A or Team B on ${subj}? Drop your pick and the reason behind it below.`,
+        relatable: `Be honest, how many times has this happened with ${subj}? Tag the friend who needs to see this.`,
+        correction: `Did you catch the hidden detail near the end of ${subj}? Drop the exact second you spotted it.`,
+        saveShare: `Save this breakdown of ${subj} for later and send it to someone who would actually use it.`,
+        cliffLong: `What twist do you think hits next in ${subj}? Leave your prediction before finishing the video.`,
+        cliffEp: `What happens right after that final moment in ${subj}? Drop your theory before Part ${nextEpNum}.`,
+        loop: `Listen to the very last phrase, it connects right back to the first word. Which loop did you catch it on?`,
+        question: `Why do you think that strange detail at the end of ${subj} happened? Share your best theory below.`,
+        finale: `That wraps the series on ${subj}. Which moment caught you completely off guard?`,
+        fallback: `Which part of ${subj} surprised you the most? Share your take in the comments.`,
+        leadFallback: `The real story behind ${subj}.`,
+        nicheTag: ctx.isLongform ? '#deepdive' : (ctx.isEpisodic ? '#storytime' : '#didyouknow'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#explainer'
+      },
+      'en-GB': {
+        debate: `Side A or Side B on ${subj}? Leave your verdict and reasoning down below.`,
+        relatable: `Own up, who else has run straight into this with ${subj}? Tag a mate who fits this perfectly.`,
+        correction: `There is a subtle clue tucked into the closing seconds of ${subj}. At which second did you clock it?`,
+        saveShare: `Bookmark these takeaways on ${subj} so you don't lose them, and pass them along to someone who needs this.`,
+        cliffLong: `What turn do you reckon changes everything in ${subj} from here? Share your guess before the end.`,
+        cliffEp: `What happens straight after that closing moment of ${subj}? Leave your prediction before Part ${nextEpNum}.`,
+        loop: `Notice how the final line feeds straight back into the opening word. How many watches did it take to spot?`,
+        question: `How does that odd twist at the end of ${subj} actually add up? Write your best theory below.`,
+        finale: `That concludes the series on ${subj}. Which turn did you least expect?`,
+        fallback: `Which detail about ${subj} surprised you the most? Let's hear your perspective below.`,
+        leadFallback: `What really happens behind ${subj}.`,
+        nicheTag: ctx.isLongform ? '#videodocumentary' : (ctx.isEpisodic ? '#storyseries' : '#facts'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#explainer'
+      },
+      'ja-JP': {
+        debate: `${subj}についてA派とB派、あなたはどっちを選びますか？理由もコメントで教えてください。`,
+        relatable: `正直、この話に心当たりがある人はいますか？思わず送りたくなる友達をメンションしてみてください。`,
+        correction: `実は終盤にひとつだけ違和感のあるヒントが隠れています。何秒目で気づきましたか？`,
+        saveShare: `あとで見返せるように保存して、この話が役立ちそうな人にもシェアしてみてください。`,
+        cliffLong: `このあと展開がどう動くと思いますか？結末を見る前に予想を書いてみてください。`,
+        cliffEp: `最後のシーンの直後、何が起きたと思いますか？第${nextEpNum}話の前に予想をコメントへ。`,
+        loop: `最後の一言が最初の言葉にそのままつながっています。何周目で気づきましたか？`,
+        question: `なぜ最後にこんな不思議な現象が起きたのでしょうか？あなたの考察をぜひ聞かせてください。`,
+        finale: `シリーズ完結です。一番予想外だった場面はどこでしたか？`,
+        fallback: `今回の話で一番意外だったポイントはどこですか？コメントで教えてください。`,
+        leadFallback: `${subj}の知られざる裏話。`,
+        nicheTag: ctx.isLongform ? '#解説' : (ctx.isEpisodic ? '#続きが気になる' : '#豆知識'),
+        formatTag: spec.ratio === '9:16' ? '#ショート' : '#解説動画'
+      },
+      'ko-KR': {
+        debate: `${subj}, 여러분은 A쪽인가요 B쪽인가요? 선택한 이유까지 댓글로 남겨주세요.`,
+        relatable: `솔직히 이 상황 겪어본 사람 있나요? 바로 떠오르는 친구가 있다면 태그해 보세요.`,
+        correction: `영상 끝부분에 숨겨진 디테일이 하나 있는데, 몇 초에 눈치채셨나요?`,
+        saveShare: `나중에 다시 꺼내 볼 수 있게 저장해 두고, 꼭 필요한 지인에게도 공유해 보세요.`,
+        cliffLong: `이 장면 다음에는 어떤 반전이 기다리고 있을까요? 끝까지 보기 전에 예상을 적어보세요.`,
+        cliffEp: `마지막 순간 직후에 무슨 일이 벌어질까요? ${nextEpNum}화 올라오기 전에 추측을 남겨주세요.`,
+        loop: `마지막 문장이 첫 단어와 자연스럽게 이어지도록 만들었어요. 몇 번째 반복에서 눈치채셨나요?`,
+        question: `왜 끝부분에 이런 기묘한 일이 벌어졌을까요? 여러분의 해석을 댓글로 들려주세요.`,
+        finale: `시리즈가 완결되었습니다. 가장 의외였던 장면은 어디였나요?`,
+        fallback: `오늘 이야기에서 가장 놀라웠던 부분은 무엇인가요? 댓글로 의견을 남겨주세요.`,
+        leadFallback: `${subj} 뒤에 숨겨진 진짜 이야기.`,
+        nicheTag: ctx.isLongform ? '#심층해설' : (ctx.isEpisodic ? '#스토리시리즈' : '#지식'),
+        formatTag: spec.ratio === '9:16' ? '#쇼츠' : '#모션그래픽'
+      },
+      'tr-TR': {
+        debate: `${subj} konusunda sence A tarafı mı haklı B tarafı mı? Seçimini ve nedenini aşağıya yaz.`,
+        relatable: `Dürüst olalım, bunu en çok yaşayan kim? Aklına ilk gelen arkadaşını etiketle.`,
+        correction: `Son saniyelerde gözden kaçan küçük bir ayrıntı var. Kaçıncı saniyede fark ettin?`,
+        saveShare: `Unutmamak için şimdi kaydet ve bunu bilmesi gereken bir yakınınla paylaş.`,
+        cliffLong: `Sence bu andan sonra hikayedeki en büyük kırılma ne olacak? Bitirmeden tahminini yaz.`,
+        cliffEp: `Son sahneden hemen sonra sence ne yaşandı? ${nextEpNum}. bölüm gelmeden tahminini bırak.`,
+        loop: `Son cümle doğrudan ilk kelimeye bağlanıyor. Kaçıncı tekrarda fark ettin?`,
+        question: `Sence bu garip detayın arkasındaki gerçek sebep ne? En mantıklı teorini yoruma yaz.`,
+        finale: `Seri burada tamamlandı. Seni en çok şaşırtan kısım hangisiydi?`,
+        fallback: `Bu hikayede ilk kez duyduğun veya seni en çok şaşırtan detay hangisiydi? Yorumda buluşalım.`,
+        leadFallback: `${subj} hakkındaki şaşırtıcı detay.`,
+        nicheTag: ctx.isLongform ? '#detaylıanlatım' : (ctx.isEpisodic ? '#devamıgelecek' : '#ilginçbilgiler'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#animasyon'
+      },
+      'ar-SA': {
+        debate: `هل تميل للرأي الأول أم الثاني في ${subj}؟ اكتب اختيارك وسببه في التعليقات.`,
+        relatable: `بصراحة، كم مرة مررت بهذا الموقف؟ اذكر صديقك الذي يطابقه هذا المشهد تماماً.`,
+        correction: `هناك تفصيل دقيق مخفي في الثواني الأخيرة، في أي ثانية لاحظته؟`,
+        saveShare: `احفظ هذه الخلاصة حتى لا تضيع منك، وشاركها مع من يحتاج إليها الآن.`,
+        cliffLong: `ما المفاجأة التي تتوقع حدوثها بعد هذه اللحظة؟ اكتب توقعك قبل نهاية المقطع.`,
+        cliffEp: `ماذا تتوقع أن يحدث مباشرة بعد اللحظة الأخيرة؟ شاركنا توقعك قبل الحلقة ${nextEpNum}.`,
+        loop: `لاحظ أن الجملة الأخيرة تتصل مباشرة بأول كلمة في البداية، من أي دورة انتبهت لها؟`,
+        question: `لماذا حدث هذا التفصيل الغريب في النهاية برأيك؟ اكتب أقرب تفسير منطقي تراه.`,
+        finale: `انتهت السلسلة هنا، ما أكثر جزء فاجأك في ${subj}؟`,
+        fallback: `ما أكثر تفصيل لفت انتباهك في ${subj}؟ شاركنا رأيك في التعليقات.`,
+        leadFallback: `القصة الحقيقية وراء ${subj}.`,
+        nicheTag: ctx.isLongform ? '#قصة_كاملة' : (ctx.isEpisodic ? '#سلسلة_قصص' : '#معلومات'),
+        formatTag: spec.ratio === '9:16' ? '#شورتس' : '#موشن_جرافيك'
+      },
+      'es-ES': {
+        debate: `¿Equipo A o Equipo B en este caso? Deja tu postura y el porqué aquí abajo.`,
+        relatable: `Seamos sinceros, ¿a quién le pasa esto todo el tiempo? Etiqueta a esa persona.`,
+        correction: `Hay un detalle escondido casi al final del video. ¿En qué segundo lo viste?`,
+        saveShare: `Guarda este resumen para no olvidarlo y envíaselo a alguien que lo necesite hoy.`,
+        cliffLong: `¿Qué giro crees que cambia todo después de este punto? Escribe tu teoría antes de terminar.`,
+        cliffEp: `¿Qué pasa justo después de esa última escena? Deja tu apuesta antes de la Parte ${nextEpNum}.`,
+        loop: `Fíjate cómo la última frase conecta directo con la primera palabra. ¿En qué vuelta lo notaste?`,
+        question: `¿Por qué crees que ocurrió ese dato tan extraño al final? Deja tu mejor teoría abajo.`,
+        finale: `Con esto cerramos la serie. ¿Qué parte te sorprendió más de todo?`,
+        fallback: `¿Qué parte de esta historia te sorprendió más? Cuéntanos tu punto de vista abajo.`,
+        leadFallback: `Lo que no sabías sobre ${subj}.`,
+        nicheTag: ctx.isLongform ? '#historia' : (ctx.isEpisodic ? '#serie' : '#curiosidades'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#explicacion'
+      },
+      'de-DE': {
+        debate: `Team A oder Team B bei diesem Fall? Schreib deine Entscheidung und deinen Grund unten rein.`,
+        relatable: `Mal ehrlich, wem passiert das ständig? Markiere die Person, die sofort dazu passt.`,
+        correction: `Am Ende versteckt sich ein kleines Detail. Bei welcher Sekunde hast du es bemerkt?`,
+        saveShare: `Speichere dir diese Zusammenfassung kurz ab und schick sie jemandem, dem sie hilft.`,
+        cliffLong: `Welche Wendung erwartet uns gleich nach diesem Moment? Schreib deine Vermutung vor dem Ende.`,
+        cliffEp: `Was passiert direkt nach dieser letzten Sekunde? Schreib deinen Tipp vor Teil ${nextEpNum}.`,
+        loop: `Achte auf den letzten Satz, er geht nahtlos ins erste Wort über. Nach wie vielen Durchläufen gemerkt?`,
+        question: `Warum passiert genau dieser seltsame Effekt am Schluss? Schreib deine beste Theorie unten rein.`,
+        finale: `Damit endet die Reihe. Welcher Moment hat dich am meisten überrascht?`,
+        fallback: `Welcher Punkt hat dich an dieser Geschichte am meisten überrascht? Schreib es in die Kommentare.`,
+        leadFallback: `Was wirklich hinter ${subj} steckt.`,
+        nicheTag: ctx.isLongform ? '#hintergrund' : (ctx.isEpisodic ? '#fortsetzung' : '#fakten'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#erklaervideo'
+      },
+      'fr-FR': {
+        debate: `Camp A ou Camp B sur ce sujet ? Dis-nous ton choix et pourquoi juste en dessous.`,
+        relatable: `Soyons honnêtes, à qui cela arrive tout le temps ? Identifie la personne concernée.`,
+        correction: `Un détail caché se glisse dans les dernières secondes. À quelle seconde l'as-tu repéré ?`,
+        saveShare: `Enregistre ce récap pour ne rien oublier et envoie-le à quelqu'un qui en a besoin.`,
+        cliffLong: `Quel rebondissement va tout changer après ce moment ? Donne ton pronostic avant la fin.`,
+        cliffEp: `Que se passe-t-il juste après cette dernière image ? Laisse ta théorie avant la Partie ${nextEpNum}.`,
+        loop: `Écoute bien la dernière phrase, elle enchaîne pile sur le premier mot. Tu l'as repéré à quel tour ?`,
+        question: `Comment expliques-tu ce détail étrange à la fin ? Partage ta théorie la plus logique.`,
+        finale: `C'est la fin de cette série. Quel passage t'a le plus pris par surprise ?`,
+        fallback: `Quel détail de cette histoire t'a le plus étonné ? Donne ton avis en commentaire.`,
+        leadFallback: `La vraie histoire derrière ${subj}.`,
+        nicheTag: ctx.isLongform ? '#analyse' : (ctx.isEpisodic ? '#suite' : '#lecondujour'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#animation'
+      },
+      'zh-CN': {
+        debate: `关于${subj}，你站A方还是B方？在评论区写下你的选择和理由。`,
+        relatable: `老实说，谁最常遇到这种情况？把第一个想到的朋友艾特出来吧。`,
+        correction: `视频最后其实藏了一个容易被忽略的细节，你在第几秒发现了？`,
+        saveShare: `先把这份要点收藏起来，顺手发给最需要看到的朋友。`,
+        cliffLong: `你觉得接下来会出现什么关键转折？看完前先把预测留在评论区。`,
+        cliffEp: `最后一秒之后究竟发生了什么？赶在第${nextEpNum}集前写下你的猜测。`,
+        loop: `留意最后一句话，它刚好无缝接回开头的第一个字，你第几遍才听出来？`,
+        question: `为什么结尾会出现这个反常的现象？写下你认为最合理的解释。`,
+        finale: `全系列完结，哪一个瞬间最让你意想不到？`,
+        fallback: `这段内容里哪个细节最让你意外？欢迎在评论区聊聊你的看法。`,
+        leadFallback: `${subj}背后的真实细节。`,
+        nicheTag: ctx.isLongform ? '#深度解析' : (ctx.isEpisodic ? '#未完待续' : '#冷知识'),
+        formatTag: spec.ratio === '9:16' ? '#短视频' : '#动画科普'
+      },
+      'hi-IN': {
+        debate: `${subj} के इस मामले में आप टीम A के साथ हैं या टीम B के? वजह के साथ कमेंट में लिखें।`,
+        relatable: `सच बताना, किसके साथ यह बार-बार होता है? अपने उस दोस्त को टैग करो।`,
+        correction: `आखिरी सेकंड में एक छुपा हुआ सुराग है, आपने किस सेकंड पर पकड़ा?`,
+        saveShare: `इसे अभी सेव कर लें ताकि भूलें नहीं, और किसी ज़रूरतमंद दोस्त को भेज दें।`,
+        cliffLong: `इस मोड़ के बाद आगे क्या बड़ा बदलाव आने वाला है? पूरा देखने से पहले अपना अंदाज़ा लिखें।`,
+        cliffEp: `आखिरी पल के ठीक बाद क्या हुआ होगा? भाग ${nextEpNum} से पहले अपनी थ्योरी बताएं।`,
+        loop: `ध्यान से सुनो, आखिरी वाक्य सीधे पहले शब्द से जुड़ता है। आपने किस राउंड में पकड़ा?`,
+        question: `आखिर में यह अजीब बात क्यों हुई? अपनी सबसे सटीक थ्योरी नीचे लिखें।`,
+        finale: `यह सीरीज़ यहीं पूरी होती है। कौन-सा मोड़ आपको सबसे ज़्यादा चौंका गया?`,
+        fallback: `इस कहानी का कौन-सा हिस्सा आपको सबसे नया लगा? अपनी राय कमेंट में लिखें।`,
+        leadFallback: `${subj} के पीछे की असली बात।`,
+        nicheTag: ctx.isLongform ? '#गहराईसे' : (ctx.isEpisodic ? '#आगेदेखें' : '#रोचकतथ्य'),
+        formatTag: spec.ratio === '9:16' ? '#shorts' : '#explainer'
+      }
     };
-    const pinnedComment = pinnedByTrigger[triggerKey] || (
-      ctx.isFinale
-        ? `${ctx.episodeLabel} resmi tamat. Bagian mana dari ${subj} yang paling di luar dugaan kamu?`
-        : `Bagian mana dari ${subj} ini yang baru pertama kali kamu sadari? Tulis sudut pandangmu di bawah.`
-    );
+
+    const t = localizedMap[langObj.code] || localizedMap['en-US'];
+    const pinnedByTrigger = {
+      'comment-debate': t.debate,
+      'relatable-tag': t.relatable,
+      'correction-gap': t.correction,
+      'save-share': t.saveShare,
+      'cliffhanger': ctx.isLongform ? t.cliffLong : t.cliffEp,
+      'seamless-loop': t.loop,
+      'open-question': t.question
+    };
+    const pinnedComment = pinnedByTrigger[triggerKey] || (ctx.isFinale ? t.finale : t.fallback);
 
     const epPrefix = ctx.isMultiPart ? `${ctx.seriesTitle || subj} (${ctx.episodeLabel}): ` : '';
-    const captionLead = firstSentence || `Fakta menarik di balik ${subj}.`;
-    const stopTag = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kenapa', 'bagaimana', 'apa', 'jika', 'episode', 'babak', 'seri']);
-    const topicWords = subj
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter(w => w.length >= 4 && !stopTag.has(w))
-      .slice(0, 2)
+    const captionLead = firstSentence || t.leadFallback;
+    const stopTag = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kenapa', 'bagaimana', 'apa', 'jika', 'episode', 'babak', 'seri', 'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'about', 'what', 'when', 'where', 'which']);
+    const topicWords = extractKeywordsMultilingual(subj, stopTag, langObj)
       .map(w => `#${w}`);
     const tags = [...new Set([
       ...topicWords,
-      ctx.isLongform ? '#videopanjang' : (ctx.isEpisodic ? '#ceritabersambung' : '#faktamenarik'),
-      spec.ratio === '9:16' ? '#shorts' : '#motiongraphic'
+      t.nicheTag,
+      t.formatTag
     ])];
 
     return [
@@ -1316,6 +1826,7 @@
     const clean = s => String(s || '').replace(/\u2014/g, ', ').replace(/#[0-9a-f]{3,8}\b/gi, '').replace(/\s+/g, ' ').trim();
     const { baseStyle } = resolveEffectiveVoiceStyle(options);
     const ctx = getSeriesContext(options);
+    const langSel = getOutputLanguage(options.outputLang);
 
     const triggerKey = (ctx.mustCliffhanger && ctx.triggerObj.id === 'auto') ? 'cliffhanger' : ctx.triggerObj.id;
     const triggerNuanceMap = {
@@ -1331,26 +1842,31 @@
     const moodClean = clean(options.mood);
     const moodNuance = /[a-z0-9]{3}/i.test(moodClean) ? `Nuansa suara selaras suasana: ${moodClean}.` : '';
 
-    return [baseStyle.cue, triggerNuance, moodNuance].filter(Boolean).join(' ');
+    return [langSel.voiceCue, baseStyle.cue, triggerNuance, moodNuance].filter(Boolean).join(' ');
   }
 
   function buildVoiceDeliveryPrompt(scriptText, options = {}) {
     const cleanScript = String(scriptText || '').replace(/\u2014/g, ', ').trim();
     if (!cleanScript) return '';
     const { selected, baseStyle } = resolveEffectiveVoiceStyle(options);
+    const langSel = getOutputLanguage(options.outputLang);
+    const langObj = resolveOutputLanguage(options.outputLang, cleanScript);
     const styleIdentity = selected.id === 'auto'
       ? `${baseStyle.label} (otomatis selaras pola naskah)`
       : baseStyle.label;
     const customCue = String(options.voiceCue || '').replace(/\u2014/g, ', ').replace(/\s+/g, ' ').trim();
     const actingCue = customCue || buildDefaultVoiceCue(options);
+    const nativeLangLine = langSel.code !== 'auto'
+      ? `- Bahasa & Pelafalan Penutur Asli: ${langObj.nativeName} (${langObj.code} - ${langObj.countryContext}). Wajib gunakan native accent, authentic cadence, natural breathing pauses, dan local conversational inflection layaknya penutur asli negara tujuan.`
+      : `- Bahasa & Pelafalan Penutur Asli: Sesuai bahasa naskah (${langObj.nativeName}, ${langObj.code}). Gunakan native accent, authentic cadence, natural breathing pauses, dan local conversational inflection secara alami layaknya penutur asli.`;
 
     return [
       `Instruksi pengarah vokal (HANYA sebagai arahan akting, DILARANG KERAS dibacakan ke dalam audio):`,
-      `- Bahasa: Bahasa Indonesia lisan yang alami seperti manusia sungguhan, tidak kaku dan tidak datar.`,
+      nativeLangLine,
       `- Gaya pengucapan aktif: ${styleIdentity}`,
       `- Arahan akting & intonasi: ${actingCue}`,
-      `- Dinamika napas: beri jeda singkat di koma, jeda napas jelas (>= 0.8 detik) di setiap baris kosong antar paragraf, dan ubah tekanan suara mengikuti emosi kalimat.`,
-      `- Aturan mutlak: HANYA ucapkan teks di bawah label "NASKAH:" kata demi kata tanpa menambah, mengurangi, atau membaca satu kata pun dari instruksi di atas.`,
+      `- Dinamika napas: beri jeda singkat di koma, jeda napas jelas (>= 0.8 detik) di setiap baris kosong antar paragraf, dan ubah tekanan suara mengikuti emosi kalimat tanpa terdengar seperti mesin atau terjemahan.`,
+      `- Aturan mutlak: HANYA ucapkan teks di bawah label "NASKAH:" kata demi kata persis dalam bahasa naskah tersebut tanpa menerjemahkan, tanpa menambah, tanpa mengurangi, dan DILARANG KERAS membacakan satu kata pun dari instruksi pengarah vokal di atas ke dalam audio.`,
       ``,
       `NASKAH:`,
       cleanScript
@@ -2566,16 +3082,42 @@
     const formula = getScriptFormula(spec.scriptFormula);
     const ctx = getSeriesContext(spec);
     const dur = Math.max(5, Math.min(600, Number(spec.dur) || 30));
-    const targetWords = Math.max(14, Math.round(dur * 2.85));
-    const minWords = Math.max(12, Math.round(dur * 2.75));
-    const maxWords = Math.max(minWords + 6, Math.round(dur * 3.05));
-    const hardFloor = Math.max(10, minWords - 5);
+    const langSel = getOutputLanguage(spec.outputLang);
+    const langObj = resolveOutputLanguage(spec.outputLang, [topic, spec.points, spec.seriesTitle].join(' '));
+    const budget = computeSpeechLengthBudget(dur, langObj);
     const minScenes = Math.max(3, Math.min(48, Math.floor(dur / 6.5)));
     const maxScenes = Math.max(minScenes + 1, Math.min(54, Math.ceil(dur / 5.5)));
     const hookSec = Math.max(2, Math.min(3, Math.round(dur * 0.1)));
     const longDurRule = dur >= 60
-      ? `- WAJIB DURASI PENUH (${dur} detik): perkaya detail cerita, contoh konkret, dan perbandingan nyata di setiap paragraf agar total kata benar-benar mencapai ${minWords} - ${maxWords} kata (dilarang keras kurang dari ${hardFloor} kata). DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS tidak selesai di bawah target ${dur} detik.`
-      : `- Perkaya detail cerita dan contoh konkret agar kepadatan naskah tetap di rentang ${minWords} - ${maxWords} kata (dilarang keras kurang dari ${hardFloor} kata) dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan target ${dur} detik.`;
+      ? `- WAJIB DURASI PENUH (${dur} detik): perkaya detail cerita, contoh konkret, dan perbandingan nyata di setiap paragraf agar panjang naskah benar-benar mencapai ${budget.min} - ${budget.max} ${budget.unit} (dilarang keras kurang dari ${budget.hardFloor} ${budget.unit}). DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS tidak selesai di bawah target ${dur} detik.`
+      : `- Perkaya detail cerita dan contoh konkret agar kepadatan naskah tetap di rentang ${budget.min} - ${budget.max} ${budget.unit} (dilarang keras kurang dari ${budget.hardFloor} ${budget.unit}) dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan target ${dur} detik.`;
+
+    const openingLanguageDirective = langSel.code === 'auto'
+      ? `Tulis naskah Voice Over (VO) yang natural mengikuti bahasa input pengguna (terdeteksi ${langObj.nativeName} / ${langObj.code}) dengan gaya bahasa lisan kreator sehari-hari yang mengalir satu napas antar-paragraf dan siap dibacakan oleh sistem Text-to-Speech.`
+      : `Tulis naskah Voice Over (VO) 100% dalam bahasa ${langObj.nativeName} (${langObj.code} - ${langObj.label}) dengan gaya lisan, idiom, dan ritme kalimat yang alami layaknya kreator penutur asli dari konteks budaya ${langObj.countryContext}. Topik atau poin masukan dapat ditulis dalam bahasa Indonesia atau bahasa apa pun, tetapi seluruh naskah akhir WAJIB ditulis murni dalam ${langObj.nativeName} (bukan terjemahan kaku kata per kata) dan siap dibacakan oleh sistem Text-to-Speech.`;
+
+    const languageSpecificNotes = [
+      langSel.code === 'auto'
+        ? `- Bahasa Output: Otomatis mengikuti bahasa input pengguna (estimasi ${langObj.nativeName} / ${langObj.code}).`
+        : `- Bahasa Output Wajib: 100% ${langObj.nativeName} (${langObj.code} - ${langObj.label}), nol campuran kata Indonesia/bahasa lain kecuali nama merek.`,
+      `- Konteks Penutur Asli: ${langObj.countryContext}.`,
+      langObj.rtl
+        ? `- Dukungan Aksara RTL (${langObj.code}): tulis dalam aksara Arab yang alami, engaging, berharakat seperlunya pada kata ambigu agar TTS melafalkannya tepat (arah teks RTL).`
+        : '',
+      langObj.noSpaces
+        ? `- Kalibrasi Aksara CJK (${langObj.code}): ukur panjang memakai total ${budget.unit} lisan yang diucapkan (target ${budget.target} ${budget.unit} pada tempo ${budget.ratePerSec} ${budget.unit}/detik) dan gunakan tanda baca alami (${langObj.code === 'ja-JP' ? '、 dan 。' : '， dan 。'}) untuk mengatur jeda napas.`
+        : ''
+    ].filter(Boolean);
+
+    const styleLanguageRules = langObj.code === 'id-ID'
+      ? [
+        `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
+        `- DILARANG keras memakai kata baku kaku atau serapan akademis berikut: "adalah", "merupakan", "oleh karena itu", "esensi", "eksistensi", "paradigma", "transformasi", "signifikan", "fundamental", "versi terbaik".`
+      ]
+      : [
+        `- Tulis 100% dalam ${langObj.nativeName} seolah kreator penutur asli sedang bercerita langsung ke pendengar negaranya, memakai kontraksi, partikel lisan, dan idiom sehari-hari yang autentik (${langObj.countryContext}).`,
+        `- DILARANG menerjemahkan secara kaku dari struktur kalimat Indonesia atau memakai frasa formal seperti buku teks atau iklan korporat.`
+      ];
 
     const seriesBlock = ctx.isMultiPart
       ? [
@@ -2601,42 +3143,131 @@
       : '';
 
     return [
-      `Tulis naskah Voice Over (VO) berbahasa Indonesia dengan gaya bahasa lisan obrolan sehari-hari yang natural, mengalir satu napas antar-paragraf, dan siap dibacakan oleh sistem Text-to-Speech.`,
+      openingLanguageDirective,
       ``,
       `Detail topik cerita:`,
       `- Topik / Produk: ${topic}`,
+      ...languageSpecificNotes,
       ...seriesBlock,
       `- Pola Struktur Naskah: ${formula.label}`,
       `  Panduan Alur Narasi: ${formula.guide}`,
       `- Pemicu Interaksi Penutup: ${ctx.effectiveTriggerLabel}`,
       `  Arahan Penutup: ${ctx.closingGuide}`,
-      `- Target Durasi & Kalibrasi Kata: ${dur} detik wajib berisi ${minWords} - ${maxWords} kata (target ideal ${targetWords} kata dengan tempo bicara bahasa Indonesia 2.85 kata/detik, dilarang keras kurang dari ${hardFloor} kata), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
+      `- Target Durasi & Kalibrasi Panjang Naskah: ${dur} detik wajib berisi ${budget.min} - ${budget.max} ${budget.unit} (target ideal ${budget.target} ${budget.unit} dengan tempo bicara penutur asli ${langObj.code} sebesar ${budget.ratePerSec} ${budget.unit}/detik, dilarang keras kurang dari ${budget.hardFloor} ${budget.unit}), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
       `- Mood / Nada: ${spec.mood || 'Santai, dekat, jelas, dan komunikatif seperti mengobrol langsung'}`,
       `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan pemicu interaksi yang kuat.'}`,
       ``,
       `Struktur 5 ketukan retensi mikro (WAJIB DIPATUHI):`,
-      `1) Pembuka 0-${hookSec} detik & rasa penasaran menggantung: kalimat pertama WAJIB langsung memukul rasa penasaran, kontradiksi tajam, atau situasi genting. DILARANG keras memakai pembuka basa-basi seperti "Halo", "Hai semuanya", "Pernahkah kalian", "Pernah gak sih", "Di video kali ini", "Selamat datang", atau pengantar lambat.`,
+      `1) Pembuka 0-${hookSec} detik & rasa penasaran menggantung: kalimat pertama WAJIB langsung memukul rasa penasaran, kontradiksi tajam, atau situasi genting dalam bahasa target. DILARANG keras memakai pembuka basa-basi (misalnya "Halo", "Hai semuanya", "Hey guys", "In this video", "Welcome back", atau pengantar lambat).`,
       `2) Eskalasi bertingkat: setiap kalimat berikutnya wajib menaikkan taruhan, misteri, konsekuensi, atau tingkat kerumitan secara progresif.`,
       `3) Pemancing tengah naskah: sisipkan titik balik informasi baru tepat di pertengahan naskah (sekitar 45%-55% durasi) untuk menahan penonton agar tidak menggeser layar.`,
       `4) Pembalikan ekspektasi & puncak jawaban: hadirkan kenyataan tak terduga atau jawaban paling memuaskan menjelang akhir.`,
       `5) Penutup pemicu interaksi: ${ctx.closingGuide}${loopExtraRule ? '\n' + loopExtraRule : ''}`,
-      `   DILARANG keras memakai penutup klise seperti "Jangan lupa like, komen, dan subscribe", "Jangan lupa follow", "Bagaimana menurut kalian?", atau "Tulis di kolom komentar ya". Kalimat penutup WAJIB menyatu alami dengan isi cerita dan langsung memicu aksi sesuai pilihan pemicu interaksi.`,
+      `   DILARANG keras memakai penutup klise (seperti "Jangan lupa like, komen, dan subscribe", "Don't forget to like and subscribe", "What do you think?", atau terjemahannya di bahasa mana pun). Kalimat penutup WAJIB menyatu alami dengan isi cerita dan langsung memicu aksi sesuai pilihan pemicu interaksi dalam ${langObj.nativeName}.`,
       ``,
       `Aturan pemisahan topik & larangan kebocoran teknis (WAJIB DIPATUHI):`,
       `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah atau label teknis seperti "Hook", "Open Loop", "Eskalasi", "Re-Hook", "Mid-Video Re-Hook", "Twist", "Plot Twist", "Klimaks", "Cliffhanger", "Seamless Loop", "Engagement Trigger", "Comment Debate", "Debat Kubu", "Relatable", "Tag Teman", "Correction Gap", "Save & Share Utility", "Open-Question", "Pinned Comment", "Beat Sheet", sutradara tongkat, rig sendi, preset pose, kode gaya visual (B1-C4, PD1-PD8, GC1-GC4), nama starter/template, nama pola naskah, atau elemen antarmuka tertulis di dalam teks narasi VO yang diucapkan.`,
       ``,
       `Aturan gaya bahasa & durasi (WAJIB DIPATUHI):`,
-      `- Tulis seolah kamu sedang mengobrol langsung ke teman. Boleh memakai kata santai yang wajar seperti "kamu", "gak", "udah", "aja", "padahal", "makanya", dan "jadi".`,
+      ...styleLanguageRules,
       longDurRule,
       `- Hindari slogan klise atau kalimat motivasi kosong di bagian akhir.`,
-      `- DILARANG keras memakai kata baku kaku atau serapan akademis berikut: "adalah", "merupakan", "oleh karena itu", "esensi", "eksistensi", "paradigma", "transformasi", "signifikan", "fundamental", "versi terbaik".`,
       ``,
       `Aturan format keluaran (WAJIB DIPATUHI):`,
-      `- Tulis HANYA kalimat narasi yang akan diucapkan oleh pengisi suara.`,
+      `- Tulis HANYA kalimat narasi yang akan diucapkan oleh pengisi suara dalam ${langObj.nativeName}.`,
       `- Pisahkan setiap kalimat/paragraf pergantian adegan dengan satu baris kosong agar sistem TTS memberi jeda napas jelas (>= 0.8 detik) yang mudah dideteksi SEG/PARA.`,
-      `- DILARANG menyertakan label adegan, penomoran, tanda kurung panggung, bullet, markdown (**/#), angka waktu, atau karakter em dash.`,
-      `- Gunakan kalimat pendek, tanda koma, dan tanda titik untuk mengatur intonasi dan ritme napas.`
+      `- DILARANG menyertakan label adegan, penomoran, tanda kurung panggung, bullet, markdown (**/#), angka waktu, teks catatan terjemahan, atau karakter em dash.`,
+      `- Gunakan kalimat pendek dan tanda baca alami bahasa target untuk mengatur intonasi dan ritme napas.`
     ].join('\n');
+  }
+
+  function buildTranslateScriptPrompt(sourceScript, targetLangCode, options = {}) {
+    const cleanSource = String(sourceScript || '').replace(/\u2014/g, ', ').trim();
+    if (!cleanSource) {
+      throw new Error('Naskah VO masih kosong. Tulis atau buat naskah terlebih dahulu sebelum mengadaptasi bahasa.');
+    }
+    const targetLang = getOutputLanguage(targetLangCode);
+    if (!targetLang || targetLang.code === 'auto') {
+      throw new Error('Pilih bahasa tujuan spesifik selain Otomatis pada dropdown Bahasa Naskah & Suara VO.');
+    }
+
+    const opts = options && typeof options === 'object' ? options : {};
+    const dur = Math.max(5, Math.min(600, Number(opts.dur) || 30));
+    const budget = computeSpeechLengthBudget(dur, targetLang);
+    const sourceParagraphs = Math.max(1, cleanSource.split(/\n\s*\n+/).filter(Boolean).length);
+    const ctx = getSeriesContext(opts);
+    const formula = getScriptFormula(opts.scriptFormula);
+    const moodNote = String(opts.mood || '').replace(/\u2014/g, ', ').trim();
+    const topicNote = String(opts.topic || '').replace(/\u2014/g, ', ').trim();
+
+    return [
+      `Lakukan lokalisasi dan adaptasi kreatif (transcreation) atas naskah Voice Over berikut menjadi 100% bahasa ${targetLang.nativeName} (${targetLang.code} - ${targetLang.label}) agar terdengar seperti ditulis langsung oleh kreator penutur asli.`,
+      ``,
+      `Target Bahasa & Budaya:`,
+      `- Bahasa & Negara Tujuan: ${targetLang.nativeName} (${targetLang.code}) - ${targetLang.countryContext}.`,
+      topicNote ? `- Konteks Topik: ${topicNote}` : '',
+      `- Struktur Retensi & Pola Naskah: ${formula.label}`,
+      `- Pemicu Interaksi Penutup: ${ctx.effectiveTriggerLabel}`,
+      `- Target Durasi & Tempo Penutur Asli: ~${dur} detik (${budget.min} - ${budget.max} ${budget.unit}, target ideal ${budget.target} ${budget.unit} pada kecepatan ${targetLang.ratePerSec} ${budget.unit}/detik, dilarang kurang dari ${budget.hardFloor} ${budget.unit}).`,
+      moodNote ? `- Nada / Mood: ${moodNote}` : '',
+      targetLang.rtl ? `- Arah Aksara RTL (${targetLang.code}): tulis dalam aksara Arab yang alami dan mudah dilafalkan TTS.` : '',
+      targetLang.noSpaces ? `- Aksara CJK (${targetLang.code}): gunakan tanda baca alami (${targetLang.code === 'ja-JP' ? '、 dan 。' : '， dan 。'}) dan pertahankan panjang sekitar ${budget.target} ${budget.unit}.` : '',
+      ``,
+      `Aturan Wajib Lokalisasi:`,
+      `1. Tulis 100% dalam ${targetLang.nativeName} memakai idiom, kontraksi, partikel lisan, dan ritme kalimat penutur asli negara tujuan. DILARANG menerjemahkan kaku kata per kata.`,
+      `2. Pertahankan alur cerita, ketukan retensi (pembuka tajam -> eskalasi -> pemancing tengah -> puncak -> penutup interaksi), serta jumlah dan jeda paragraf (sumber memiliki ${sourceParagraphs} paragraf; pisahkan tiap paragraf/adegan dengan TEPAT satu baris kosong untuk jeda napas TTS >= 0.8 detik).`,
+      `3. Jaga target durasi lisan (~${dur} detik) agar sesuai tempo bicara ${targetLang.ratePerSec} ${budget.unit}/detik.`,
+      `4. Zero Technical Leak: dilarang menyebut istilah produksi seperti Hook, Open Loop, Twist, Cliffhanger, Beat Sheet, Trigger, atau nama bahasa/label.`,
+      `5. Keluarkan HANYA naskah VO hasil lokalisasi siap baca TTS tanpa pengantar, tanpa catatan terjemahan, tanpa bullet/markdown (**/#), dan tanpa karakter em dash.`,
+      ``,
+      `NASKAH SUMBER:`,
+      cleanSource
+    ].filter(Boolean).join('\n');
+  }
+
+  async function translateScriptToTargetLang(arg1, arg2, arg3) {
+    let apiKey = '';
+    let model = '';
+    let sourceScript = '';
+    let targetLangCode = '';
+    let options = {};
+
+    if (arg1 && typeof arg1 === 'object' && !Array.isArray(arg1)) {
+      apiKey = arg1.apiKey || '';
+      model = arg1.model || '';
+      sourceScript = arg1.sourceScript !== undefined ? arg1.sourceScript : (arg1.scriptText || '');
+      targetLangCode = arg1.targetLangCode || arg1.outputLang || (arg1.spec && arg1.spec.outputLang) || '';
+      options = {
+        ...(arg1.spec && typeof arg1.spec === 'object' ? arg1.spec : {}),
+        ...(arg1.options && typeof arg1.options === 'object' ? arg1.options : {})
+      };
+    } else {
+      sourceScript = arg1 || '';
+      targetLangCode = arg2 || '';
+      options = arg3 && typeof arg3 === 'object' ? arg3 : {};
+      apiKey = options.apiKey || '';
+      model = options.model || '';
+    }
+
+    const prefs = getModelPrefs();
+    const targetModel = model || prefs.script || DEFAULT_MODELS.script;
+    const prompt = buildTranslateScriptPrompt(sourceScript, targetLangCode, options);
+
+    const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
+      method: 'POST',
+      apiKey,
+      stage: 'translate',
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.65,
+          maxOutputTokens: 8192
+        }
+      })
+    });
+    const out = extractTextCandidate(json).replace(/\u2014/g, ', ').trim();
+    if (!out) throw new Error('Model tidak mengembalikan naskah hasil lokalisasi.');
+    return out;
   }
 
   async function generateScript({ apiKey, model, spec }) {
@@ -2668,6 +3299,7 @@
     voiceName,
     voiceStyle,
     voiceCue,
+    outputLang,
     scriptFormula,
     engagementTrigger,
     mood,
@@ -2685,6 +3317,7 @@
       : buildVoiceDeliveryPrompt(cleanText, {
         voiceStyle,
         voiceCue,
+        outputLang,
         scriptFormula,
         engagementTrigger,
         mood,
@@ -2751,12 +3384,14 @@
     const opts = options && typeof options === 'object' ? options : {};
     const voice = getVoice(voiceName);
     const styleObj = getVoiceDeliveryStyle(opts.voiceStyle);
+    const langSel = getOutputLanguage(opts.outputLang);
+    const langObj = resolveOutputLanguage(opts.outputLang, opts.scriptText || '');
     const customCue = String(opts.voiceCue || '').trim();
-    const isDefaultCue = !customCue || customCue === buildDefaultVoiceCue({ ...opts, voiceStyle: styleObj.id });
+    const isDefaultCue = !customCue || customCue === buildDefaultVoiceCue({ ...opts, voiceStyle: styleObj.id, outputLang: langSel.code });
     const prefs = getModelPrefs();
     const targetModel = prefs.tts || DEFAULT_MODELS.tts;
-    const cacheKey = `${targetModel}::${voice.id}::${styleObj.id}::${customCue}`;
-    const idbKey = `voice_sample_${voice.id.toLowerCase()}_${styleObj.id}`;
+    const cacheKey = `${targetModel}::${voice.id}::${styleObj.id}::${langObj.code}::${customCue}`;
+    const idbKey = `voice_sample_${voice.id.toLowerCase()}_${styleObj.id}_${langObj.code.toLowerCase()}`;
 
     let entry = voiceSampleCache.get(cacheKey) || null;
     let cached = Boolean(entry);
@@ -2771,6 +3406,7 @@
         entry = {
           voiceName: voice.id,
           voiceStyle: styleObj.id,
+          outputLang: langObj.code,
           model: targetModel,
           dataUrl: stored.dataUrl,
           objectUrl,
@@ -2787,18 +3423,22 @@
         notify(msg, 'err');
         throw new Error(msg);
       }
-      notify(`Membuat contoh suara ${voice.id} (${styleObj.shortLabel})...`, 'busy');
+      notify(`Membuat contoh suara ${voice.id} (${styleObj.shortLabel}, ${langObj.shortLabel})...`, 'busy');
+      const sampleText = typeof langObj.sampleText === 'function'
+        ? langObj.sampleText(voice.id)
+        : `Halo, ini contoh suara ${voice.id} untuk narasi video Bang Motion kamu. Enak didengar, kan?`;
       const tts = await generateTtsWav({
         model: targetModel,
         voiceName: voice.id,
         voiceStyle: styleObj.id,
         voiceCue: customCue,
+        outputLang: langSel.code === 'auto' ? langObj.code : langSel.code,
         scriptFormula: opts.scriptFormula,
         engagementTrigger: opts.engagementTrigger,
         mood: opts.mood,
         storyMode: opts.storyMode,
         episodeStatus: opts.episodeStatus,
-        scriptText: `Halo, ini contoh suara ${voice.id} untuk narasi video Bang Motion kamu. Enak didengar, kan?`
+        scriptText: sampleText
       });
       const objectUrl = (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function')
         ? URL.createObjectURL(tts.blob)
@@ -2806,6 +3446,7 @@
       entry = {
         voiceName: voice.id,
         voiceStyle: styleObj.id,
+        outputLang: langObj.code,
         model: targetModel,
         dataUrl: tts.dataUrl,
         objectUrl,
@@ -2816,6 +3457,7 @@
         putPayload(idbKey, {
           voiceName: voice.id,
           voiceStyle: styleObj.id,
+          outputLang: langObj.code,
           model: targetModel,
           dataUrl: tts.dataUrl,
           sampleRate: tts.sampleRate,
@@ -2836,8 +3478,8 @@
 
     notify(
       cached
-        ? `Memutar sampel suara ${voice.id} (dari cache, hemat kuota).`
-        : `Memutar contoh suara ${voice.id}.`,
+        ? `Memutar sampel suara ${voice.id} (${langObj.shortLabel}, dari cache hemat kuota).`
+        : `Memutar contoh suara ${voice.id} (${langObj.shortLabel}).`,
       'ok'
     );
     return { ...entry, cached };
@@ -2852,17 +3494,16 @@
     if (!topic && !rawScript && !rawPoints) {
       throw new Error('Isi Topik, Poin Utama, atau Naskah VO terlebih dahulu sebelum menyusun Beat Sheet.');
     }
+    const langSel = getOutputLanguage(spec.outputLang);
+    const langObj = resolveOutputLanguage(spec.outputLang, rawScript || rawPoints || topic);
 
     let chunks = [];
     if (rawScript) {
-      chunks = rawScript.split(/\n+/).map(clean).filter(Boolean);
-      if (chunks.length <= 1) {
-        chunks = rawScript.split(/(?<=[.!?])\s+/).map(clean).filter(Boolean);
-      }
+      chunks = splitSentencesMultilingual(rawScript);
     } else if (rawPoints) {
       chunks = rawPoints.split(/\n+|;\s*/).map(clean).filter(Boolean);
       if (chunks.length <= 1) {
-        chunks = rawPoints.split(/(?<=[.!?])\s+|,\s+/).map(clean).filter(Boolean);
+        chunks = rawPoints.split(/(?<=[.!?。！？؟])\s+|,\s+/u).map(clean).filter(Boolean);
       }
     } else {
       const f = getScriptFormula(spec.scriptFormula);
@@ -2923,17 +3564,17 @@
     const isDiorama = starterObj.id === 'paper-diorama' || conceptId === 'paper-diorama';
     const isCaptionsGs = starterObj.id === 'captions-gs' || conceptId === 'captions-gs';
 
-    const stopWords = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kamu', 'kita', 'mereka', 'tidak', 'bukan', 'tapi', 'padahal', 'ada', 'lagi', 'aja', 'udah', 'lebih', 'paling', 'sangat', 'hanya']);
+    const stopWords = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kamu', 'kita', 'mereka', 'tidak', 'bukan', 'tapi', 'padahal', 'ada', 'lagi', 'aja', 'udah', 'lebih', 'paling', 'sangat', 'hanya', 'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'they', 'have', 'your', 'just']);
     const pickPreset = (text, idx, total) => {
       const low = text.toLowerCase();
-      if (/\b(kaget|ternyata|tiba|kejut|aneh|twist|wah)\b/.test(low)) return 'shock';
-      if (/\b(kenapa|mengapa|pikir|bingung|tanya|misteri|coba)\b/.test(low)) return 'think';
-      if (/\b(panik|bahaya|darurat|rusak|lari|cepat|kacau)\b/.test(low)) return 'panic';
-      if (/\b(gagal|salah|malu|repot|tepok|keliru|rugi)\b/.test(low)) return 'facepalm';
-      if (/\b(berhasil|menang|hebat|sukses|selamat|juara|lega)\b/.test(low)) return 'celebrate';
-      if (/\b(tuas|tarik|nyalakan|tekan|klik|aktifkan|mulai)\b/.test(low)) return 'pull_lever';
-      if (/\b(jalan|pindah|lanjut|pergi|menuju|melangkah)\b/.test(low)) return 'walk';
-      if (/\b(lihat|tunjuk|bukti|fakta|angka|data|grafik)\b/.test(low)) return 'point';
+      if (/\b(kaget|ternyata|tiba|kejut|aneh|twist|wah|shock|surprise|sudden)\b|[驚まさか]|충격|şaşır|صدمة|مفاجأة/.test(low)) return 'shock';
+      if (/\b(kenapa|mengapa|pikir|bingung|tanya|misteri|coba|why|think|wonder|mystery)\b|[なぜ考]|왜|neden|لماذا/.test(low)) return 'think';
+      if (/\b(panik|bahaya|darurat|rusak|lari|cepat|kacau|panic|danger|run|rush)\b|[危逃]|위험|tehlike|خطر/.test(low)) return 'panic';
+      if (/\b(gagal|salah|malu|repot|tepok|keliru|rugi|fail|mistake|wrong)\b|[失敗]|실패|hata|فشل/.test(low)) return 'facepalm';
+      if (/\b(berhasil|menang|hebat|sukses|selamat|juara|lega|success|win|great|finally)\b|[成功勝]|성공|başar|نجاح/.test(low)) return 'celebrate';
+      if (/\b(tuas|tarik|nyalakan|tekan|klik|aktifkan|mulai|pull|press|click|start)\b|[押引]|누르|bas|اضغط/.test(low)) return 'pull_lever';
+      if (/\b(jalan|pindah|lanjut|pergi|menuju|melangkah|walk|move|next|step)\b|[歩進]|걷|yürü|امش/.test(low)) return 'walk';
+      if (/\b(lihat|tunjuk|bukti|fakta|angka|data|grafik|look|proof|fact|data|chart)\b|[見数字]|보|bak|انظر/.test(low)) return 'point';
       if (idx === 0) return 'talk';
       if (idx === total - 1) return ctx.mustCliffhanger ? 'shock' : 'celebrate';
       const fallbackCycle = ['talk', 'point', 'think', 'walk', 'shock', 'pull_lever', 'celebrate'];
@@ -2941,6 +3582,11 @@
     };
 
     const lines = [];
+    if (langSel.code !== 'auto' || langObj.rtl || langObj.noSpaces) {
+      lines.push(
+        `[Bahasa Output: ${langObj.label} (${langObj.code})${langObj.rtl ? ' | Arah Teks: RTL (dir="rtl")' : ''}${langObj.noSpaces ? ' | Pemisah Karakter CJK Tanpa Spasi' : ''}]`
+      );
+    }
     if (ctx.isMultiPart) {
       const memShort = ctx.seriesMemory ? clean(ctx.seriesMemory).slice(0, 180) : '';
       lines.push(
@@ -2969,22 +3615,24 @@
         camCue = `Gentle Glide #world Zona ${zoneNum} (sine.inOut 1.0s, skala 1.04, geser <= 45px, handover bersih 0.25s)`;
       }
 
+      const dirTag = langObj.rtl ? ', dir="rtl"' : '';
+      const cjkTag = langObj.noSpaces ? ' (chunk karakter CJK 2-4 aksara)' : '';
       let poseCue;
       if (isStickman) {
         const preset = pickPreset(rawLine, i, beatCount);
-        poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron, properti lama autoAlpha:0 0.25s sebelum SEG`;
+        poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron${dirTag}${cjkTag}, properti lama autoAlpha:0 0.25s sebelum SEG`;
       } else if (isDiorama) {
         poseCue = i === 0
-          ? '5 lapis karton #layerSky..#layerFg berbayangan statis (Zero Filter Shimmer) + elemen gerak di grup tanpa filter'
+          ? `5 lapis karton #layerSky..#layerFg berbayangan statis (Zero Filter Shimmer) + elemen gerak di grup tanpa filter${dirTag}${cjkTag}`
           : (i === beatCount - 1
-            ? 'Handover objek segmen sebelumnya selesai 0.25s lebih awal, panggung final masuk mulus + partikel tanpa filter di live(t)'
-            : 'Handover autoAlpha:0 0.25s sebelum segmen baru, paralaks linear #world + subjek masuk halus');
+            ? `Handover objek segmen sebelumnya selesai 0.25s lebih awal, panggung final masuk mulus + partikel tanpa filter di live(t)${dirTag}`
+            : `Handover autoAlpha:0 0.25s sebelum segmen baru, paralaks linear #world + subjek masuk halus${dirTag}`);
       } else if (isCaptionsGs) {
         poseCue = i === 0
-          ? 'Takarir Word-Synced pop masuk + sorot kata kunci (#FFDD2E / #B91C1C)'
-          : 'Ganti chunk 3-4 kata sinkron SEG + skala pop kata aktif di live(t)';
+          ? `Takarir Word-Synced pop masuk${cjkTag}${dirTag} + sorot kata kunci (#FFDD2E / #B91C1C)`
+          : `Ganti ${langObj.noSpaces ? 'chunk 2-4 karakter CJK' : 'chunk 2-3 kata'} sinkron SEG${dirTag} + skala pop aktif di live(t)`;
       } else {
-        poseCue = `Handover objek sebelumnya autoAlpha:0 0.25s sebelum SEG + masuk subjek stagger 60ms di live(t)`;
+        poseCue = `Handover objek sebelumnya autoAlpha:0 0.25s sebelum SEG + masuk subjek stagger 60ms di live(t)${dirTag}`;
       }
       if (i === 0 && ctx.isMultiPart) {
         poseCue += ` + pertahankan desain karakter, palet & latar #world ${ctx.unitLabel.toLowerCase()}`;
@@ -2993,20 +3641,15 @@
         poseCue += ` + Isyarat Visual 3 Detik Terakhir (${ctx.effectiveTriggerLabel}): ${ctx.visualTriggerCue}`;
       }
 
-      const keywords = rawLine
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter(w => w.length >= 4 && !stopWords.has(w))
-        .slice(0, 2);
+      const keywords = extractKeywordsMultilingual(rawLine, stopWords, langObj);
       let propCue = isCaptionsGs
-        ? `Overlay outline tebal #0B0D12 di atas latar #00FF00 (${keywords.join(', ') || topic || 'teks'})`
+        ? `Overlay outline tebal #0B0D12 di atas latar #00FF00 (${keywords.join(', ') || topic || 'teks'}${dirTag})`
         : (keywords.length ? `Ilustrasi/ikon ${keywords.join(' & ')} berbayangan kontak` : `Properti visual utama ${topic || 'cerita'}`);
       if (i === beatCount - 1 && !isCaptionsGs) {
         propCue += ` + ${ctx.triggerObj.propCue}`;
       }
 
-      const screenWords = rawLine.split(/\s+/).filter(Boolean).slice(0, 7).join(' ');
+      const screenWords = extractScreenWordsMultilingual(rawLine, langObj);
       const numLabel = String(i + 1).padStart(2, '0');
       lines.push(
         `Beat ${numLabel} (${t0.toFixed(2)}s - ${t1.toFixed(2)}s): [Kamera #world: ${camCue}] + [Pose/Aksi: ${poseCue}] + [Properti: ${propCue}] + [Teks Layar: "${screenWords}"]`
@@ -3073,6 +3716,8 @@
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
     const hasScript = String(scriptText || '').trim();
+    const langSel = getOutputLanguage(spec.outputLang);
+    const langObj = resolveOutputLanguage(spec.outputLang, hasScript || spec.points || spec.topic);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
@@ -3114,6 +3759,16 @@
       ] : [])
     ];
 
+    const langExtraLines = [
+      `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}. Setel <html lang="${langObj.htmlLang}"${langObj.rtl ? ' dir="rtl"' : ''}> dan pastikan font fallback mendukung aksara ${langObj.nativeName}.`,
+      langObj.noSpaces
+        ? `- Pemisah Kata Takarir CJK (${langObj.code}): teks tidak memakai spasi; gunakan Intl.Segmenter atau pemecah chunk 2-4 karakter deterministik di fungsi pemecah kata takarir (dilarang hanya mengandalkan split(/\\s+/)).`
+        : '',
+      langObj.rtl
+        ? `- Dukungan RTL (${langObj.code}): wajib setel dir="rtl", direction: rtl, unicode-bidi: isolate, dan letter-spacing: 0 pada kontainer takarir (.cap-line, .cap-kinetic) serta <html lang="ar" dir="rtl">.`
+        : ''
+    ].filter(Boolean);
+
     let audioInstr = 'Tanpa suara/VO (visual murni).';
     if (voMeta && voMeta.snippet && hasScript) {
       audioInstr = `Gunakan <audio id="vo"> dengan naskah dan timing berikut:\n\nNaskah VO:\n${hasScript}\n\nTiming Deteksi Jeda:\n${voMeta.snippet}`;
@@ -3122,7 +3777,10 @@
     } else if (hasScript) {
       audioInstr = `Gunakan naskah VO berikut (<audio id="vo">):\n${hasScript}`;
     } else if (spec.audioMode === 'new-vo') {
-      audioInstr = 'Sertakan naskah VO lengkap berbahasa Indonesia sesuai durasi di pesan penyerahan agar bisa direkam dan disinkronkan.';
+      const targetLangText = langSel.code !== 'auto'
+        ? `${langObj.nativeName} (${langObj.code})`
+        : 'bahasa yang selaras dengan input pengguna';
+      audioInstr = `Sertakan naskah VO lengkap berbahasa ${targetLangText} layaknya penutur asli sesuai durasi di pesan penyerahan agar bisa direkam dan disinkronkan.`;
     } else if (spec.audioMode === 'use-vo') {
       audioInstr = 'Siapkan <audio id="vo" src="" preload="auto"> beserta konstanta SEG, PARA, dan DUR.';
     }
@@ -3167,6 +3825,7 @@
       `- Starter Wajib: ${starter.file} (${starter.name})`,
       ...extraStarterLines,
       ...stickmanExtraLines,
+      ...langExtraLines,
       `- Referensi Wajib Dibaca: ${refList}`,
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
@@ -3458,6 +4117,26 @@
     return patchStyleIdInHtml(html, styleId, getCaptionsGsStyle);
   }
 
+  function patchLangAttributesInHtml(html, langObj) {
+    if (!langObj || !langObj.htmlLang) return html;
+    return String(html || '').replace(/<html\b([^>]*)>/i, (full, attrs = '') => {
+      let next = String(attrs || '');
+      if (/\blang\s*=/i.test(next)) {
+        next = next.replace(/\blang\s*=\s*(['"])[^'"]*\1/i, `lang="${langObj.htmlLang}"`);
+      } else {
+        next += ` lang="${langObj.htmlLang}"`;
+      }
+      if (langObj.rtl) {
+        if (/\bdir\s*=/i.test(next)) {
+          next = next.replace(/\bdir\s*=\s*(['"])[^'"]*\1/i, 'dir="rtl"');
+        } else {
+          next += ' dir="rtl"';
+        }
+      }
+      return `<html${next}>`;
+    });
+  }
+
   function injectStageAssets(html, assetsPayload) {
     let out = String(html || '');
     out = out.replace(/<script\s+id=["']bm-stage-assets["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
@@ -3498,6 +4177,8 @@
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
+    const langSel = getOutputLanguage(spec.outputLang);
+    const langObj = resolveOutputLanguage(spec.outputLang, scriptText || spec.points || spec.topic);
     const beatSheet = String(spec.beatSheet || '').trim();
     const savedAssets = stickmanAssets !== undefined ? stickmanAssets : (isStickman ? await getPayload('stickman_assets') : null);
     const hasAiAssets = Boolean(savedAssets && (savedAssets.bg || (Array.isArray(savedAssets.sprites) && savedAssets.sprites.length)));
@@ -3558,6 +4239,10 @@
       isStickman ? `- Gaya Stickman Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})` : '',
       isPaperDiorama ? `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})` : '',
       isCaptionsGs ? `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})` : '',
+      `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}`,
+      `- Atribut Dokumen & Aksara: setel <html lang="${langObj.htmlLang}"${langObj.rtl ? ' dir="rtl"' : ''}> dan pastikan font fallback mendukung ${langObj.nativeName}.`,
+      langObj.noSpaces ? `- Pemisah Kata Takarir CJK (${langObj.code}): wajib gunakan Intl.Segmenter atau pemecah chunk 2-4 karakter deterministik (jangan hanya split(/\\s+/)).` : '',
+      langObj.rtl ? `- Dukungan Arab RTL (${langObj.code}): wajib setel dir="rtl", direction: rtl, unicode-bidi: isolate, dan letter-spacing: 0 pada kontainer takarir.` : '',
       `- Rasio & Resolusi Wajib: const ASPECT = '${ratio}'; (${dim} px, dukung juga ?ratio=16:9 dan ?ratio=9:16)`,
       `- Total Durasi (DUR): ${dur} detik`,
       `- Mood & Warna: ${spec.mood || 'Harmonis sesuai topik, kontras tinggi WCAG AA'}`,
@@ -3618,6 +4303,7 @@
     } else if (starter.id === 'captions-gs' || isCaptionsGs) {
       cleanHtml = patchCaptionsGsStyleInHtml(cleanHtml, gsStyle.id);
     }
+    cleanHtml = patchLangAttributesInHtml(cleanHtml, langObj);
     return injectVoDataUrl(cleanHtml, wavDataUrl);
   }
 
@@ -5476,6 +6162,7 @@
     EPISODE_STATUSES,
     ENGAGEMENT_TRIGGERS,
     VOICE_DELIVERY_STYLES,
+    OUTPUT_LANGUAGES,
     STICKMAN_STYLES,
     PAPER_DIORAMA_STYLES,
     CAPTIONS_GS_STYLES,
@@ -5483,6 +6170,13 @@
     getStarter,
     getVoice,
     populateVoiceSelect,
+    getOutputLanguage,
+    detectLanguageFromText,
+    resolveOutputLanguage,
+    isRtlTextOrLang,
+    isNoSpaceCjkTextOrLang,
+    computeSpeechLengthBudget,
+    populateOutputLanguageSelect,
     getStyleDir,
     getSceneConcept,
     getScriptFormula,
@@ -5551,6 +6245,8 @@
     drawWaveform,
     fetchGeminiModels,
     buildScriptPrompt,
+    buildTranslateScriptPrompt,
+    translateScriptToTargetLang,
     buildBeatSheet,
     generateScript,
     generateTtsWav,
@@ -5562,6 +6258,7 @@
     patchStickmanStyleInHtml,
     patchPaperDioramaStyleInHtml,
     patchCaptionsGsStyleInHtml,
+    patchLangAttributesInHtml,
     injectStageAssets,
     generateStickmanAssets,
     generateVideoHtml,

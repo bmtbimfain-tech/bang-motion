@@ -42,9 +42,12 @@
     padding:16px 26px;border-radius:16px;
     background:var(--cap-bg);color:var(--cap-fg);border:3px solid var(--cap-border);
     box-shadow:0 16px 32px rgba(7,10,16,.44);
-    font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;font-size:44px;line-height:1.25;
+    font-family:"Plus Jakarta Sans","Noto Sans JP","Noto Sans KR","Noto Sans SC","Noto Sans Arabic",system-ui,sans-serif;font-weight:800;font-size:44px;line-height:1.25;
     text-align:center;letter-spacing:-.01em;opacity:0;visibility:hidden;
   }
+  .cap-line[dir="rtl"]{direction:rtl;unicode-bidi:isolate;letter-spacing:0}
+  .cap-line[dir="rtl"] .w{letter-spacing:0}
+  .cap-line[data-cjk="1"] .w{margin:2px .02em;padding:2px 4px;letter-spacing:0}
   [data-ratio="9:16"] .cap-line{font-size:40px;max-width:96%;padding:14px 22px}
   .cap-line .w{
     display:inline-block;white-space:nowrap;margin:2px .1em;padding:2px 8px;border-radius:10px;
@@ -1263,24 +1266,94 @@ function applyTheme(code) {
   return th.id;
 }
 
-/* Word-Synced Caption: say() dan sorotan per kata deterministik */
+/* Word-Synced Caption: say() dan sorotan per kata/karakter deterministik (CJK & RTL) */
 const WORD_CAPTIONS = [];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smoothstep = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
+const RE_RTL = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+const RE_CJK = /[\u3040-\u30FF\u31F0-\u31FF\u4E00-\u9FFF]/;
+
+function isRtlText(text, lang = '') {
+  return /^ar/i.test(String(lang || '').trim()) || RE_RTL.test(String(text || ''));
+}
+
+function isNoSpaceCjk(text, lang = '') {
+  const cleanLang = String(lang || '').trim();
+  if (/^(ja|zh)/i.test(cleanLang)) return true;
+  const raw = String(text || '').trim();
+  return RE_CJK.test(raw) && !/\s+/.test(raw.replace(/[、。！？，．\n]/g, ''));
+}
+
+function tokenizeCaptionUnits(text, isCjk = false, lang = '') {
+  const src = String(text || '').trim();
+  if (!src) return [];
+  if (!isCjk) return src.split(/\s+/).filter(Boolean);
+
+  const tokens = [];
+  const pushWithPunctMerge = rawTok => {
+    const t = String(rawTok || '').trim();
+    if (!t) return;
+    if (/^[、。！？，．：；」』）】.,!?;:]+$/.test(t) && tokens.length) {
+      tokens[tokens.length - 1] += t;
+      return;
+    }
+    const chars = Array.from(t);
+    if (chars.length <= 4) {
+      tokens.push(t);
+      return;
+    }
+    for (let i = 0; i < chars.length; i += 2) {
+      const slice = chars.slice(i, i + 2).join('');
+      if (chars.length - i === 3) {
+        tokens.push(chars.slice(i, i + 3).join(''));
+        break;
+      }
+      tokens.push(slice);
+    }
+  };
+
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    const segLang = /^zh/i.test(lang) || (!/^ja/i.test(lang) && !/[\u3040-\u30FF]/.test(src)) ? 'zh' : 'ja';
+    const segs = [...new Intl.Segmenter(segLang, { granularity: 'word' }).segment(src)];
+    segs.forEach(s => {
+      if (!/^\s+$/.test(s.segment)) pushWithPunctMerge(s.segment);
+    });
+    return tokens;
+  }
+
+  src.split(/\s+/).filter(Boolean).forEach(part => {
+    const chars = Array.from(part);
+    for (let i = 0; i < chars.length; ) {
+      const rest = chars.length - i;
+      const step = rest === 3 ? 3 : 2;
+      const chunk = chars.slice(i, i + step).join('');
+      i += step;
+      pushWithPunctMerge(chunk);
+    }
+  });
+  return tokens;
+}
 
 function splitWords(el) {
   if (el.dataset.splitDone === '1') return $$('.w', el);
+  const fullText = el.textContent || '';
+  const langHint = el.getAttribute('lang') || document.documentElement.lang || '';
+  const isRtl = isRtlText(fullText, langHint) || el.getAttribute('dir') === 'rtl' || document.documentElement.getAttribute('dir') === 'rtl';
+  const isCjk = isNoSpaceCjk(fullText, langHint);
+  if (isRtl) el.setAttribute('dir', 'rtl');
+  if (isCjk) el.dataset.cjk = '1';
+
   const out = [];
   el.childNodes.forEach(n => {
     if (n.nodeType === 3) {
-      n.textContent.split(/\s+/).filter(Boolean).forEach(w => {
+      tokenizeCaptionUnits(n.textContent, isCjk, langHint).forEach(w => {
         const s = document.createElement('span');
         s.className = 'w';
         s.textContent = w;
         out.push(s);
       });
     } else if (n.nodeType === 1) {
-      n.textContent.split(/\s+/).filter(Boolean).forEach(w => {
+      tokenizeCaptionUnits(n.textContent, isCjk, langHint).forEach(w => {
         const s = document.createElement('span');
         s.className = 'w';
         const inner = document.createElement(n.tagName.toLowerCase());

@@ -22,7 +22,7 @@
   }
   #stage{
     position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;
-    background:var(--stage-bg);font-family:"Montserrat","Plus Jakarta Sans",system-ui,sans-serif;
+    background:var(--stage-bg);font-family:"Montserrat","Plus Jakarta Sans","Noto Sans JP","Noto Sans KR","Noto Sans SC","Noto Sans Arabic",system-ui,sans-serif;
   }
   #stage[data-bg="green"]{background:#00FF00}
   #stage[data-bg="dark"]{background:#101216}
@@ -56,7 +56,7 @@
 
   .cap-kinetic .w{
     display:inline-block;white-space:nowrap;padding:4px 10px;border-radius:12px;
-    font-family:"Arial Black","Montserrat","Plus Jakarta Sans",system-ui,sans-serif;
+    font-family:"Arial Black","Montserrat","Plus Jakarta Sans","Noto Sans JP","Noto Sans KR","Noto Sans SC","Noto Sans Arabic",system-ui,sans-serif;
     font-weight:900;font-size:60px;line-height:1.14;letter-spacing:-.015em;
     text-transform:uppercase;color:#FFFFFF;
     text-shadow:
@@ -65,6 +65,10 @@
       4px 7px 0 #0B0D12;
     transform-origin:center bottom;
   }
+  .cap-kinetic[dir="rtl"]{direction:rtl;unicode-bidi:isolate}
+  .cap-kinetic[dir="rtl"] .w{text-transform:none;letter-spacing:0}
+  .cap-kinetic[data-cjk="1"]{gap:10px 4px}
+  .cap-kinetic[data-cjk="1"] .w{padding:4px 6px;letter-spacing:0;text-transform:none}
   [data-ratio="16:9"] .cap-kinetic .w{font-size:70px}
 
   /* GC1 Pop Highlight Box (tegas outline keras + sorotan pill kuning/merah bebas green spill) */
@@ -119,7 +123,7 @@
     padding:14px 24px;box-shadow:0 7px 0 #0B0D12;
   }
   #stage[data-style="GC4"] .cap-kinetic .w{
-    font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;
+    font-family:"Plus Jakarta Sans","Noto Sans JP","Noto Sans KR","Noto Sans SC","Noto Sans Arabic",system-ui,sans-serif;font-weight:800;
     font-size:48px;line-height:1.22;text-transform:none;letter-spacing:-.01em;
     color:#F2F5FA;text-shadow:none;padding:3px 10px;border-radius:11px;
   }
@@ -223,6 +227,7 @@ const ASPECT = '9:16';
 const BG_DEFAULT = 'green';
 const STYLE_ID = 'GC1';
 const STYLES = ['GC1', 'GC2', 'GC3', 'GC4'];
+const LANG_CODE = q.get('lang') || '';
 const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
 const PORTRAIT = RATIO === '9:16';
 const W = PORTRAIT ? 1080 : 1920;
@@ -299,14 +304,78 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-/* Pemecah frasa 2-3 kata aman dari glue word dan tanda baca sesuai skill captions */
-function buildPhraseChunks(text, keyWords = [], maxWords = 3) {
-  const kwSet = new Set(keyWords.map(k => String(k).toLowerCase()));
-  const rawWords = String(text || '').trim().split(/\s+/).filter(Boolean);
+/* Pemecah frasa 2-3 kata (serta karakter CJK tanpa spasi dan arah RTL Arab) sesuai skill captions */
+const RE_RTL = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+const RE_CJK = /[\u3040-\u30FF\u31F0-\u31FF\u4E00-\u9FFF]/;
+
+function isRtlText(text, lang = LANG_CODE) {
+  return /^ar/i.test(String(lang || '').trim()) || RE_RTL.test(String(text || ''));
+}
+
+function isNoSpaceCjk(text, lang = LANG_CODE) {
+  const cleanLang = String(lang || '').trim();
+  if (/^(ja|zh)/i.test(cleanLang)) return true;
+  const raw = String(text || '').trim();
+  return RE_CJK.test(raw) && !/\s+/.test(raw.replace(/[、。！？，．\n]/g, ''));
+}
+
+function tokenizeCjkSegment(text, lang = LANG_CODE) {
+  const src = String(text || '').trim();
+  if (!src) return [];
+  const tokens = [];
+  const pushWithPunctMerge = rawTok => {
+    const t = String(rawTok || '').trim();
+    if (!t) return;
+    if (/^[、。！？，．：；」』）】.,!?;:]+$/.test(t) && tokens.length) {
+      tokens[tokens.length - 1] += t;
+      return;
+    }
+    const chars = Array.from(t);
+    if (chars.length <= 4) {
+      tokens.push(t);
+      return;
+    }
+    for (let i = 0; i < chars.length; ) {
+      const rest = chars.length - i;
+      const step = rest === 3 ? 3 : 2;
+      tokens.push(chars.slice(i, i + step).join(''));
+      i += step;
+    }
+  };
+
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    const segLang = /^zh/i.test(lang) || (!/^ja/i.test(lang) && !/[\u3040-\u30FF]/.test(src)) ? 'zh' : 'ja';
+    const segs = [...new Intl.Segmenter(segLang, { granularity: 'word' }).segment(src)];
+    segs.forEach(s => {
+      if (!/^\s+$/.test(s.segment)) pushWithPunctMerge(s.segment);
+    });
+    return tokens;
+  }
+
+  src.split(/\s+/).filter(Boolean).forEach(part => {
+    const chars = Array.from(part);
+    for (let i = 0; i < chars.length; ) {
+      const rest = chars.length - i;
+      const step = rest === 3 ? 3 : 2;
+      pushWithPunctMerge(chars.slice(i, i + step).join(''));
+      i += step;
+    }
+  });
+  return tokens;
+}
+
+function buildPhraseChunks(text, keyWords = [], maxWords = 3, lang = LANG_CODE) {
+  const noSpaceCjk = isNoSpaceCjk(text, lang);
+  const kwLower = keyWords.map(k => String(k || '').toLowerCase()).filter(Boolean);
+  const kwSet = new Set(kwLower);
+  const rawWords = noSpaceCjk
+    ? tokenizeCjkSegment(text, lang)
+    : String(text || '').trim().split(/\s+/).filter(Boolean);
   const items = rawWords.map(w => {
-    const clean = w.toLowerCase().replace(/[^a-z0-9]/gi, '');
-    const punctBreak = /[.,!?;:]$/.test(w);
-    return { text: w, bare: clean, isKey: kwSet.has(clean), punctBreak, weight: Math.max(2, clean.length || w.length) };
+    const clean = w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const punctBreak = /[.,!?;:、。！？，；؟]$/.test(w);
+    const isKey = kwSet.has(clean) || (noSpaceCjk && clean.length >= 1 && kwLower.some(k => k.includes(clean) || clean.includes(k)));
+    return { text: w, bare: clean, isKey, punctBreak, weight: Math.max(2, clean.length || w.length) };
   });
 
   const phrases = [];
@@ -320,10 +389,12 @@ function buildPhraseChunks(text, keyWords = [], maxWords = 3) {
   }
   if (cur.length) phrases.push(cur);
 
+  const limit = noSpaceCjk ? (PORTRAIT ? 4 : 5) : maxWords;
+  const maxCharLen = noSpaceCjk ? 12 : 18;
   const chunks = [];
   phrases.forEach(ph => {
     const n = ph.length;
-    if (n <= maxWords) {
+    if (n <= limit) {
       chunks.push(ph);
       return;
     }
@@ -331,13 +402,13 @@ function buildPhraseChunks(text, keyWords = [], maxWords = 3) {
     const cut = new Array(n + 1).fill(0);
     best[0] = 0;
     for (let j = 1; j <= n; j++) {
-      for (let i = Math.max(0, j - maxWords); i < j; i++) {
+      for (let i = Math.max(0, j - limit); i < j; i++) {
         let k = 1.0;
         const last = ph[j - 1];
         if (j - i === 1 && n > 1) k += 2.0;
-        if (GLUE_WORDS.has(last.bare) && j < n) k += 4.0;
-        const charLen = ph.slice(i, j).reduce((s, x) => s + x.text.length + 1, 0);
-        if (charLen > 18 && j - i > 1) k += 8.0;
+        if (!noSpaceCjk && GLUE_WORDS.has(last.bare) && j < n) k += 4.0;
+        const charLen = ph.slice(i, j).reduce((s, x) => s + x.text.length + (noSpaceCjk ? 0 : 1), 0);
+        if (charLen > maxCharLen && j - i > 1) k += 8.0;
         if (best[i] + k < best[j]) {
           best[j] = best[i] + k;
           cut[j] = i;
@@ -360,7 +431,10 @@ const CAP_TRACKS = CAPTIONS.map((item, idx) => {
   const nextEdge = idx + 1 < SEG.length ? SEG[idx + 1] : DUR;
   const end = Math.max(start + 0.5, nextEdge - 0.30);
   const span = Math.max(0.2, end - start);
-  const chunks = buildPhraseChunks(item.text, item.keyWords, PORTRAIT ? 3 : 4);
+  const trackLang = item.lang || LANG_CODE;
+  const isRtl = isRtlText(item.text, trackLang);
+  const isCjk = isNoSpaceCjk(item.text, trackLang);
+  const chunks = buildPhraseChunks(item.text, item.keyWords, PORTRAIT ? 3 : 4, trackLang);
   const flat = chunks.flat();
   const totalW = flat.reduce((a, b) => a + b.weight, 0) || 1;
   let acc = 0;
@@ -378,7 +452,7 @@ const CAP_TRACKS = CAPTIONS.map((item, idx) => {
   for (let p = 0; p < PARA.length; p++) {
     if ((SEG[idx] || 0) >= PARA[p] - 0.05) paraIdx = p;
   }
-  return { idx, start, end, chunks, chunkStarts, wordBounds, paraIdx };
+  return { idx, start, end, chunks, chunkStarts, wordBounds, paraIdx, isRtl, isCjk };
 });
 
 const capStage = $('#capStage');
@@ -389,6 +463,8 @@ function ensureChunkDom(track, cIdx) {
   const sig = `${track.idx}:${cIdx}`;
   if (renderedSig === sig && renderedSpans.length) return;
   renderedSig = sig;
+  capStage.setAttribute('dir', track.isRtl ? 'rtl' : 'ltr');
+  capStage.dataset.cjk = track.isCjk ? '1' : '0';
   capStage.textContent = '';
   renderedSpans = [];
   const chunk = track.chunks[cIdx] || [];

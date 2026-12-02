@@ -17,7 +17,9 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfOutputLang,#bfTranslateScriptBtn,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}
+.lang-action-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}
+.lang-action-row select,.lang-action-row .btn{min-height:48px;width:100%;min-width:0}
 #bfSeriesMemory{min-height:84px}
 .longform-panel{display:grid;gap:10px;padding:10px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
 .longform-panel[hidden]{display:none}
@@ -60,6 +62,8 @@
 .prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}
 @media (min-width:640px){
   .longform-row{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}
+  .lang-action-row{grid-template-columns:minmax(0,1fr) auto}
+  .lang-action-row .btn{width:auto;white-space:nowrap;padding:0 14px}
   .prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
   .prompt-actions #bfCopyExternalBtn{grid-column:auto}
 }
@@ -346,6 +350,14 @@
               <option value="open-question">Pertanyaan Misteri Terbuka (Fakta Ganjil Pemicu Spekulasi)</option>
             </select>
           </div>
+          <div class="field" style="margin-bottom:10px">
+            <label for="bfOutputLang">Bahasa Naskah &amp; Suara VO</label>
+            <div class="lang-action-row">
+              <select id="bfOutputLang"></select>
+              <button id="bfTranslateScriptBtn" class="btn btn-secondary" type="button">Adaptasi Naskah ke Bahasa Ini</button>
+            </div>
+            <p id="bfOutputLangHint" class="helper-note" role="status" aria-live="polite" style="margin:2px 0 0"></p>
+          </div>
           <div class="field">
             <label for="bfScript">Teks narasi VO (bisa disunting sebelum diubah ke suara)</label>
             <textarea id="bfScript" placeholder="Naskah hasil Gemini akan muncul di sini, atau ketik naskah Anda sendiri..."></textarea>
@@ -493,7 +505,9 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfOutputLang,#bfTranslateScriptBtn,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}' +
+      '.lang-action-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}' +
+      '.lang-action-row select,.lang-action-row .btn{min-height:48px;width:100%;min-width:0}' +
       '#bfSeriesMemory{min-height:84px}' +
       '.longform-panel{display:grid;gap:10px;padding:10px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
       '.longform-panel[hidden]{display:none}' +
@@ -534,7 +548,7 @@ BM.registerPage('brief', function () {
       '.prompt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}' +
       '.prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}' +
       '.prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}' +
-      '@media (min-width:640px){.longform-row{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}.prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.prompt-actions #bfCopyExternalBtn{grid-column:auto}}';
+      '@media (min-width:640px){.longform-row{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}.lang-action-row{grid-template-columns:minmax(0,1fr) auto}.lang-action-row .btn{width:auto;white-space:nowrap;padding:0 14px}.prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.prompt-actions #bfCopyExternalBtn{grid-column:auto}}';
     document.head.appendChild(st);
   }
 
@@ -599,6 +613,9 @@ BM.registerPage('brief', function () {
   const bfScriptEl = $('#bfScript');
   const bfScriptFormulaEl = $('#bfScriptFormula');
   const bfEngagementTriggerEl = $('#bfEngagementTrigger');
+  const bfOutputLangEl = $('#bfOutputLang');
+  const bfTranslateScriptBtn = $('#bfTranslateScriptBtn');
+  const bfOutputLangHintEl = $('#bfOutputLangHint');
   const genScriptBtn = $('#genScriptBtn');
   const bfBeatSheetBtn = $('#bfBeatSheetBtn');
   const bfClearBeatSheetBtn = $('#bfClearBeatSheetBtn');
@@ -677,6 +694,7 @@ BM.registerPage('brief', function () {
   populateStyleSelect(bfCaptionsGsStyleEl, BM.CAPTIONS_GS_STYLES);
 
   BM.populateVoiceSelect(bfVoiceEl, BM.getProjectState().voiceName);
+  BM.populateOutputLanguageSelect(bfOutputLangEl, BM.getProjectState().outputLang);
 
   function refreshConfigSummary() {
     const prefs = BM.getModelPrefs();
@@ -968,6 +986,7 @@ BM.registerPage('brief', function () {
       activeChapterIndex: Math.max(0, Number(activeChapterIndex) || 0),
       scriptFormula: bfScriptFormulaEl ? (bfScriptFormulaEl.value || 'natural-edukasi') : 'natural-edukasi',
       engagementTrigger: BM.getEngagementTrigger(bfEngagementTriggerEl ? bfEngagementTriggerEl.value : 'auto').id,
+      outputLang: BM.getOutputLanguage(bfOutputLangEl ? bfOutputLangEl.value : 'auto').code,
       beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
       stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
       paperDioramaStyle: BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1').id,
@@ -1030,6 +1049,28 @@ BM.registerPage('brief', function () {
     bfVoiceCueEl.value = cue;
     persistForm();
     return cue;
+  }
+
+  function updateOutputLangUi() {
+    if (!bfOutputLangEl) return;
+    const langSel = BM.getOutputLanguage(bfOutputLangEl.value);
+    const sample = bfScriptEl ? bfScriptEl.value : '';
+    const langObj = BM.resolveOutputLanguage(langSel.code, sample);
+    const dur = Math.max(5, Math.min(600, Number(bfDurEl ? bfDurEl.value : 30) || 30));
+    const budget = BM.computeSpeechLengthBudget(dur, langObj);
+    if (bfScriptEl) bfScriptEl.dir = langObj.rtl ? 'rtl' : 'auto';
+    if (bfPinnedCommentTextEl) bfPinnedCommentTextEl.dir = langObj.rtl ? 'rtl' : 'auto';
+    if (bfOutputLangHintEl) {
+      if (langSel.code === 'auto') {
+        bfOutputLangHintEl.textContent = `Mode Otomatis: mengikuti bahasa input (estimasi ${langObj.nativeName}, ~${budget.target} ${budget.unit} pada ${langObj.ratePerSec} ${budget.unit}/dtk).`;
+      } else {
+        const extra = [
+          langObj.rtl ? 'RTL (dir="rtl")' : '',
+          langObj.noSpaces ? 'Takarir pemisah karakter CJK' : ''
+        ].filter(Boolean).join(', ');
+        bfOutputLangHintEl.textContent = `${langObj.nativeName} (${langObj.code}): target ~${budget.target} ${budget.unit} (${langObj.ratePerSec} ${budget.unit}/dtk)${extra ? ' | ' + extra : ''}.`;
+      }
+    }
   }
 
   function attachAudioPreview(payload) {
@@ -1193,6 +1234,8 @@ BM.registerPage('brief', function () {
     const pdStyle = BM.getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = BM.getCaptionsGsStyle(spec.captionsGsStyle);
     const hasScript = String(scriptText || '').trim();
+    const langSel = BM.getOutputLanguage(spec.outputLang);
+    const langObj = BM.resolveOutputLanguage(spec.outputLang, hasScript || points || spec.topic);
     const starterRel = String(starter.file || '').replace(/^\.\//, '');
     const assetsObj = stickmanAssets !== undefined ? stickmanAssets : activeStickmanAssets;
     const hasAiAssets = Boolean(assetsObj && (assetsObj.bg || (Array.isArray(assetsObj.sprites) && assetsObj.sprites.length)));
@@ -1221,8 +1264,11 @@ BM.registerPage('brief', function () {
         hasScript
       ].join('\n');
     } else if (spec.audioMode === 'new-vo') {
+      const targetLangText = langSel.code !== 'auto'
+        ? `${langObj.nativeName} (${langObj.code})`
+        : 'bahasa yang selaras dengan input pengguna';
       audioBlock = [
-        `- Suara / VO: Tulis naskah VO berbahasa Indonesia bergaya lisan obrolan natural`,
+        `- Suara / VO: Tulis naskah VO berbahasa ${targetLangText} bergaya lisan penutur asli`,
         `  sesuai target durasi, lalu siapkan <audio id="vo" src="" preload="auto"></audio>`,
         `  beserta konstanta SEG, PARA, dan DUR.`
       ].join('\n');
@@ -1455,6 +1501,13 @@ BM.registerPage('brief', function () {
         `- Spesifikasi Tipografi ${gsStyle.id}: ${gsStyle.visualSpec}`,
         `- Style-Lock Takarir: ${gsStyle.promptLock}`
       ] : []),
+      `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}. Setel <html lang="${langObj.htmlLang}"${langObj.rtl ? ' dir="rtl"' : ''}> dan font aksara ${langObj.nativeName}.`,
+      ...(langObj.noSpaces ? [
+        `- Pemisah Kata Takarir CJK (${langObj.code}): gunakan Intl.Segmenter atau pemecah chunk 2-4 karakter deterministik (jangan hanya mengandalkan split(/\\s+/)).`
+      ] : []),
+      ...(langObj.rtl ? [
+        `- Dukungan Arab RTL (${langObj.code}): setel dir="rtl", direction: rtl, unicode-bidi: isolate, dan letter-spacing: 0 pada kontainer takarir (.cap-line, .cap-kinetic) serta <html lang="ar" dir="rtl">.`
+      ] : []),
       `- Rasio & Resolusi: ${ratio} (${dim})`,
       `- Target Durasi (DUR): ${dur} detik`,
       `- Mood & Warna Brand: ${mood}`,
@@ -1598,7 +1651,7 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfResetVoiceCueBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn, bfGenerateChaptersBtn, bfSwitchLongformBtn].forEach(el => {
+    [runPipelineBtn, genScriptBtn, bfTranslateScriptBtn, genTtsBtn, bfBuildPromptBtn, bfResetVoiceCueBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn, bfGenerateChaptersBtn, bfSwitchLongformBtn].forEach(el => {
       if (el) el.disabled = flag;
     });
     if (bfChapterListEl) {
@@ -1648,7 +1701,9 @@ BM.registerPage('brief', function () {
     bfModeEl.value = p.execMode || 'build-now';
     if (bfScriptFormulaEl) bfScriptFormulaEl.value = BM.getScriptFormula(p.scriptFormula).id;
     if (bfEngagementTriggerEl) bfEngagementTriggerEl.value = BM.getEngagementTrigger(p.engagementTrigger).id;
+    if (bfOutputLangEl) bfOutputLangEl.value = BM.getOutputLanguage(p.outputLang).code;
     bfScriptEl.value = p.scriptText || '';
+    updateOutputLangUi();
     if (bfBeatSheetEl) bfBeatSheetEl.value = p.beatSheet || '';
     syncBeatSheetUi();
     bfVoiceEl.value = BM.getVoice(p.voiceName).id;
@@ -1749,9 +1804,67 @@ BM.registerPage('brief', function () {
         bfDurEl.value = '60';
         BM.setStatus(pipelineStatusEl, 'Pola Shorts aktif: target durasi disesuaikan otomatis ke 60 detik (rentang 55-70 detik).', 'ok');
       }
+      updateOutputLangUi();
       refreshVoiceCueFromContext();
       buildAndShowPrompt(false);
     });
+  }
+  if (bfOutputLangEl) {
+    const syncOutputLang = () => {
+      updateOutputLangUi();
+      refreshVoiceCueFromContext();
+      buildAndShowPrompt(false);
+    };
+    bfOutputLangEl.addEventListener('change', syncOutputLang);
+    bfOutputLangEl.addEventListener('input', syncOutputLang);
+  }
+  if (bfTranslateScriptBtn) {
+    bfTranslateScriptBtn.onclick = async () => {
+      if (busy) return;
+      const sourceScript = bfScriptEl ? bfScriptEl.value.trim() : '';
+      if (!sourceScript) {
+        if (bfScriptEl) bfScriptEl.focus();
+        const msg = 'Isi atau buat Naskah VO terlebih dahulu sebelum mengadaptasi ke bahasa tujuan.';
+        if (bfOutputLangHintEl) BM.setStatus(bfOutputLangHintEl, msg, 'err');
+        BM.setStatus(pipelineStatusEl, msg, 'err');
+        return;
+      }
+      const langSel = BM.getOutputLanguage(bfOutputLangEl ? bfOutputLangEl.value : 'auto');
+      if (langSel.code === 'auto') {
+        if (bfOutputLangEl) bfOutputLangEl.focus();
+        const msg = 'Pilih bahasa tujuan spesifik pada dropdown Bahasa Naskah & Suara VO (selain Otomatis) sebelum mengadaptasi naskah.';
+        if (bfOutputLangHintEl) BM.setStatus(bfOutputLangHintEl, msg, 'err');
+        BM.setStatus(pipelineStatusEl, msg, 'err');
+        return;
+      }
+      if (!requireApiKeyOrOpenModal()) return;
+      const spec = persistForm();
+      const prefs = BM.getModelPrefs();
+      setBusyState(true);
+      BM.setStatus(pipelineStatusEl, `Mengadaptasi naskah ke ${langSel.nativeName} (${langSel.code}) via ${prefs.script || BM.DEFAULT_MODELS.script}...`, 'busy');
+      if (bfOutputLangHintEl) BM.setStatus(bfOutputLangHintEl, `Sedang melokalisasi naskah ke ${langSel.nativeName}...`, 'busy');
+      try {
+        const translated = await BM.translateScriptToTargetLang({
+          model: prefs.script,
+          sourceScript,
+          targetLangCode: langSel.code,
+          spec
+        });
+        bfScriptEl.value = translated;
+        if (bfOutputLangHintEl) bfOutputLangHintEl.removeAttribute('data-state');
+        updateOutputLangUi();
+        refreshVoiceCueFromContext();
+        BM.saveProjectState({ scriptText: translated, outputLang: langSel.code });
+        buildAndShowPrompt(false);
+        BM.setStatus(pipelineStatusEl, `Naskah berhasil diadaptasi ke ${langSel.nativeName} (${langSel.code}) dengan ritme penutur asli.`, 'ok');
+      } catch (err) {
+        const errMsg = `Gagal adaptasi bahasa naskah: ${err.message}`;
+        if (bfOutputLangHintEl) BM.setStatus(bfOutputLangHintEl, errMsg, 'err');
+        BM.setStatus(pipelineStatusEl, errMsg, 'err');
+      } finally {
+        setBusyState(false);
+      }
+    };
   }
   if (bfBeatSheetBtn) {
     bfBeatSheetBtn.onclick = () => {
@@ -1797,16 +1910,24 @@ BM.registerPage('brief', function () {
     });
   }
   [bfRatioEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
-    el.addEventListener('change', () => buildAndShowPrompt(false));
-    el.addEventListener('input', () => buildAndShowPrompt(false));
+    el.addEventListener('change', () => {
+      if (el === bfScriptEl) updateOutputLangUi();
+      buildAndShowPrompt(false);
+    });
+    el.addEventListener('input', () => {
+      if (el === bfScriptEl) updateOutputLangUi();
+      buildAndShowPrompt(false);
+    });
   });
   bfDurEl.addEventListener('change', () => {
     updateDurationGuardUI();
+    updateOutputLangUi();
     updateVoMetricsUI(BM.getProjectState().voMeta);
     buildAndShowPrompt(false);
   });
   bfDurEl.addEventListener('input', () => {
     updateDurationGuardUI();
+    updateOutputLangUi();
     updateVoMetricsUI(BM.getProjectState().voMeta);
     buildAndShowPrompt(false);
   });
@@ -2038,6 +2159,7 @@ BM.registerPage('brief', function () {
     bfModeEl.value = 'build-now';
     if (bfScriptFormulaEl) bfScriptFormulaEl.value = 'natural-edukasi';
     if (bfEngagementTriggerEl) bfEngagementTriggerEl.value = 'auto';
+    if (bfOutputLangEl) bfOutputLangEl.value = 'auto';
     if (bfVoiceStyleEl) bfVoiceStyleEl.value = 'auto';
     if (bfVoiceCueEl) bfVoiceCueEl.value = '';
     bfScriptEl.value = '';
@@ -2052,6 +2174,7 @@ BM.registerPage('brief', function () {
     updateEpisodePanelUI();
     updateDurationGuardUI();
     renderChapterList();
+    updateOutputLangUi();
     updatePinnedCommentUI();
     updateVoMetricsUI(BM.getProjectState().voMeta);
     BM.saveProjectState({
@@ -2073,6 +2196,7 @@ BM.registerPage('brief', function () {
       concept: 'auto',
       scriptFormula: 'natural-edukasi',
       engagementTrigger: 'auto',
+      outputLang: 'auto',
       voiceStyle: 'auto',
       voiceCue: '',
       beatSheet: '',
@@ -2098,6 +2222,7 @@ BM.registerPage('brief', function () {
     const starter = BM.getStarter(spec.starterId);
     const scriptText = await BM.generateScript({ model: prefs.script, spec, starter });
     bfScriptEl.value = scriptText;
+    updateOutputLangUi();
     BM.saveProjectState({ scriptText });
     buildAndShowPrompt(false);
     return scriptText;
@@ -2117,6 +2242,7 @@ BM.registerPage('brief', function () {
       voiceName: bfVoiceEl.value,
       voiceStyle: spec.voiceStyle,
       voiceCue: spec.voiceCue,
+      outputLang: spec.outputLang,
       scriptFormula: spec.scriptFormula,
       engagementTrigger: spec.engagementTrigger,
       mood: spec.mood,
@@ -2280,6 +2406,7 @@ BM.registerPage('brief', function () {
       }, {
         voiceStyle: spec.voiceStyle,
         voiceCue: spec.voiceCue,
+        outputLang: spec.outputLang,
         scriptFormula: spec.scriptFormula,
         engagementTrigger: spec.engagementTrigger,
         mood: spec.mood,
