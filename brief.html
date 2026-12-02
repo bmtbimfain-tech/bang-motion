@@ -17,7 +17,9 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+#bfSeriesMemory{min-height:84px}
+#bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}
 .beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
 .beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}
 .stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
@@ -83,6 +85,50 @@
           <div class="field">
             <label for="bfTopic">Topik / Nama Produk (wajib diisi)</label>
             <input id="bfTopic" type="text" placeholder="Contoh: Kopi Susu Gula Aren Nusantara, atau Sejarah Candi Borobudur">
+          </div>
+          <div class="field">
+            <label for="bfStoryMode">Mode Format Cerita</label>
+            <select id="bfStoryMode">
+              <option value="single">Video Tunggal (Mandiri)</option>
+              <option value="episodic">Cerita Ber-Episode (Bersambung)</option>
+            </select>
+          </div>
+          <div id="bfEpisodePanel" class="stickman-panel" hidden>
+            <div class="stickman-head">
+              <h4>Kontinuitas Cerita Ber-Episode</h4>
+              <span id="bfEpisodeBadge" class="step-tag">Ep 1/3</span>
+            </div>
+            <div class="field">
+              <label for="bfSeriesTitle">Nama Seri / Judul Utama</label>
+              <input id="bfSeriesTitle" type="text" placeholder="Contoh: Misteri Palung Mariana, atau Rahasia Mesin Waktu">
+            </div>
+            <div class="field-grid cols-3">
+              <div class="field">
+                <label for="bfEpisodeNumber">Episode Saat Ini</label>
+                <input id="bfEpisodeNumber" type="number" min="1" max="999" value="1">
+              </div>
+              <div class="field">
+                <label for="bfEpisodeTotal">Total Episode (0 = Terbuka)</label>
+                <input id="bfEpisodeTotal" type="number" min="0" max="999" value="3">
+              </div>
+              <div class="field">
+                <label for="bfEpisodeStatus">Status Episode</label>
+                <select id="bfEpisodeStatus">
+                  <option value="opening">Pembuka Seri</option>
+                  <option value="middle">Lanjutan Tengah</option>
+                  <option value="cliffhanger">Cliffhanger Bersambung</option>
+                  <option value="finale">Episode Final / Tamat</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="bfSeriesMemory">Kunci Konsistensi Karakter, Latar Dunia, &amp; Ringkasan Episode Sebelumnya</label>
+              <textarea id="bfSeriesMemory" placeholder="Catat nama karakter, palet visual, latar #world, serta ringkasan kejadian dari episode sebelumnya agar tetap konsisten."></textarea>
+            </div>
+            <div class="controls-bar" style="margin-top:0">
+              <button id="bfNextEpisodeBtn" class="btn btn-secondary" type="button">Siapkan Episode Berikutnya</button>
+            </div>
+            <p id="bfEpisodeHint" class="helper-note" role="status" aria-live="polite" style="margin:0"></p>
           </div>
           <div class="field-grid cols-2">
             <div class="field">
@@ -246,6 +292,19 @@
               <option value="cerita-dunia">Cerita Dunia (Di Dunia Ini... - Konflik &amp; Resolusi)</option>
             </select>
           </div>
+          <div class="field" style="margin-bottom:10px">
+            <label for="bfEngagementTrigger">Pemicu Interaksi Penutup (Engagement Trigger)</label>
+            <select id="bfEngagementTrigger">
+              <option value="auto">Otomatis (Sesuai Pola Naskah)</option>
+              <option value="comment-debate">Debat Kubu A vs B (Paksa Pilih Satu di Komentar)</option>
+              <option value="relatable-tag">Relatable &amp; Tag Teman (Skenario Sehari-hari / Mengaku)</option>
+              <option value="correction-gap">Tebak / Uji Insting Penonton (Teka-Teki / Detail Tersembunyi)</option>
+              <option value="save-share">Save &amp; Share Utility (Rangkuman Fakta / Langkah Bernilai Tinggi)</option>
+              <option value="cliffhanger">Cliffhanger Bersambung (Potong di Puncak Ketegangan)</option>
+              <option value="seamless-loop">Seamless Loop (Klausa Akhir Menyambung ke Kata Pertama)</option>
+              <option value="open-question">Pertanyaan Misteri Terbuka (Fakta Ganjil Pemicu Spekulasi)</option>
+            </select>
+          </div>
           <div class="field">
             <label for="bfScript">Teks narasi VO (bisa disunting sebelum diubah ke suara)</label>
             <textarea id="bfScript" placeholder="Naskah hasil Gemini akan muncul di sini, atau ketik naskah Anda sendiri..."></textarea>
@@ -262,6 +321,21 @@
             </div>
             <p id="bfBeatSheetStatus" class="helper-note" role="status" aria-live="polite">Belum ada Beat Sheet. Isi Topik atau Naskah VO lalu ketuk Susun Beat Sheet.</p>
           </div>
+        </div>
+
+        <div id="bfPinnedCommentBox" class="step-box" aria-labelledby="pinnedCommentHead">
+          <div class="step-head">
+            <h4 id="pinnedCommentHead">Saran Pinned Comment &amp; Caption Upload</h4>
+            <span id="bfPinnedTriggerTag" class="step-tag">Otomatis</span>
+          </div>
+          <div class="field">
+            <label for="bfPinnedCommentText">Draf komentar sematan &amp; caption siap salin saat upload</label>
+            <textarea id="bfPinnedCommentText" readonly placeholder="Isi Topik atau Naskah VO untuk membuat saran Pinned Comment &amp; Caption Upload secara otomatis..."></textarea>
+          </div>
+          <div class="controls-bar">
+            <button id="bfCopyPinnedBtn" class="btn btn-secondary" type="button" disabled>Salin Pinned Comment</button>
+          </div>
+          <p id="bfPinnedStatus" class="helper-note" role="status" aria-live="polite">Isi Topik atau Naskah VO agar saran Pinned Comment &amp; Caption Upload terisi otomatis.</p>
         </div>
 
         <div class="step-box">
@@ -358,7 +432,9 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfScriptFormula,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfSeriesMemory{min-height:84px}' +
+      '#bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}' +
       '.beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
       '.beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}' +
       '.stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
@@ -386,6 +462,16 @@ BM.registerPage('brief', function () {
   const openSettingsInlineBtn = $('#openSettingsInlineBtn');
 
   const bfTopicEl = $('#bfTopic');
+  const bfStoryModeEl = $('#bfStoryMode');
+  const bfEpisodePanelEl = $('#bfEpisodePanel');
+  const bfEpisodeBadgeEl = $('#bfEpisodeBadge');
+  const bfSeriesTitleEl = $('#bfSeriesTitle');
+  const bfEpisodeNumberEl = $('#bfEpisodeNumber');
+  const bfEpisodeTotalEl = $('#bfEpisodeTotal');
+  const bfEpisodeStatusEl = $('#bfEpisodeStatus');
+  const bfSeriesMemoryEl = $('#bfSeriesMemory');
+  const bfNextEpisodeBtn = $('#bfNextEpisodeBtn');
+  const bfEpisodeHintEl = $('#bfEpisodeHint');
   const bfStyleEl = $('#bfStyle');
   const bfRatioEl = $('#bfRatio');
   const bfStyleDirEl = $('#bfStyleDir');
@@ -417,11 +503,17 @@ BM.registerPage('brief', function () {
   const pipelineStatusEl = $('#pipelineStatus');
   const bfScriptEl = $('#bfScript');
   const bfScriptFormulaEl = $('#bfScriptFormula');
+  const bfEngagementTriggerEl = $('#bfEngagementTrigger');
   const genScriptBtn = $('#genScriptBtn');
   const bfBeatSheetBtn = $('#bfBeatSheetBtn');
   const bfClearBeatSheetBtn = $('#bfClearBeatSheetBtn');
   const bfBeatSheetEl = $('#bfBeatSheet');
   const bfBeatSheetStatusEl = $('#bfBeatSheetStatus');
+  const bfPinnedCommentBoxEl = $('#bfPinnedCommentBox');
+  const bfPinnedTriggerTagEl = $('#bfPinnedTriggerTag');
+  const bfPinnedCommentTextEl = $('#bfPinnedCommentText');
+  const bfCopyPinnedBtn = $('#bfCopyPinnedBtn');
+  const bfPinnedStatusEl = $('#bfPinnedStatus');
   const bfVoiceEl = $('#bfVoice');
   const bfTestVoiceBtn = $('#bfTestVoiceBtn');
   const genTtsBtn = $('#genTtsBtn');
@@ -616,13 +708,36 @@ BM.registerPage('brief', function () {
     bfStyleHintEl.textContent = parts.join(' ');
   }
 
+  function updateEpisodePanelUI() {
+    const isEpisodic = bfStoryModeEl && bfStoryModeEl.value === 'episodic';
+    if (bfEpisodePanelEl) bfEpisodePanelEl.hidden = !isEpisodic;
+    if (!isEpisodic) return;
+    const ctx = BM.getSeriesContext(readSpecFromForm());
+    if (bfEpisodeBadgeEl) bfEpisodeBadgeEl.textContent = ctx.badgeLabel;
+    if (bfEpisodeHintEl) {
+      const cliffNote = ctx.mustCliffhanger
+        ? ' Penutup episode ini otomatis diarahkan ke cliffhanger menggantung.'
+        : ' Episode ini menutup konflik utama seri secara penuh.';
+      bfEpisodeHintEl.textContent = `${ctx.episodeLabel} (${ctx.episodeStatusObj.label}): ${ctx.episodeStatusObj.guide}${cliffNote}`;
+    }
+  }
+
   function readSpecFromForm() {
+    const epNumRaw = parseInt(bfEpisodeNumberEl ? bfEpisodeNumberEl.value : '1', 10);
+    const epTotalRaw = parseInt(bfEpisodeTotalEl ? bfEpisodeTotalEl.value : '3', 10);
     return {
       starterId: bfStyleEl.value,
       ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
       styleDir: bfStyleDirEl.value || 'auto',
       concept: bfConceptEl.value || 'auto',
+      storyMode: bfStoryModeEl && bfStoryModeEl.value === 'episodic' ? 'episodic' : 'single',
+      seriesTitle: bfSeriesTitleEl ? bfSeriesTitleEl.value.trim() : '',
+      episodeNumber: Math.max(1, Math.min(999, Number.isFinite(epNumRaw) ? epNumRaw : 1)),
+      episodeTotal: Math.max(0, Math.min(999, Number.isFinite(epTotalRaw) ? epTotalRaw : 3)),
+      episodeStatus: BM.getEpisodeStatus(bfEpisodeStatusEl ? bfEpisodeStatusEl.value : 'opening').id,
+      seriesMemory: bfSeriesMemoryEl ? bfSeriesMemoryEl.value.trim() : '',
       scriptFormula: bfScriptFormulaEl ? (bfScriptFormulaEl.value || 'natural-edukasi') : 'natural-edukasi',
+      engagementTrigger: BM.getEngagementTrigger(bfEngagementTriggerEl ? bfEngagementTriggerEl.value : 'auto').id,
       beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
       stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
       paperDioramaStyle: BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1').id,
@@ -641,7 +756,9 @@ BM.registerPage('brief', function () {
   function syncBeatSheetUi(customMsg = '', kind = '') {
     if (!bfBeatSheetEl || !bfBeatSheetStatusEl || !bfClearBeatSheetBtn) return;
     const text = String(bfBeatSheetEl.value || '').trim();
-    const lines = text ? text.split(/\n+/).filter(Boolean).length : 0;
+    const rawLines = text ? text.split(/\n+/).filter(Boolean) : [];
+    const beatLines = rawLines.filter(l => /^Beat\s+\d+/i.test(l)).length;
+    const lines = beatLines || rawLines.length;
     bfClearBeatSheetBtn.hidden = !text;
     if (customMsg) {
       BM.setStatus(bfBeatSheetStatusEl, customMsg, kind);
@@ -703,7 +820,9 @@ BM.registerPage('brief', function () {
 
   function composeAntigravityPrompt({ spec, starter, scriptText, voMeta }) {
     const base = BM.buildPrompt({ spec, starter, scriptText, voMeta, stickmanAssets: activeStickmanAssets });
-    const slug = makeTopicSlug(spec.topic);
+    const ctx = BM.getSeriesContext(spec);
+    const epSuffix = ctx.isEpisodic ? `-ep${ctx.episodeNumber}` : '';
+    const slug = `${makeTopicSlug(spec.topic)}${epSuffix}`;
     const outPath = `/storage/emulated/0/Download/bangmotion-hasil/${slug}.html`;
     const langkahKerja = spec.execMode === 'brief-first'
       ? `Langkah Kerja: Tulis Style Brief maksimal 5 baris beserta rundown detik absolut untuk disetujui lebih dulu, lalu simpan hasil video sebagai berkas HTML mandiri di \`${outPath}\` (buat foldernya jika belum ada). DILARANG menyimpan berkas hasil ke dalam \`/storage/emulated/0/projects/bangmotion\` maupun mengubah \`index.html\`, \`vo.html\`, \`brief.html\`, \`sandbox.html\`, \`studio.js\`, dan \`studio.css\`.`
@@ -820,6 +939,7 @@ BM.registerPage('brief', function () {
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
     const styleDir = BM.getStyleDir(spec.styleDir);
     const concept = BM.getSceneConcept(spec.concept);
+    const ctx = BM.getSeriesContext(spec);
     const stStyle = BM.getStickmanStyle(spec.stickmanStyle);
     const pdStyle = BM.getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = BM.getCaptionsGsStyle(spec.captionsGsStyle);
@@ -1057,6 +1177,15 @@ BM.registerPage('brief', function () {
       ``,
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
+      `- Format Cerita: ${ctx.storyModeObj.label}`,
+      ...(ctx.isEpisodic ? [
+        `- Nama Seri: ${ctx.seriesTitle || spec.topic}`,
+        `- Posisi Episode: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
+        `- Kunci Konsistensi Karakter, Latar #world & Memori Seri: ${ctx.seriesMemory || 'Belum ada catatan episode sebelumnya; kunci desain karakter, palet warna, dan struktur panggung #world sejak episode pembuka ini.'}`,
+        `- Arahan Kontinuitas Visual Seri: pertahankan proporsi karakter, palet warna, gaya garis, dan elemen latar #world agar seragam dari Episode 1 hingga Episode Final.`
+      ] : []),
+      `- Pemicu Interaksi Penutup (Trigger): ${ctx.effectiveTriggerLabel}`,
+      `  Isyarat Visual 3 Detik Terakhir (SEG Penutup): ${ctx.visualTriggerCue}`,
       `- Starter Basis: ${starterRel} (${starter.name})`,
       ...(isStickman ? [
         `- Referensi Modul Stickman: references/stickman-director.md (dan assets/starter-stickman.html)`,
@@ -1171,8 +1300,30 @@ BM.registerPage('brief', function () {
     return ok;
   }
 
+  function updatePinnedCommentUI(specOverride = null) {
+    if (!bfPinnedCommentTextEl || !bfCopyPinnedBtn) return;
+    const spec = specOverride || readSpecFromForm();
+    const ctx = BM.getSeriesContext(spec);
+    if (bfPinnedTriggerTagEl) {
+      bfPinnedTriggerTagEl.textContent = ctx.mustCliffhanger && ctx.triggerObj.id === 'auto'
+        ? 'Cliffhanger Non-Final'
+        : ctx.triggerObj.shortLabel;
+    }
+    const draft = BM.buildPinnedCommentSuggestion({ spec, scriptText: bfScriptEl.value });
+    bfPinnedCommentTextEl.value = draft;
+    bfCopyPinnedBtn.disabled = busy || !draft;
+    if (bfPinnedStatusEl) {
+      if (draft) {
+        BM.setStatus(bfPinnedStatusEl, `Saran Pinned Comment & Caption siap disalin (${ctx.effectiveTriggerLabel}).`, 'ok');
+      } else {
+        BM.setStatus(bfPinnedStatusEl, 'Isi Topik atau Naskah VO agar saran Pinned Comment & Caption Upload terisi otomatis.');
+      }
+    }
+  }
+
   function buildAndShowPrompt(focusOnError = false) {
     const spec = persistForm();
+    updatePinnedCommentUI(spec);
     if (!spec.topic) {
       bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
       if (focusOnError) {
@@ -1198,9 +1349,12 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn].forEach(el => {
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn].forEach(el => {
       if (el) el.disabled = flag;
     });
+    if (bfCopyPinnedBtn) {
+      bfCopyPinnedBtn.disabled = flag || !Boolean(bfPinnedCommentTextEl && bfPinnedCommentTextEl.value.trim());
+    }
     const hasTopic = Boolean(bfTopicEl.value.trim());
     bfCopyPromptBtn.disabled = flag || !hasTopic;
     bfCopyExternalBtn.disabled = flag || !hasTopic;
@@ -1220,6 +1374,12 @@ BM.registerPage('brief', function () {
     bfRatioEl.value = p.ratio === '9:16' ? '9:16' : '16:9';
     bfStyleDirEl.value = BM.getStyleDir(p.styleDir).id;
     bfConceptEl.value = BM.getSceneConcept(p.concept).id;
+    if (bfStoryModeEl) bfStoryModeEl.value = BM.getStoryMode(p.storyMode).id;
+    if (bfSeriesTitleEl) bfSeriesTitleEl.value = p.seriesTitle || '';
+    if (bfEpisodeNumberEl) bfEpisodeNumberEl.value = String(Math.max(1, parseInt(p.episodeNumber, 10) || 1));
+    if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = String(Math.max(0, Number.isFinite(parseInt(p.episodeTotal, 10)) ? parseInt(p.episodeTotal, 10) : 3));
+    if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = BM.getEpisodeStatus(p.episodeStatus).id;
+    if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = p.seriesMemory || '';
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = BM.getStickmanStyle(p.stickmanStyle).id;
     if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = BM.getPaperDioramaStyle(p.paperDioramaStyle).id;
     if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = BM.getCaptionsGsStyle(p.captionsGsStyle).id;
@@ -1230,12 +1390,15 @@ BM.registerPage('brief', function () {
     bfAudioEl.value = p.audioMode || 'use-vo';
     bfModeEl.value = p.execMode || 'build-now';
     if (bfScriptFormulaEl) bfScriptFormulaEl.value = BM.getScriptFormula(p.scriptFormula).id;
+    if (bfEngagementTriggerEl) bfEngagementTriggerEl.value = BM.getEngagementTrigger(p.engagementTrigger).id;
     bfScriptEl.value = p.scriptText || '';
     if (bfBeatSheetEl) bfBeatSheetEl.value = p.beatSheet || '';
     syncBeatSheetUi();
     bfVoiceEl.value = BM.getVoice(p.voiceName).id;
     updateVoMetricsUI(p.voMeta);
     updateStyleHint();
+    updateEpisodePanelUI();
+    updatePinnedCommentUI(p);
   }
 
   hydrateFormFromState(BM.getProjectState());
@@ -1267,6 +1430,7 @@ BM.registerPage('brief', function () {
     bfOutputEl.textContent = EMPTY_PROMPT_TEXT;
     bfCopyPromptBtn.disabled = true;
     bfCopyExternalBtn.disabled = true;
+    updatePinnedCommentUI();
     BM.setStatus(pipelineStatusEl, 'Proyek aktif direset ke kondisi awal.');
   }
 
@@ -1366,6 +1530,55 @@ BM.registerPage('brief', function () {
     el.addEventListener('change', () => buildAndShowPrompt(false));
     el.addEventListener('input', () => buildAndShowPrompt(false));
   });
+  [bfStoryModeEl, bfSeriesTitleEl, bfEpisodeNumberEl, bfEpisodeTotalEl, bfEpisodeStatusEl, bfSeriesMemoryEl, bfEngagementTriggerEl].forEach(el => {
+    if (!el) return;
+    el.addEventListener('change', () => {
+      updateEpisodePanelUI();
+      buildAndShowPrompt(false);
+    });
+    el.addEventListener('input', () => {
+      updateEpisodePanelUI();
+      buildAndShowPrompt(false);
+    });
+  });
+
+  if (bfNextEpisodeBtn) {
+    bfNextEpisodeBtn.onclick = async () => {
+      if (busy) return;
+      const curSpec = readSpecFromForm();
+      const nextPatch = BM.prepareNextEpisode(curSpec, bfScriptEl.value);
+      if (bfStoryModeEl) bfStoryModeEl.value = 'episodic';
+      if (bfSeriesTitleEl) bfSeriesTitleEl.value = nextPatch.seriesTitle;
+      if (bfEpisodeNumberEl) bfEpisodeNumberEl.value = String(nextPatch.episodeNumber);
+      if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = String(nextPatch.episodeTotal);
+      if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = nextPatch.episodeStatus;
+      if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = nextPatch.seriesMemory;
+      bfScriptEl.value = '';
+      if (bfBeatSheetEl) bfBeatSheetEl.value = '';
+      attachAudioPreview(null);
+      updateVoMetricsUI(null);
+      await BM.deletePayload('vo_audio');
+      BM.saveProjectState({ ...readSpecFromForm(), voMeta: null });
+      syncBeatSheetUi();
+      updateEpisodePanelUI();
+      buildAndShowPrompt(false);
+      const epTag = nextPatch.episodeTotal > 0 ? `Episode ${nextPatch.episodeNumber}/${nextPatch.episodeTotal}` : `Episode ${nextPatch.episodeNumber}`;
+      const extMsg = nextPatch.extendedTotal ? ` Total episode otomatis dinaikkan ke ${nextPatch.episodeTotal}.` : '';
+      BM.setStatus(pipelineStatusEl, `Siap menyusun ${epTag}. Ringkasan Episode ${nextPatch.prevEpisode} ditambahkan ke Memori Seri & naskah lama dibersihkan.${extMsg}`, 'ok');
+    };
+  }
+
+  if (bfCopyPinnedBtn) {
+    bfCopyPinnedBtn.onclick = () => {
+      if (busy) return;
+      const text = bfPinnedCommentTextEl ? bfPinnedCommentTextEl.value.trim() : '';
+      if (!text) {
+        if (bfPinnedStatusEl) BM.setStatus(bfPinnedStatusEl, 'Isi Topik atau Naskah VO terlebih dahulu.', 'err');
+        return;
+      }
+      BM.copyText(text, bfPinnedStatusEl, 'Draf Pinned Comment & Caption Upload berhasil disalin ke clipboard.');
+    };
+  }
 
   function handleSavePreset() {
     try {
@@ -1399,6 +1612,12 @@ BM.registerPage('brief', function () {
 
   bfResetBtn.onclick = async () => {
     bfTopicEl.value = '';
+    if (bfStoryModeEl) bfStoryModeEl.value = 'single';
+    if (bfSeriesTitleEl) bfSeriesTitleEl.value = '';
+    if (bfEpisodeNumberEl) bfEpisodeNumberEl.value = '1';
+    if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = '3';
+    if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = 'opening';
+    if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = '';
     bfMoodEl.value = '';
     bfPointsEl.value = '';
     bfDurEl.value = '30';
@@ -1413,6 +1632,7 @@ BM.registerPage('brief', function () {
     bfAudioEl.value = 'use-vo';
     bfModeEl.value = 'build-now';
     if (bfScriptFormulaEl) bfScriptFormulaEl.value = 'natural-edukasi';
+    if (bfEngagementTriggerEl) bfEngagementTriggerEl.value = 'auto';
     bfScriptEl.value = '';
     if (bfBeatSheetEl) bfBeatSheetEl.value = '';
     syncBeatSheetUi();
@@ -1422,8 +1642,16 @@ BM.registerPage('brief', function () {
     await BM.deletePayload('stickman_assets');
     renderStickmanAssetsUI(null);
     updateStyleHint();
+    updateEpisodePanelUI();
+    updatePinnedCommentUI();
     BM.saveProjectState({
       topic: '',
+      storyMode: 'single',
+      seriesTitle: '',
+      episodeNumber: 1,
+      episodeTotal: 3,
+      episodeStatus: 'opening',
+      seriesMemory: '',
       mood: '',
       points: '',
       dur: 30,
@@ -1431,6 +1659,7 @@ BM.registerPage('brief', function () {
       styleDir: 'auto',
       concept: 'auto',
       scriptFormula: 'natural-edukasi',
+      engagementTrigger: 'auto',
       beatSheet: '',
       stickmanStyle: 'B1',
       paperDioramaStyle: 'PD1',
