@@ -394,7 +394,8 @@
 
   const STORY_MODES = [
     { id: 'single', label: 'Video Tunggal (Mandiri)' },
-    { id: 'episodic', label: 'Cerita Ber-Episode (Bersambung)' }
+    { id: 'episodic', label: 'Cerita Ber-Episode (Bersambung)' },
+    { id: 'longform', label: 'Video Panjang YouTube / Multi-Babak (16:9)' }
   ];
 
   const EPISODE_STATUSES = [
@@ -752,6 +753,9 @@
     episodeTotal: 3,
     episodeStatus: 'opening',
     seriesMemory: '',
+    totalMinutes: 12,
+    longformChapters: [],
+    activeChapterIndex: 0,
     engagementTrigger: 'auto',
     beatSheet: '',
     stickmanStyle: 'B1',
@@ -873,6 +877,12 @@
   function getSeriesContext(spec = {}) {
     const storyModeObj = getStoryMode(spec.storyMode);
     const isEpisodic = storyModeObj.id === 'episodic';
+    const isLongform = storyModeObj.id === 'longform';
+    const isMultiPart = isEpisodic || isLongform;
+    const unitLabel = isLongform ? 'Babak' : 'Episode';
+    const shortUnit = isLongform ? 'Babak' : 'Ep';
+    const rawTotalMin = parseInt(spec.totalMinutes, 10);
+    const totalMinutes = Math.max(3, Math.min(60, Number.isFinite(rawTotalMin) ? rawTotalMin : 12));
     const seriesTitle = String(spec.seriesTitle || '').replace(/\u2014/g, ', ').trim();
     const rawEpNum = parseInt(spec.episodeNumber, 10);
     const episodeNumber = Math.max(1, Math.min(999, Number.isFinite(rawEpNum) ? rawEpNum : 1));
@@ -882,18 +892,26 @@
     const seriesMemory = String(spec.seriesMemory || '').replace(/\u2014/g, ', ').trim();
     const triggerObj = getEngagementTrigger(spec.engagementTrigger);
     const episodeLabel = episodeTotal > 0
-      ? `Episode ${episodeNumber}/${episodeTotal}`
-      : `Episode ${episodeNumber} (Bersambung Terbuka)`;
+      ? `${unitLabel} ${episodeNumber}/${episodeTotal}`
+      : `${unitLabel} ${episodeNumber} (Bersambung Terbuka)`;
     const badgeLabel = episodeTotal > 0
-      ? `Ep ${episodeNumber}/${episodeTotal}`
-      : `Ep ${episodeNumber} (Terbuka)`;
+      ? `${shortUnit} ${episodeNumber}/${episodeTotal}`
+      : `${shortUnit} ${episodeNumber} (Terbuka)`;
     const isFinale = episodeStatusObj.id === 'finale';
-    const mustCliffhanger = isEpisodic && !isFinale;
+    const mustCliffhanger = isMultiPart && !isFinale;
 
     let effectiveTriggerLabel = triggerObj.label;
     let closingGuide = triggerObj.guide;
     if (mustCliffhanger) {
-      if (triggerObj.id === 'auto' || triggerObj.id === 'cliffhanger') {
+      if (isLongform) {
+        if (triggerObj.id === 'auto' || triggerObj.id === 'cliffhanger') {
+          effectiveTriggerLabel = 'Jembatan Mini-Cliffhanger Antar-Babak (16:9)';
+          closingGuide = `Karena semua babak akan digabung menjadi satu video YouTube 16:9 utuh, WAJIB tutup babak ini dengan kalimat jembatan (mini-cliffhanger) yang langsung menyambung ketegangan menuju Babak ${episodeNumber + 1}, tanpa salam perpisahan dan tanpa menyebut "part berikutnya" atau "episode berikutnya".`;
+        } else {
+          effectiveTriggerLabel = `${triggerObj.shortLabel} + Jembatan Antar-Babak`;
+          closingGuide = `${triggerObj.guide} Sekaligus tutup dengan kalimat jembatan (mini-cliffhanger) alami menuju Babak ${episodeNumber + 1} tanpa salam perpisahan agar penyambungan MP4 16:9 terasa mulus.`;
+        }
+      } else if (triggerObj.id === 'auto' || triggerObj.id === 'cliffhanger') {
         effectiveTriggerLabel = 'Cliffhanger Bersambung (Wajib Non-Final)';
         closingGuide = 'Karena episode ini masih bersambung dan belum tamat, WAJIB tutup naskah tepat di puncak kejutan atau konflik yang menggantung tanpa menyelesaikan masalah utama, agar penonton menantikan kelanjutan episode berikutnya.';
       } else {
@@ -904,7 +922,13 @@
 
     let visualTriggerCue = triggerObj.visualCue;
     if (mustCliffhanger) {
-      if (triggerObj.id === 'auto' || triggerObj.id === 'cliffhanger') {
+      if (isLongform) {
+        if (triggerObj.id === 'auto' || triggerObj.id === 'cliffhanger') {
+          visualTriggerCue = `Kunci komposisi 16:9 berkontras WCAG AA >= 4.5:1 di grup tanpa filter (Zero Filter Shimmer) memakai Gentle Camera Glide dengan momentum visual terbuka yang menyambung mulus ke Babak ${episodeNumber + 1}.`;
+        } else {
+          visualTriggerCue = `${triggerObj.visualCue} Sesuaikan pada komposisi 16:9 dan sisakan momentum visual terbuka yang menyambung mulus ke Babak ${episodeNumber + 1}.`;
+        }
+      } else if (triggerObj.id === 'auto' || triggerObj.id === 'cliffhanger') {
         visualTriggerCue = `Tahan puncak ketegangan + teks menggantung berkontras WCAG AA >= 4.5:1 di safe zone 9:16 (.safe) tanpa resolusi final, sisakan isyarat lanjut ke Episode ${episodeNumber + 1}, grup tanpa filter (Zero Filter Shimmer) dengan Gentle Camera Glide.`;
       } else {
         visualTriggerCue = `${triggerObj.visualCue} Tetap tahan benang konflik menggantung tanpa resolusi final menuju Episode ${episodeNumber + 1}.`;
@@ -914,6 +938,11 @@
     return {
       storyModeObj,
       isEpisodic,
+      isLongform,
+      isMultiPart,
+      unitLabel,
+      shortUnit,
+      totalMinutes,
       seriesTitle,
       episodeNumber,
       episodeTotal,
@@ -954,6 +983,9 @@
   }
 
   function prepareNextEpisode(spec = {}, scriptText = '') {
+    const curMode = getStoryMode(spec.storyMode).id;
+    const targetMode = curMode === 'longform' ? 'longform' : 'episodic';
+    const unitPrefix = targetMode === 'longform' ? 'Babak' : 'Ep';
     const rawEp = parseInt(spec.episodeNumber, 10);
     const curEp = Math.max(1, Math.min(999, Number.isFinite(rawEp) ? rawEp : 1));
     const rawTotal = parseInt(spec.episodeTotal, 10);
@@ -970,13 +1002,13 @@
     }
 
     const summary = summarizeEpisodeForMemory(scriptText, spec);
-    const summaryLine = `Ep ${curEp}: ${summary}`;
+    const summaryLine = `${unitPrefix} ${curEp}: ${summary}`;
     const prevMem = String(spec.seriesMemory || '').replace(/\u2014/g, ', ').trim();
     const nextMemory = prevMem ? `${prevMem}\n${summaryLine}` : summaryLine;
     const seriesTitle = String(spec.seriesTitle || spec.topic || '').replace(/\u2014/g, ', ').trim();
 
     return {
-      storyMode: 'episodic',
+      storyMode: targetMode,
       seriesTitle,
       episodeNumber: nextEp,
       episodeTotal: nextTotal,
@@ -987,7 +1019,214 @@
       voMeta: null,
       prevEpisode: curEp,
       summaryLine,
-      extendedTotal
+      extendedTotal,
+      activeChapterIndex: targetMode === 'longform' ? nextEp : 0
+    };
+  }
+
+  function computeChapterPlanMetrics(totalMinutes = 12) {
+    const rawMin = Number(totalMinutes);
+    const mins = Math.max(3, Math.min(60, Math.round(Number.isFinite(rawMin) && rawMin > 0 ? rawMin : 12)));
+    const totalSec = mins * 60;
+    const chapterCount = Math.max(2, Math.round(totalSec / 165));
+    const avgSec = Math.max(150, Math.min(180, Math.round(totalSec / chapterCount)));
+    return {
+      totalMinutes: mins,
+      totalSec,
+      chapterCount,
+      avgSec,
+      minSec: 150,
+      maxSec: 180
+    };
+  }
+
+  function buildChapterOutlinePrompt(spec = {}) {
+    const clean = s => String(s || '').replace(/\u2014/g, ', ').trim();
+    const topic = clean(spec.topic);
+    if (!topic) {
+      throw new Error('Isi kolom Topik / Nama Produk terlebih dahulu sebelum menyusun kerangka babak.');
+    }
+    const metrics = computeChapterPlanMetrics(spec.totalMinutes);
+    const formula = getScriptFormula(spec.scriptFormula);
+    const seriesTitle = clean(spec.seriesTitle);
+    const mood = clean(spec.mood);
+    const points = clean(spec.points);
+
+    return [
+      `Susun kerangka multi-babak untuk video panjang YouTube rasio 16:9 (1920x1080) berbahasa Indonesia.`,
+      `Tujuan pemecahan babak: setiap babak berdurasi aman 150 sampai 180 detik (2.5-3 menit) agar render cloud MP4 stabil, lalu digabung utuh menjadi ~${metrics.totalMinutes} menit.`,
+      ``,
+      `Detail Proyek:`,
+      `- Topik Utama: ${topic}`,
+      seriesTitle ? `- Judul Video / Seri: ${seriesTitle}` : '',
+      `- Target Total Durasi: ${metrics.totalMinutes} menit (${metrics.totalSec} detik)`,
+      `- Jumlah Babak Wajib: TEPAT ${metrics.chapterCount} babak (masing-masing ${metrics.minSec}-${metrics.maxSec} detik, rata-rata ~${metrics.avgSec} detik)`,
+      `- Pola Struktur Naskah: ${formula.label}`,
+      mood ? `- Mood / Warna: ${mood}` : '',
+      points ? `- Catatan Awal: ${points}` : '',
+      ``,
+      `Aturan Alur & Kontinuitas:`,
+      `1. Babak 1 adalah pembuka memikat yang langsung memicu rasa penasaran besar dan memperkenalkan premis utama.`,
+      `2. Babak 1 sampai Babak ${metrics.chapterCount - 1} wajib diakhiri kalimat jembatan (mini-cliffhanger) di field "bridge" agar menyambung mulus ke babak berikutnya tanpa kata "part berikutnya", "episode berikutnya", atau salam penutup.`,
+      `3. Babak ${metrics.chapterCount} (babak penutup) wajib menuntaskan seluruh benang cerita dengan klimaks kuat.`,
+      `4. Jaga konsistensi karakter, latar dunia, dan alur antarbabak.`,
+      `5. DILARANG memakai karakter tanda pisah panjang (em dash) di dalam field JSON mana pun.`,
+      ``,
+      `Kembalikan HANYA array JSON valid dengan TEPAT ${metrics.chapterCount} objek tanpa teks lain di luar JSON:`,
+      `[`,
+      `  {`,
+      `    "index": 1,`,
+      `    "title": "Judul singkat babak",`,
+      `    "durSec": ${metrics.avgSec},`,
+      `    "points": "3 sampai 4 poin konkret pembahasan pada babak ini",`,
+      `    "bridge": "Kalimat jembatan mini-cliffhanger ke babak berikutnya (atau kesimpulan klimaks pada babak terakhir)",`,
+      `    "summary": "Ringkasan padat 1-2 kalimat isi babak untuk kontinuitas babak selanjutnya"`,
+      `  }`,
+      `]`
+    ].filter(Boolean).join('\n');
+  }
+
+  function parseChapterOutlineJson(rawText, spec = {}) {
+    const sanitize = s => String(s || '').replace(/\u2014/g, ', ').replace(/\s+/g, ' ').trim();
+    let text = String(rawText || '').trim();
+    if (!text) {
+      throw new Error('Model tidak mengembalikan kerangka babak.');
+    }
+    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) text = fence[1].trim();
+
+    let parsed = null;
+    try {
+      parsed = JSON.parse(text);
+    } catch (_) {
+      const arrStart = text.indexOf('[');
+      const arrEnd = text.lastIndexOf(']');
+      const objStart = text.indexOf('{');
+      const objEnd = text.lastIndexOf('}');
+      let slice = '';
+      if (arrStart !== -1 && arrEnd > arrStart) {
+        slice = text.slice(arrStart, arrEnd + 1);
+      } else if (objStart !== -1 && objEnd > objStart) {
+        slice = text.slice(objStart, objEnd + 1);
+      }
+      if (!slice) {
+        throw new Error('Keluaran model tidak berbentuk JSON kerangka babak yang valid.');
+      }
+      try {
+        parsed = JSON.parse(slice);
+      } catch (err2) {
+        throw new Error(`JSON kerangka babak gagal dibaca: ${err2.message}`);
+      }
+    }
+
+    const list = Array.isArray(parsed)
+      ? parsed
+      : (parsed && Array.isArray(parsed.chapters)
+        ? parsed.chapters
+        : (parsed && Array.isArray(parsed.babak) ? parsed.babak : null));
+    if (!Array.isArray(list) || list.length === 0) {
+      throw new Error('Daftar babak pada JSON hasil model kosong.');
+    }
+
+    const metrics = computeChapterPlanMetrics(spec.totalMinutes);
+    const total = list.length;
+    return list.map((item, i) => {
+      const obj = item && typeof item === 'object' ? item : {};
+      const idx = i + 1;
+      const rawDur = Number(obj.durSec !== undefined ? obj.durSec : (obj.duration !== undefined ? obj.duration : metrics.avgSec));
+      const durSec = Math.max(150, Math.min(180, Number.isFinite(rawDur) ? Math.round(rawDur) : 165));
+      const rawPoints = Array.isArray(obj.points)
+        ? obj.points.map(sanitize).filter(Boolean).map(p => `- ${p}`).join('\n')
+        : sanitize(obj.points || obj.poin || obj.outline || '');
+      const title = sanitize(obj.title || obj.judul) || `Babak ${idx}`;
+      const bridge = sanitize(obj.bridge || obj.jembatan || obj.cliffhanger) || (
+        idx < total
+          ? `Lanjutkan ketegangan pembahasan langsung menuju Babak ${idx + 1}.`
+          : 'Tuntaskan seluruh alur utama dengan klimaks dan simpulan yang memuaskan.'
+      );
+      const summary = sanitize(obj.summary || obj.ringkasan) || `${title}: ${sanitize(rawPoints) || sanitize(spec.topic) || 'kelanjutan cerita'}`;
+      return {
+        index: idx,
+        title,
+        durSec,
+        points: rawPoints || title,
+        bridge,
+        summary
+      };
+    });
+  }
+
+  async function generateLongformChapters({ apiKey, model, spec = {} }) {
+    const prefs = getModelPrefs();
+    const targetModel = model || prefs.script || DEFAULT_MODELS.script;
+    const prompt = buildChapterOutlinePrompt(spec);
+    const metrics = computeChapterPlanMetrics(spec.totalMinutes);
+    const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
+      method: 'POST',
+      apiKey,
+      stage: 'chapters',
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.65,
+          maxOutputTokens: 8192,
+          responseMimeType: 'application/json'
+        }
+      })
+    });
+    const raw = extractTextCandidate(json);
+    const chapters = parseChapterOutlineJson(raw, spec);
+    return { chapters, metrics };
+  }
+
+  function buildChapterLoadPatch(chapters = [], chapterIndex = 1, spec = {}) {
+    const list = Array.isArray(chapters) ? chapters : [];
+    if (!list.length) {
+      throw new Error('Kerangka babak masih kosong. Susun kerangka babak terlebih dahulu.');
+    }
+    const total = list.length;
+    const num = Math.max(1, Math.min(total, parseInt(chapterIndex, 10) || 1));
+    const ch = list.find(item => Number(item.index) === num) || list[num - 1];
+    const idx = num;
+
+    let episodeStatus = 'middle';
+    if (idx === 1) episodeStatus = 'opening';
+    else if (idx === total) episodeStatus = 'finale';
+    else if (idx === total - 1 && total >= 3) episodeStatus = 'cliffhanger';
+
+    const bridgeLabel = idx < total ? `Jembatan ke Babak ${idx + 1}` : 'Klimaks & Penutup';
+    const points = [
+      `Babak ${idx}/${total}: ${ch.title}`,
+      ch.points,
+      `${bridgeLabel}: ${ch.bridge}`
+    ].filter(Boolean).join('\n');
+
+    const prevRaw = String(spec.seriesMemory || '').replace(/\u2014/g, ', ').trim();
+    const baseNotes = prevRaw
+      .split(/\n+/)
+      .map(line => line.trim())
+      .filter(line => line && !/^Babak\s+\d+\b/i.test(line) && !/^Ringkasan babak sebelumnya:/i.test(line));
+    const prevSummaries = list
+      .slice(0, idx - 1)
+      .map(prev => `Babak ${prev.index} (${prev.title}): ${prev.summary || prev.title}`);
+    const memParts = [...baseNotes];
+    if (prevSummaries.length) {
+      memParts.push(`Ringkasan babak sebelumnya:\n${prevSummaries.join('\n')}`);
+    }
+    const seriesMemory = memParts.join('\n\n');
+
+    return {
+      storyMode: 'longform',
+      ratio: '16:9',
+      seriesTitle: String(spec.seriesTitle || spec.topic || '').replace(/\u2014/g, ', ').trim(),
+      episodeNumber: idx,
+      episodeTotal: total,
+      episodeStatus,
+      dur: 165,
+      points,
+      seriesMemory,
+      activeChapterIndex: idx,
+      chapterTitle: ch.title
     };
   }
 
@@ -1005,31 +1244,33 @@
     const ctx = getSeriesContext(spec);
     if (!topic && !ctx.seriesTitle && !cleanScript) return '';
 
-    const subj = clipText(clean(ctx.isEpisodic ? (ctx.seriesTitle || topic) : (topic || ctx.seriesTitle)) || 'topik ini', 72);
+    const subj = clipText(clean(ctx.isMultiPart ? (ctx.seriesTitle || topic) : (topic || ctx.seriesTitle)) || 'topik ini', 72);
     const firstSentence = cleanScript
       ? clipText(clean(cleanScript.split(/\n+|(?<=[.!?])\s+/).filter(Boolean)[0] || ''), 125)
       : '';
 
     const triggerKey = (ctx.mustCliffhanger && ctx.triggerObj.id === 'auto') ? 'cliffhanger' : ctx.triggerObj.id;
-    const nextEpLabel = `Episode ${ctx.episodeNumber + 1}`;
+    const nextEpLabel = `${ctx.unitLabel} ${ctx.episodeNumber + 1}`;
     const pinnedByTrigger = {
       'comment-debate': `Tim A atau Tim B untuk kasus ${subj}? Tulis pilihan paling logis versi kamu dan alasannya di bawah.`,
       'relatable-tag': `Ngaku, siapa yang paling sering ngalamin kejadian di ${subj} ini? Tandai teman kamu yang paling pas sama cerita ini.`,
       'correction-gap': `Ada satu detail tersembunyi di bagian akhir ${subj} yang sering luput dari perhatian. Kamu sadar di detik ke berapa?`,
       'save-share': `Simpan dulu catatan inti soal ${subj} ini supaya gak lupa, lalu kirim ke orang terdekat yang paling butuh.`,
-      'cliffhanger': `Kira-kira apa yang terjadi tepat setelah momen terakhir ${subj} ini? Tulis tebakanmu sebelum ${nextEpLabel} tayang.`,
+      'cliffhanger': ctx.isLongform
+        ? `Menurutmu kejutan apa yang paling menentukan di ${subj} setelah momen ini? Tulis prediksi terbaikmu sebelum menonton sampai habis.`
+        : `Kira-kira apa yang terjadi tepat setelah momen terakhir ${subj} ini? Tulis tebakanmu sebelum ${nextEpLabel} tayang.`,
       'seamless-loop': `Coba perhatikan kalimat terakhirnya, langsung nyambung ke kata pertama. Baru sadar di putaran ke berapa?`,
       'open-question': `Kenapa fakta ganjil di bagian akhir ${subj} itu bisa terjadi? Tulis teori paling masuk akal versi kamu.`
     };
     const pinnedComment = pinnedByTrigger[triggerKey] || (
       ctx.isFinale
-        ? `Babak ${ctx.episodeLabel} resmi tamat. Bagian mana dari ${subj} yang paling di luar dugaan kamu?`
+        ? `${ctx.episodeLabel} resmi tamat. Bagian mana dari ${subj} yang paling di luar dugaan kamu?`
         : `Bagian mana dari ${subj} ini yang baru pertama kali kamu sadari? Tulis sudut pandangmu di bawah.`
     );
 
-    const epPrefix = ctx.isEpisodic ? `${ctx.seriesTitle || subj} (${ctx.episodeLabel}): ` : '';
+    const epPrefix = ctx.isMultiPart ? `${ctx.seriesTitle || subj} (${ctx.episodeLabel}): ` : '';
     const captionLead = firstSentence || `Fakta menarik di balik ${subj}.`;
-    const stopTag = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kenapa', 'bagaimana', 'apa', 'jika', 'episode', 'seri']);
+    const stopTag = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kenapa', 'bagaimana', 'apa', 'jika', 'episode', 'babak', 'seri']);
     const topicWords = subj
       .toLowerCase()
       .replace(/[^a-z0-9\s]/g, ' ')
@@ -1039,7 +1280,7 @@
       .map(w => `#${w}`);
     const tags = [...new Set([
       ...topicWords,
-      ctx.isEpisodic ? '#ceritabersambung' : '#faktamenarik',
+      ctx.isLongform ? '#videopanjang' : (ctx.isEpisodic ? '#ceritabersambung' : '#faktamenarik'),
       spec.ratio === '9:16' ? '#shorts' : '#motiongraphic'
     ])];
 
@@ -2324,28 +2565,32 @@
     }
     const formula = getScriptFormula(spec.scriptFormula);
     const ctx = getSeriesContext(spec);
-    const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
+    const dur = Math.max(5, Math.min(600, Number(spec.dur) || 30));
     const targetWords = Math.max(14, Math.round(dur * 2.85));
     const minWords = Math.max(12, Math.round(dur * 2.75));
     const maxWords = Math.max(minWords + 6, Math.round(dur * 3.05));
     const hardFloor = Math.max(10, minWords - 5);
-    const minScenes = Math.max(3, Math.min(26, Math.floor(dur / 6.5)));
-    const maxScenes = Math.max(minScenes + 1, Math.min(30, Math.ceil(dur / 5.5)));
+    const minScenes = Math.max(3, Math.min(48, Math.floor(dur / 6.5)));
+    const maxScenes = Math.max(minScenes + 1, Math.min(54, Math.ceil(dur / 5.5)));
     const hookSec = Math.max(2, Math.min(3, Math.round(dur * 0.1)));
     const longDurRule = dur >= 60
       ? `- WAJIB DURASI PENUH (${dur} detik): perkaya detail cerita, contoh konkret, dan perbandingan nyata di setiap paragraf agar total kata benar-benar mencapai ${minWords} - ${maxWords} kata (dilarang keras kurang dari ${hardFloor} kata). DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS tidak selesai di bawah target ${dur} detik.`
       : `- Perkaya detail cerita dan contoh konkret agar kepadatan naskah tetap di rentang ${minWords} - ${maxWords} kata (dilarang keras kurang dari ${hardFloor} kata) dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan target ${dur} detik.`;
 
-    const seriesBlock = ctx.isEpisodic
+    const seriesBlock = ctx.isMultiPart
       ? [
         `- Mode Format Cerita: ${ctx.storyModeObj.label}`,
-        `- Nama Seri: ${ctx.seriesTitle || topic}`,
-        `- Posisi & Status Episode: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
-        `  Arahan Episode: ${ctx.episodeStatusObj.guide}`,
-        `- Kunci Konsistensi Karakter, Latar & Memori Seri: ${ctx.seriesMemory || 'Belum ada catatan episode sebelumnya; tetapkan nama tokoh dan latar secara konsisten sejak episode ini.'}`,
-        ctx.episodeNumber > 1
-          ? `- Sambungan Kontinuitas: langsung masuk ke aksi atau akibat dari episode sebelumnya dengan satu klausa pengingat alami singkat tanpa pengantar kaku.`
-          : `- Awal Seri: kenalkan tokoh dan aturan dunia lewat kejadian konkret yang memancing rasa penasaran berkelanjutan.`
+        `- ${ctx.isLongform ? 'Judul Video Panjang' : 'Nama Seri'}: ${ctx.seriesTitle || topic}`,
+        `- Posisi & Status ${ctx.unitLabel}: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
+        `  Arahan ${ctx.unitLabel}: ${ctx.episodeStatusObj.guide}`,
+        `- Kunci Konsistensi Karakter, Latar & Memori ${ctx.isLongform ? 'Antar-Babak' : 'Seri'}: ${ctx.seriesMemory || `Belum ada catatan ${ctx.unitLabel.toLowerCase()} sebelumnya; tetapkan nama tokoh dan latar secara konsisten sejak bagian ini.`}`,
+        ctx.isLongform
+          ? (ctx.episodeNumber > 1
+            ? `- Sambungan Babak Video Panjang 16:9: langsung lanjutkan alur dari jembatan babak sebelumnya tanpa salam pembuka dan tanpa mengulang pengantar dari awal.`
+            : `- Awal Video Panjang 16:9: bangun daya tarik kuat dan perkenalkan benang merah keseluruhan video secara meyakinkan.`)
+          : (ctx.episodeNumber > 1
+            ? `- Sambungan Kontinuitas: langsung masuk ke aksi atau akibat dari episode sebelumnya dengan satu klausa pengingat alami singkat tanpa pengantar kaku.`
+            : `- Awal Seri: kenalkan tokoh dan aturan dunia lewat kejadian konkret yang memancing rasa penasaran berkelanjutan.`)
       ]
       : [
         `- Mode Format Cerita: ${ctx.storyModeObj.label}`
@@ -2621,13 +2866,13 @@
       }
     } else {
       const f = getScriptFormula(spec.scriptFormula);
-      const subj = ctx.isEpisodic && ctx.seriesTitle ? `${ctx.seriesTitle} (${topic || ctx.episodeLabel})` : topic;
+      const subj = ctx.isMultiPart && ctx.seriesTitle ? `${ctx.seriesTitle} (${topic || ctx.episodeLabel})` : topic;
       if (f.id === 'shorts-curiosity') {
         chunks = [
           `Fakta mengejutkan soal ${subj}`,
           `Alasan utama di balik ${subj}`,
           `Dampak tak terduga saat ${subj} diuji`,
-          ctx.mustCliffhanger ? `Cliffhanger menggantung menuju episode lanjut ${subj}` : `Twist penutup penting tentang ${subj}`
+          ctx.mustCliffhanger ? `Jembatan ketegangan menuju ${ctx.unitLabel.toLowerCase()} lanjut ${subj}` : `Twist penutup penting tentang ${subj}`
         ];
       } else if (f.id === 'bagaimana-ditemukan') {
         chunks = [
@@ -2662,7 +2907,7 @@
           `Masalah nyata seputar ${subj}`,
           `Cara kerja inti ${subj}`,
           `Bukti konkret perubahan ${subj}`,
-          ctx.mustCliffhanger ? `Pertanyaan menggantung menuju episode berikutnya` : `Langkah praktis berikutnya`
+          ctx.mustCliffhanger ? `Jembatan pertanyaan menuju ${ctx.unitLabel.toLowerCase()} berikutnya` : `Langkah praktis berikutnya`
         ];
       }
     }
@@ -2670,7 +2915,7 @@
     const segs = voMeta && Array.isArray(voMeta.seg) ? voMeta.seg : [];
     const totalDur = voMeta && Number(voMeta.dur) > 0
       ? Number(voMeta.dur)
-      : Math.max(5, Math.min(180, Number(spec.dur) || 30));
+      : Math.max(5, Math.min(600, Number(spec.dur) || 30));
     const beatCount = segs.length ? Math.max(segs.length, chunks.length) : chunks.length;
     const starterObj = starter || getStarter(spec.starterId);
     const conceptId = getSceneConcept(spec.concept).id;
@@ -2696,10 +2941,10 @@
     };
 
     const lines = [];
-    if (ctx.isEpisodic) {
+    if (ctx.isMultiPart) {
       const memShort = ctx.seriesMemory ? clean(ctx.seriesMemory).slice(0, 180) : '';
       lines.push(
-        `[Kontinuitas Seri: ${ctx.seriesTitle || topic || 'Seri Cerita'} | ${ctx.episodeLabel} (${ctx.episodeStatusObj.label}) | Trigger: ${ctx.effectiveTriggerLabel}${memShort ? ' | Kunci: ' + memShort : ''}]`
+        `[Kontinuitas ${ctx.unitLabel}: ${ctx.seriesTitle || topic || 'Seri Cerita'} | ${ctx.episodeLabel} (${ctx.episodeStatusObj.label}) | Trigger: ${ctx.effectiveTriggerLabel}${memShort ? ' | Kunci: ' + memShort : ''}]`
       );
     } else if (ctx.triggerObj.id !== 'auto') {
       lines.push(`[Pemicu Penutup: ${ctx.effectiveTriggerLabel}]`);
@@ -2741,8 +2986,8 @@
       } else {
         poseCue = `Handover objek sebelumnya autoAlpha:0 0.25s sebelum SEG + masuk subjek stagger 60ms di live(t)`;
       }
-      if (i === 0 && ctx.isEpisodic) {
-        poseCue += ' + pertahankan desain karakter, palet & latar #world seri';
+      if (i === 0 && ctx.isMultiPart) {
+        poseCue += ` + pertahankan desain karakter, palet & latar #world ${ctx.unitLabel.toLowerCase()}`;
       }
       if (i === beatCount - 1) {
         poseCue += ` + Isyarat Visual 3 Detik Terakhir (${ctx.effectiveTriggerLabel}): ${ctx.visualTriggerCue}`;
@@ -2817,7 +3062,7 @@
   function buildPrompt({ spec, starter, scriptText, voMeta, stickmanAssets }) {
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
-    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
+    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(600, Number(spec.dur) || 30));
     const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
     const beatSheet = String(spec.beatSheet || '').trim();
@@ -2911,11 +3156,11 @@
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Format Cerita: ${ctx.storyModeObj.label}`,
-      ...(ctx.isEpisodic ? [
-        `- Nama Seri: ${ctx.seriesTitle || spec.topic}`,
-        `- Posisi Episode: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
-        `- Kunci Konsistensi Karakter, Latar #world & Memori Seri: ${ctx.seriesMemory || 'Belum ada catatan episode sebelumnya; kunci desain karakter, palet warna, dan struktur panggung #world sejak episode pembuka ini.'}`,
-        `- Arahan Kontinuitas Visual Seri: pertahankan proporsi karakter, palet warna, gaya garis, dan elemen latar #world agar seragam dari Episode 1 hingga Episode Final.`
+      ...(ctx.isMultiPart ? [
+        `- ${ctx.isLongform ? 'Judul Video Panjang' : 'Nama Seri'}: ${ctx.seriesTitle || spec.topic}`,
+        `- Posisi ${ctx.unitLabel}: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
+        `- Kunci Konsistensi Karakter, Latar #world & Memori ${ctx.isLongform ? 'Antar-Babak' : 'Seri'}: ${ctx.seriesMemory || `Belum ada catatan ${ctx.unitLabel.toLowerCase()} sebelumnya; kunci desain karakter, palet warna, dan struktur panggung #world sejak bagian pembuka ini.`}`,
+        `- Arahan Kontinuitas Visual ${ctx.unitLabel}: pertahankan proporsi karakter, palet warna, gaya garis, dan elemen latar #world agar seragam dari ${ctx.unitLabel} 1 hingga bagian Final.`
       ] : []),
       `- Pemicu Interaksi Penutup (Trigger): ${ctx.effectiveTriggerLabel}`,
       `  Isyarat Visual 3 Detik Terakhir (SEG Penutup): ${ctx.visualTriggerCue}`,
@@ -3243,7 +3488,7 @@
     }
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920' : '1920x1080';
-    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(5, Math.min(180, Number(spec.dur) || 30));
+    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(5, Math.min(600, Number(spec.dur) || 30));
     const ctx = getSeriesContext(spec);
     const styleDir = getStyleDir(spec.styleDir);
     const concept = getSceneConcept(spec.concept);
@@ -3304,9 +3549,9 @@
       `Spesifikasi Produksi:`,
       `- Topik / Produk: ${spec.topic}`,
       `- Format Cerita: ${ctx.storyModeObj.label}`,
-      ctx.isEpisodic ? `- Nama Seri: ${ctx.seriesTitle || spec.topic}` : '',
-      ctx.isEpisodic ? `- Posisi Episode: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})` : '',
-      ctx.isEpisodic ? `- Kunci Konsistensi Karakter, Latar #world & Memori Seri: ${ctx.seriesMemory || 'Tetapkan desain karakter, palet warna, dan latar #world secara konsisten dari Episode 1 hingga Final.'}` : '',
+      ctx.isMultiPart ? `- ${ctx.isLongform ? 'Judul Video Panjang' : 'Nama Seri'}: ${ctx.seriesTitle || spec.topic}` : '',
+      ctx.isMultiPart ? `- Posisi ${ctx.unitLabel}: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})` : '',
+      ctx.isMultiPart ? `- Kunci Konsistensi Karakter, Latar #world & Memori ${ctx.isLongform ? 'Antar-Babak' : 'Seri'}: ${ctx.seriesMemory || `Tetapkan desain karakter, palet warna, dan latar #world secara konsisten dari ${ctx.unitLabel} 1 hingga Final.`}` : '',
       `- Pemicu Interaksi Penutup (Trigger): ${ctx.effectiveTriggerLabel}`,
       `- Isyarat Visual 3 Detik Terakhir (SEG Penutup): ${ctx.visualTriggerCue}`,
       `- Starter Rujukan: ${starter.file} (${starter.name})`,
@@ -5246,6 +5491,11 @@
     getEngagementTrigger,
     getSeriesContext,
     prepareNextEpisode,
+    computeChapterPlanMetrics,
+    buildChapterOutlinePrompt,
+    parseChapterOutlineJson,
+    generateLongformChapters,
+    buildChapterLoadPatch,
     buildPinnedCommentSuggestion,
     getVoiceDeliveryStyle,
     buildDefaultVoiceCue,

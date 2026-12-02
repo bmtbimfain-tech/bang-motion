@@ -17,8 +17,24 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}
 #bfSeriesMemory{min-height:84px}
+.longform-panel{display:grid;gap:10px;padding:10px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
+.longform-panel[hidden]{display:none}
+.longform-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:end}
+.chapter-list{display:grid;gap:10px}
+.chapter-card{display:grid;gap:6px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
+.chapter-card[data-active="1"]{border-color:var(--accent);border-width:2px}
+.chapter-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.chapter-card-title{font-weight:800;font-size:13.5px;color:var(--ink);line-height:1.35}
+.chapter-card-body{margin:0;font-size:12.5px;color:var(--ink);line-height:1.45;white-space:pre-line}
+.chapter-card-bridge{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.chapter-card-empty{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1px dashed var(--border);font-size:12.5px;color:var(--muted);line-height:1.45}
+.chapter-load-btn{min-height:48px;width:100%}
+.dur-warn-box{display:grid;gap:8px;margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--accent);font-size:12.5px;line-height:1.45;color:var(--ink)}
+.dur-warn-box[hidden]{display:none}
+.dur-warn-box p{margin:0}
+.dur-warn-box .btn{width:100%;min-height:48px}
 #bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}
 .voice-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .voice-cue-head label{margin:0}
@@ -43,6 +59,7 @@
 .prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}
 @media (min-width:640px){
+  .longform-row{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}
   .prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
   .prompt-actions #bfCopyExternalBtn{grid-column:auto}
 }
@@ -94,28 +111,44 @@
             <select id="bfStoryMode">
               <option value="single">Video Tunggal (Mandiri)</option>
               <option value="episodic">Cerita Ber-Episode (Bersambung)</option>
+              <option value="longform">Video Panjang YouTube / Multi-Babak (16:9)</option>
             </select>
           </div>
           <div id="bfEpisodePanel" class="stickman-panel" hidden>
             <div class="stickman-head">
-              <h4>Kontinuitas Cerita Ber-Episode</h4>
+              <h4 id="bfEpisodePanelTitle">Kontinuitas Cerita Ber-Episode</h4>
               <span id="bfEpisodeBadge" class="step-tag">Ep 1/3</span>
             </div>
+            <div id="bfLongformPanel" class="longform-panel" hidden>
+              <div class="stickman-head">
+                <h4>Perencana Kerangka Babak (16:9 Aman 2.5-3 Menit/Babak)</h4>
+                <span id="bfLongformEstBadge" class="step-tag">~4 Babak (180 dtk)</span>
+              </div>
+              <div class="longform-row">
+                <div class="field">
+                  <label for="bfTotalMinutes">Target Total Durasi (menit)</label>
+                  <input id="bfTotalMinutes" type="number" min="3" max="60" value="12">
+                </div>
+                <button id="bfGenerateChaptersBtn" class="btn btn-primary" type="button">Susun Kerangka Babak Otomatis</button>
+              </div>
+              <p id="bfChapterStatus" class="status-banner" role="status" aria-live="polite" style="margin-top:0">Atur target total menit video YouTube (10-30 menit), lalu ketuk Susun Kerangka Babak Otomatis untuk memecah topik menjadi babak aman 150-180 detik.</p>
+              <div id="bfChapterList" class="chapter-list" aria-live="polite"></div>
+            </div>
             <div class="field">
-              <label for="bfSeriesTitle">Nama Seri / Judul Utama</label>
+              <label id="bfSeriesTitleLabel" for="bfSeriesTitle">Nama Seri / Judul Utama</label>
               <input id="bfSeriesTitle" type="text" placeholder="Contoh: Misteri Palung Mariana, atau Rahasia Mesin Waktu">
             </div>
             <div class="field-grid cols-3">
               <div class="field">
-                <label for="bfEpisodeNumber">Episode Saat Ini</label>
+                <label id="bfEpisodeNumberLabel" for="bfEpisodeNumber">Episode Saat Ini</label>
                 <input id="bfEpisodeNumber" type="number" min="1" max="999" value="1">
               </div>
               <div class="field">
-                <label for="bfEpisodeTotal">Total Episode (0 = Terbuka)</label>
+                <label id="bfEpisodeTotalLabel" for="bfEpisodeTotal">Total Episode (0 = Terbuka)</label>
                 <input id="bfEpisodeTotal" type="number" min="0" max="999" value="3">
               </div>
               <div class="field">
-                <label for="bfEpisodeStatus">Status Episode</label>
+                <label id="bfEpisodeStatusLabel" for="bfEpisodeStatus">Status Episode</label>
                 <select id="bfEpisodeStatus">
                   <option value="opening">Pembuka Seri</option>
                   <option value="middle">Lanjutan Tengah</option>
@@ -125,7 +158,7 @@
               </div>
             </div>
             <div class="field">
-              <label for="bfSeriesMemory">Kunci Konsistensi Karakter, Latar Dunia, &amp; Ringkasan Episode Sebelumnya</label>
+              <label id="bfSeriesMemoryLabel" for="bfSeriesMemory">Kunci Konsistensi Karakter, Latar Dunia, &amp; Ringkasan Episode Sebelumnya</label>
               <textarea id="bfSeriesMemory" placeholder="Catat nama karakter, palet visual, latar #world, serta ringkasan kejadian dari episode sebelumnya agar tetap konsisten."></textarea>
             </div>
             <div class="controls-bar" style="margin-top:0">
@@ -235,8 +268,12 @@
           <div class="field-grid cols-2">
             <div class="field">
               <label for="bfDur">Target Durasi Naskah (detik)</label>
-              <input id="bfDur" type="number" min="3" max="180" value="30">
+              <input id="bfDur" type="number" min="3" max="1800" value="30">
               <p id="bfActualAudioDur" class="helper-note" role="status" aria-live="polite" style="margin:2px 0 0">Durasi audio TTS aktual: belum ada audio.</p>
+              <div id="bfDurWarn" class="dur-warn-box" role="alert" hidden>
+                <p>Peringatan ramah: render tunggal di atas 4 menit (240 detik) berisiko menyentuh batas ukuran upload GitHub API saat mengirim aset HTML/audio VO ke Cloud Render. Disarankan memecah video menjadi beberapa babak aman berdurasi 2.5-3 menit.</p>
+                <button id="bfSwitchLongformBtn" class="btn btn-secondary" type="button">Beralih ke Video Panjang (16:9 Multi-Babak)</button>
+              </div>
             </div>
             <div class="field">
               <label for="bfMood">Mood &amp; Warna Brand (opsional)</label>
@@ -456,8 +493,24 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}' +
       '#bfSeriesMemory{min-height:84px}' +
+      '.longform-panel{display:grid;gap:10px;padding:10px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
+      '.longform-panel[hidden]{display:none}' +
+      '.longform-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:end}' +
+      '.chapter-list{display:grid;gap:10px}' +
+      '.chapter-card{display:grid;gap:6px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
+      '.chapter-card[data-active="1"]{border-color:var(--accent);border-width:2px}' +
+      '.chapter-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}' +
+      '.chapter-card-title{font-weight:800;font-size:13.5px;color:var(--ink);line-height:1.35}' +
+      '.chapter-card-body{margin:0;font-size:12.5px;color:var(--ink);line-height:1.45;white-space:pre-line}' +
+      '.chapter-card-bridge{margin:0;font-size:12px;color:var(--muted);line-height:1.45}' +
+      '.chapter-card-empty{margin:0;padding:10px 12px;border-radius:6px;background:var(--bg);border:1px dashed var(--border);font-size:12.5px;color:var(--muted);line-height:1.45}' +
+      '.chapter-load-btn{min-height:48px;width:100%}' +
+      '.dur-warn-box{display:grid;gap:8px;margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--accent);font-size:12.5px;line-height:1.45;color:var(--ink)}' +
+      '.dur-warn-box[hidden]{display:none}' +
+      '.dur-warn-box p{margin:0}' +
+      '.dur-warn-box .btn{width:100%;min-height:48px}' +
       '#bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}' +
       '.voice-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}' +
       '.voice-cue-head label{margin:0}' +
@@ -481,7 +534,7 @@ BM.registerPage('brief', function () {
       '.prompt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}' +
       '.prompt-actions .btn{width:100%;min-width:0;min-height:48px;padding:8px 10px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}' +
       '.prompt-actions #bfCopyExternalBtn{grid-column:1 / -1}' +
-      '@media (min-width:640px){.prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.prompt-actions #bfCopyExternalBtn{grid-column:auto}}';
+      '@media (min-width:640px){.longform-row{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}.prompt-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.prompt-actions #bfCopyExternalBtn{grid-column:auto}}';
     document.head.appendChild(st);
   }
 
@@ -491,11 +544,23 @@ BM.registerPage('brief', function () {
   const bfTopicEl = $('#bfTopic');
   const bfStoryModeEl = $('#bfStoryMode');
   const bfEpisodePanelEl = $('#bfEpisodePanel');
+  const bfEpisodePanelTitleEl = $('#bfEpisodePanelTitle');
   const bfEpisodeBadgeEl = $('#bfEpisodeBadge');
+  const bfLongformPanelEl = $('#bfLongformPanel');
+  const bfLongformEstBadgeEl = $('#bfLongformEstBadge');
+  const bfTotalMinutesEl = $('#bfTotalMinutes');
+  const bfGenerateChaptersBtn = $('#bfGenerateChaptersBtn');
+  const bfChapterStatusEl = $('#bfChapterStatus');
+  const bfChapterListEl = $('#bfChapterList');
+  const bfSeriesTitleLabelEl = $('#bfSeriesTitleLabel');
   const bfSeriesTitleEl = $('#bfSeriesTitle');
+  const bfEpisodeNumberLabelEl = $('#bfEpisodeNumberLabel');
   const bfEpisodeNumberEl = $('#bfEpisodeNumber');
+  const bfEpisodeTotalLabelEl = $('#bfEpisodeTotalLabel');
   const bfEpisodeTotalEl = $('#bfEpisodeTotal');
+  const bfEpisodeStatusLabelEl = $('#bfEpisodeStatusLabel');
   const bfEpisodeStatusEl = $('#bfEpisodeStatus');
+  const bfSeriesMemoryLabelEl = $('#bfSeriesMemoryLabel');
   const bfSeriesMemoryEl = $('#bfSeriesMemory');
   const bfNextEpisodeBtn = $('#bfNextEpisodeBtn');
   const bfEpisodeHintEl = $('#bfEpisodeHint');
@@ -521,6 +586,8 @@ BM.registerPage('brief', function () {
   const bfPresetStatusEl = $('#bfPresetStatus');
   const bfDurEl = $('#bfDur');
   const bfActualAudioDurEl = $('#bfActualAudioDur');
+  const bfDurWarnEl = $('#bfDurWarn');
+  const bfSwitchLongformBtn = $('#bfSwitchLongformBtn');
   const bfMoodEl = $('#bfMood');
   const bfAudioEl = $('#bfAudio');
   const bfModeEl = $('#bfMode');
@@ -561,6 +628,8 @@ BM.registerPage('brief', function () {
 
   let activeAudioPayload = null;
   let activeStickmanAssets = null;
+  let longformChapters = [];
+  let activeChapterIndex = 0;
   let audioObjectUrl = '';
   let busy = false;
   let disposed = false;
@@ -739,16 +808,142 @@ BM.registerPage('brief', function () {
     bfStyleHintEl.textContent = parts.join(' ');
   }
 
+  function updateDurationGuardUI() {
+    if (!bfDurWarnEl || !bfDurEl) return;
+    const mode = bfStoryModeEl ? BM.getStoryMode(bfStoryModeEl.value).id : 'single';
+    const durVal = Number(bfDurEl.value) || 0;
+    bfDurWarnEl.hidden = !(mode === 'single' && durVal > 240);
+  }
+
+  function renderChapterList() {
+    if (!bfChapterListEl) return;
+    bfChapterListEl.textContent = '';
+    const chapters = Array.isArray(longformChapters) ? longformChapters : [];
+    if (!chapters.length) {
+      const empty = document.createElement('p');
+      empty.className = 'chapter-card-empty';
+      empty.textContent = 'Belum ada kerangka babak. Isi Topik, atur Target Total Durasi (menit), lalu ketuk "Susun Kerangka Babak Otomatis".';
+      bfChapterListEl.appendChild(empty);
+      return;
+    }
+    const total = chapters.length;
+    chapters.forEach((ch, idxZero) => {
+      const idx = Number(ch.index) || (idxZero + 1);
+      const card = document.createElement('article');
+      card.className = 'chapter-card';
+      card.dataset.active = Number(activeChapterIndex) === idx ? '1' : '0';
+
+      const head = document.createElement('div');
+      head.className = 'chapter-card-head';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'chapter-card-title';
+      titleEl.textContent = `Babak ${idx}/${total}: ${ch.title || 'Tanpa Judul'}`;
+      const badgeEl = document.createElement('span');
+      badgeEl.className = 'step-tag';
+      badgeEl.textContent = `${ch.durSec || 165} dtk`;
+      head.appendChild(titleEl);
+      head.appendChild(badgeEl);
+
+      const bodyEl = document.createElement('p');
+      bodyEl.className = 'chapter-card-body';
+      bodyEl.textContent = ch.points || '';
+
+      const bridgeEl = document.createElement('p');
+      bridgeEl.className = 'chapter-card-bridge';
+      const bridgeLabel = idx < total ? `Jembatan ke Babak ${idx + 1}` : 'Penutup Klimaks';
+      bridgeEl.textContent = `${bridgeLabel}: ${ch.bridge || ''}`;
+
+      const loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = Number(activeChapterIndex) === idx ? 'btn btn-primary chapter-load-btn' : 'btn btn-secondary chapter-load-btn';
+      loadBtn.textContent = Number(activeChapterIndex) === idx ? 'Sedang Dimuat (Muat Ulang Babak Ini)' : 'Muat Babak Ini';
+      loadBtn.disabled = busy;
+      loadBtn.onclick = () => loadChapterIntoForm(idx);
+
+      card.appendChild(head);
+      card.appendChild(bodyEl);
+      card.appendChild(bridgeEl);
+      card.appendChild(loadBtn);
+      bfChapterListEl.appendChild(card);
+    });
+  }
+
+  async function loadChapterIntoForm(chapterIdx) {
+    if (busy) return;
+    try {
+      const patch = BM.buildChapterLoadPatch(longformChapters, chapterIdx, readSpecFromForm());
+      activeChapterIndex = patch.activeChapterIndex;
+      if (bfStoryModeEl) bfStoryModeEl.value = 'longform';
+      if (bfRatioEl) bfRatioEl.value = '16:9';
+      if (bfSeriesTitleEl) bfSeriesTitleEl.value = patch.seriesTitle;
+      if (bfEpisodeNumberEl) bfEpisodeNumberEl.value = String(patch.episodeNumber);
+      if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = String(patch.episodeTotal);
+      if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = patch.episodeStatus;
+      bfDurEl.value = String(patch.dur);
+      bfPointsEl.value = patch.points;
+      if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = patch.seriesMemory;
+      bfScriptEl.value = '';
+      if (bfBeatSheetEl) bfBeatSheetEl.value = '';
+      attachAudioPreview(null);
+      updateVoMetricsUI(null);
+      await BM.deletePayload('vo_audio');
+      refreshVoiceCueFromContext();
+      BM.saveProjectState({ ...readSpecFromForm(), voMeta: null });
+      syncBeatSheetUi();
+      updateEpisodePanelUI();
+      updateDurationGuardUI();
+      renderChapterList();
+      buildAndShowPrompt(false);
+      if (bfChapterStatusEl) {
+        BM.setStatus(bfChapterStatusEl, `Babak ${patch.episodeNumber}/${patch.episodeTotal} ("${patch.chapterTitle}") dimuat ke form (target ${patch.dur} dtk, 16:9).`, 'ok');
+      }
+      BM.setStatus(pipelineStatusEl, `Babak ${patch.episodeNumber}/${patch.episodeTotal} ("${patch.chapterTitle}") siap dibuat Naskah VO & Audio TTS.`, 'ok');
+    } catch (err) {
+      if (bfChapterStatusEl) BM.setStatus(bfChapterStatusEl, err.message, 'err');
+      BM.setStatus(pipelineStatusEl, err.message, 'err');
+    }
+  }
+
   function updateEpisodePanelUI() {
-    const isEpisodic = bfStoryModeEl && bfStoryModeEl.value === 'episodic';
-    if (bfEpisodePanelEl) bfEpisodePanelEl.hidden = !isEpisodic;
-    if (!isEpisodic) return;
+    const mode = bfStoryModeEl ? BM.getStoryMode(bfStoryModeEl.value).id : 'single';
+    const isMultiPart = mode === 'episodic' || mode === 'longform';
+    const isLongform = mode === 'longform';
+    if (bfEpisodePanelEl) bfEpisodePanelEl.hidden = !isMultiPart;
+    if (bfLongformPanelEl) bfLongformPanelEl.hidden = !isLongform;
+    if (!isMultiPart) return;
+
+    if (bfEpisodePanelTitleEl) {
+      bfEpisodePanelTitleEl.textContent = isLongform
+        ? 'Kontinuitas & Perencana Multi-Babak (16:9)'
+        : 'Kontinuitas Cerita Ber-Episode';
+    }
+    if (bfSeriesTitleLabelEl) bfSeriesTitleLabelEl.textContent = isLongform ? 'Judul Video Panjang / Seri' : 'Nama Seri / Judul Utama';
+    if (bfEpisodeNumberLabelEl) bfEpisodeNumberLabelEl.textContent = isLongform ? 'Babak Saat Ini' : 'Episode Saat Ini';
+    if (bfEpisodeTotalLabelEl) bfEpisodeTotalLabelEl.textContent = isLongform ? 'Total Babak (0 = Terbuka)' : 'Total Episode (0 = Terbuka)';
+    if (bfEpisodeStatusLabelEl) bfEpisodeStatusLabelEl.textContent = isLongform ? 'Posisi Babak' : 'Status Episode';
+    if (bfSeriesMemoryLabelEl) {
+      bfSeriesMemoryLabelEl.textContent = isLongform
+        ? 'Kunci Konsistensi Karakter, Latar #world & Ringkasan Babak Sebelumnya'
+        : 'Kunci Konsistensi Karakter, Latar Dunia, & Ringkasan Episode Sebelumnya';
+    }
+    if (bfNextEpisodeBtn) {
+      bfNextEpisodeBtn.textContent = isLongform ? 'Siapkan Babak Berikutnya' : 'Siapkan Episode Berikutnya';
+    }
+    if (isLongform && bfLongformEstBadgeEl) {
+      const metrics = BM.computeChapterPlanMetrics(bfTotalMinutesEl ? bfTotalMinutesEl.value : 12);
+      bfLongformEstBadgeEl.textContent = `~${metrics.chapterCount} Babak (${metrics.avgSec} dtk)`;
+    }
+
     const ctx = BM.getSeriesContext(readSpecFromForm());
     if (bfEpisodeBadgeEl) bfEpisodeBadgeEl.textContent = ctx.badgeLabel;
     if (bfEpisodeHintEl) {
-      const cliffNote = ctx.mustCliffhanger
-        ? ' Penutup episode ini otomatis diarahkan ke cliffhanger menggantung.'
-        : ' Episode ini menutup konflik utama seri secara penuh.';
+      const cliffNote = isLongform
+        ? (ctx.mustCliffhanger
+          ? ' Penutup babak otomatis diberi kalimat jembatan (mini-cliffhanger) menuju babak selanjutnya agar mulus digabung.'
+          : ' Babak penutup menyelesaikan alur utama video panjang ini.')
+        : (ctx.mustCliffhanger
+          ? ' Penutup episode ini otomatis diarahkan ke cliffhanger menggantung.'
+          : ' Episode ini menutup konflik utama seri secara penuh.');
       bfEpisodeHintEl.textContent = `${ctx.episodeLabel} (${ctx.episodeStatusObj.label}): ${ctx.episodeStatusObj.guide}${cliffNote}`;
     }
   }
@@ -756,24 +951,28 @@ BM.registerPage('brief', function () {
   function readSpecFromForm() {
     const epNumRaw = parseInt(bfEpisodeNumberEl ? bfEpisodeNumberEl.value : '1', 10);
     const epTotalRaw = parseInt(bfEpisodeTotalEl ? bfEpisodeTotalEl.value : '3', 10);
+    const totalMinRaw = parseInt(bfTotalMinutesEl ? bfTotalMinutesEl.value : '12', 10);
     return {
       starterId: bfStyleEl.value,
       ratio: bfRatioEl.value === '9:16' ? '9:16' : '16:9',
       styleDir: bfStyleDirEl.value || 'auto',
       concept: bfConceptEl.value || 'auto',
-      storyMode: bfStoryModeEl && bfStoryModeEl.value === 'episodic' ? 'episodic' : 'single',
+      storyMode: BM.getStoryMode(bfStoryModeEl ? bfStoryModeEl.value : 'single').id,
       seriesTitle: bfSeriesTitleEl ? bfSeriesTitleEl.value.trim() : '',
       episodeNumber: Math.max(1, Math.min(999, Number.isFinite(epNumRaw) ? epNumRaw : 1)),
       episodeTotal: Math.max(0, Math.min(999, Number.isFinite(epTotalRaw) ? epTotalRaw : 3)),
       episodeStatus: BM.getEpisodeStatus(bfEpisodeStatusEl ? bfEpisodeStatusEl.value : 'opening').id,
       seriesMemory: bfSeriesMemoryEl ? bfSeriesMemoryEl.value.trim() : '',
+      totalMinutes: Math.max(3, Math.min(60, Number.isFinite(totalMinRaw) ? totalMinRaw : 12)),
+      longformChapters: Array.isArray(longformChapters) ? longformChapters : [],
+      activeChapterIndex: Math.max(0, Number(activeChapterIndex) || 0),
       scriptFormula: bfScriptFormulaEl ? (bfScriptFormulaEl.value || 'natural-edukasi') : 'natural-edukasi',
       engagementTrigger: BM.getEngagementTrigger(bfEngagementTriggerEl ? bfEngagementTriggerEl.value : 'auto').id,
       beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
       stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
       paperDioramaStyle: BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1').id,
       captionsGsStyle: BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1').id,
-      dur: Math.max(3, Math.min(180, Number(bfDurEl.value) || 30)),
+      dur: Math.max(3, Math.min(1800, Number(bfDurEl.value) || 30)),
       topic: bfTopicEl.value.trim(),
       mood: bfMoodEl.value.trim(),
       points: bfPointsEl.value.trim(),
@@ -809,7 +1008,7 @@ BM.registerPage('brief', function () {
   }
 
   function updateVoMetricsUI(meta) {
-    const targetDur = Math.max(3, Math.min(180, Number(bfDurEl.value) || 30));
+    const targetDur = Math.max(3, Math.min(1800, Number(bfDurEl.value) || 30));
     if (!meta) {
       bfVoMetrics.innerHTML = '<span>Durasi audio aktual: <strong>0.00 dtk</strong></span><span>SEG: <strong>0 potongan</strong></span><span>PARA: <strong>0 adegan</strong></span>';
       if (bfActualAudioDurEl) bfActualAudioDurEl.textContent = 'Durasi audio TTS aktual: belum ada audio.';
@@ -868,8 +1067,11 @@ BM.registerPage('brief', function () {
   function composeAntigravityPrompt({ spec, starter, scriptText, voMeta }) {
     const base = BM.buildPrompt({ spec, starter, scriptText, voMeta, stickmanAssets: activeStickmanAssets });
     const ctx = BM.getSeriesContext(spec);
-    const epSuffix = ctx.isEpisodic ? `-ep${ctx.episodeNumber}` : '';
-    const slug = `${makeTopicSlug(spec.topic)}${epSuffix}`;
+    const epSuffix = ctx.isMultiPart ? `-ep${String(ctx.episodeNumber).padStart(2, '0')}` : '';
+    const baseStem = ctx.isMultiPart
+      ? makeTopicSlug(ctx.seriesTitle || spec.topic).slice(0, 28).replace(/-+$/g, '') || 'video'
+      : makeTopicSlug(spec.topic);
+    const slug = `${baseStem}${epSuffix}`;
     const outPath = `/storage/emulated/0/Download/bangmotion-hasil/${slug}.html`;
     const langkahKerja = spec.execMode === 'brief-first'
       ? `Langkah Kerja: Tulis Style Brief maksimal 5 baris beserta rundown detik absolut untuk disetujui lebih dulu, lalu simpan hasil video sebagai berkas HTML mandiri di \`${outPath}\` (buat foldernya jika belum ada). DILARANG menyimpan berkas hasil ke dalam \`/storage/emulated/0/projects/bangmotion\` maupun mengubah \`index.html\`, \`vo.html\`, \`brief.html\`, \`sandbox.html\`, \`studio.js\`, dan \`studio.css\`.`
@@ -1396,9 +1598,14 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfResetVoiceCueBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn].forEach(el => {
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfResetVoiceCueBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn, bfGenerateChaptersBtn, bfSwitchLongformBtn].forEach(el => {
       if (el) el.disabled = flag;
     });
+    if (bfChapterListEl) {
+      Array.from(bfChapterListEl.querySelectorAll('button')).forEach(btn => {
+        btn.disabled = flag;
+      });
+    }
     if (bfCopyPinnedBtn) {
       bfCopyPinnedBtn.disabled = flag || !Boolean(bfPinnedCommentTextEl && bfPinnedCommentTextEl.value.trim());
     }
@@ -1427,6 +1634,9 @@ BM.registerPage('brief', function () {
     if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = String(Math.max(0, Number.isFinite(parseInt(p.episodeTotal, 10)) ? parseInt(p.episodeTotal, 10) : 3));
     if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = BM.getEpisodeStatus(p.episodeStatus).id;
     if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = p.seriesMemory || '';
+    if (bfTotalMinutesEl) bfTotalMinutesEl.value = String(Math.max(3, Math.min(60, parseInt(p.totalMinutes, 10) || 12)));
+    longformChapters = Array.isArray(p.longformChapters) ? p.longformChapters : [];
+    activeChapterIndex = Math.max(0, parseInt(p.activeChapterIndex, 10) || 0);
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = BM.getStickmanStyle(p.stickmanStyle).id;
     if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = BM.getPaperDioramaStyle(p.paperDioramaStyle).id;
     if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = BM.getCaptionsGsStyle(p.captionsGsStyle).id;
@@ -1449,6 +1659,8 @@ BM.registerPage('brief', function () {
     updateVoMetricsUI(p.voMeta);
     updateStyleHint();
     updateEpisodePanelUI();
+    updateDurationGuardUI();
+    renderChapterList();
     updatePinnedCommentUI(p);
   }
 
@@ -1491,6 +1703,10 @@ BM.registerPage('brief', function () {
   document.addEventListener('bm:workspace-reset', onWorkspaceReset);
 
   function maybeAutoPortrait() {
+    if (bfStoryModeEl && bfStoryModeEl.value === 'longform') {
+      buildAndShowPrompt(false);
+      return;
+    }
     const txt = (bfTopicEl.value + ' ' + bfPointsEl.value).toLowerCase();
     if (/\b(shorts|reels|tiktok|story|vertikal|portrait|9:16)\b/.test(txt) && bfRatioEl.value !== '9:16') {
       bfRatioEl.value = '9:16';
@@ -1503,7 +1719,8 @@ BM.registerPage('brief', function () {
   bfPointsEl.addEventListener('input', maybeAutoPortrait);
   bfStyleEl.addEventListener('change', () => {
     const portraitStarterIds = ['canvas', 'stickman', 'paper-diorama', 'captions-gs'];
-    if (portraitStarterIds.includes(bfStyleEl.value) && bfRatioEl.value !== '9:16') {
+    const isLongformMode = bfStoryModeEl && bfStoryModeEl.value === 'longform';
+    if (!isLongformMode && portraitStarterIds.includes(bfStyleEl.value) && bfRatioEl.value !== '9:16') {
       bfRatioEl.value = '9:16';
       const sObj = BM.getStarter(bfStyleEl.value);
       BM.setStatus(pipelineStatusEl, `Starter ${sObj.name} memakai default rasio vertikal 9:16 (1080x1920).`, 'ok');
@@ -1515,7 +1732,8 @@ BM.registerPage('brief', function () {
     if (!el) return;
     el.addEventListener('change', () => {
       const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs'];
-      if (el === bfConceptEl && portraitConceptIds.includes(bfConceptEl.value) && bfRatioEl.value !== '9:16') {
+      const isLongformMode = bfStoryModeEl && bfStoryModeEl.value === 'longform';
+      if (!isLongformMode && el === bfConceptEl && portraitConceptIds.includes(bfConceptEl.value) && bfRatioEl.value !== '9:16') {
         bfRatioEl.value = '9:16';
         const cObj = BM.getSceneConcept(bfConceptEl.value);
         BM.setStatus(pipelineStatusEl, `Konsep ${cObj.shortLabel} memakai default rasio vertikal 9:16 (1080x1920).`, 'ok');
@@ -1583,13 +1801,87 @@ BM.registerPage('brief', function () {
     el.addEventListener('input', () => buildAndShowPrompt(false));
   });
   bfDurEl.addEventListener('change', () => {
+    updateDurationGuardUI();
     updateVoMetricsUI(BM.getProjectState().voMeta);
     buildAndShowPrompt(false);
   });
   bfDurEl.addEventListener('input', () => {
+    updateDurationGuardUI();
     updateVoMetricsUI(BM.getProjectState().voMeta);
     buildAndShowPrompt(false);
   });
+  if (bfTotalMinutesEl) {
+    const onMinEdit = () => {
+      updateEpisodePanelUI();
+      persistForm();
+    };
+    bfTotalMinutesEl.addEventListener('change', onMinEdit);
+    bfTotalMinutesEl.addEventListener('input', onMinEdit);
+  }
+  if (bfSwitchLongformBtn) {
+    bfSwitchLongformBtn.onclick = () => {
+      if (busy) return;
+      const curSec = Math.max(180, Number(bfDurEl.value) || 300);
+      const estMins = Math.max(5, Math.min(60, Math.round(curSec / 60)));
+      if (bfStoryModeEl) bfStoryModeEl.value = 'longform';
+      if (bfTotalMinutesEl && (!bfTotalMinutesEl.value || Number(bfTotalMinutesEl.value) === 12)) {
+        bfTotalMinutesEl.value = String(estMins);
+      }
+      if (bfRatioEl) bfRatioEl.value = '16:9';
+      bfDurEl.value = '165';
+      updateEpisodePanelUI();
+      updateDurationGuardUI();
+      renderChapterList();
+      refreshVoiceCueFromContext();
+      buildAndShowPrompt(false);
+      BM.setStatus(pipelineStatusEl, 'Dialihkan ke Mode Video Panjang 16:9 (1920x1080) dengan durasi aman per babak 165 detik. Ketuk "Susun Kerangka Babak Otomatis" untuk memecah topik.', 'ok');
+    };
+  }
+  if (bfGenerateChaptersBtn) {
+    bfGenerateChaptersBtn.onclick = async () => {
+      if (busy) return;
+      const spec = persistForm();
+      if (!spec.topic) {
+        bfTopicEl.focus();
+        const msg = 'Isi kolom Topik / Nama Produk terlebih dahulu sebelum menyusun kerangka babak.';
+        if (bfChapterStatusEl) BM.setStatus(bfChapterStatusEl, msg, 'err');
+        BM.setStatus(pipelineStatusEl, msg, 'err');
+        return;
+      }
+      if (!requireApiKeyOrOpenModal()) return;
+      const prefs = BM.getModelPrefs();
+      setBusyState(true);
+      if (bfChapterStatusEl) {
+        BM.setStatus(bfChapterStatusEl, `Menyusun kerangka multi-babak via ${prefs.script || BM.DEFAULT_MODELS.script}...`, 'busy');
+      }
+      BM.setStatus(pipelineStatusEl, 'Menyusun kerangka babak Video Panjang 16:9...', 'busy');
+      try {
+        const { chapters, metrics } = await BM.generateLongformChapters({
+          model: prefs.script,
+          spec
+        });
+        longformChapters = chapters;
+        activeChapterIndex = 0;
+        if (bfSeriesTitleEl && !bfSeriesTitleEl.value.trim()) bfSeriesTitleEl.value = spec.topic;
+        if (bfEpisodeNumberEl) bfEpisodeNumberEl.value = '1';
+        if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = String(chapters.length);
+        if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = 'opening';
+        persistForm();
+        updateEpisodePanelUI();
+        renderChapterList();
+        buildAndShowPrompt(false);
+        const okMsg = `Berhasil menyusun ${chapters.length} babak (~${metrics.avgSec} dtk/babak untuk target ${metrics.totalMinutes} menit). Ketuk "Muat Babak Ini" pada salah satu babak di bawah.`;
+        if (bfChapterStatusEl) BM.setStatus(bfChapterStatusEl, okMsg, 'ok');
+        BM.setStatus(pipelineStatusEl, okMsg, 'ok');
+      } catch (err) {
+        const errMsg = `Gagal menyusun kerangka babak: ${err.message}`;
+        if (bfChapterStatusEl) BM.setStatus(bfChapterStatusEl, errMsg, 'err');
+        BM.setStatus(pipelineStatusEl, errMsg, 'err');
+      } finally {
+        setBusyState(false);
+      }
+    };
+  }
   if (bfVoiceStyleEl) {
     const syncBriefVoiceStyle = () => refreshVoiceCueFromContext();
     bfVoiceStyleEl.addEventListener('change', syncBriefVoiceStyle);
@@ -1610,10 +1902,21 @@ BM.registerPage('brief', function () {
   [bfStoryModeEl, bfSeriesTitleEl, bfEpisodeNumberEl, bfEpisodeTotalEl, bfEpisodeStatusEl, bfSeriesMemoryEl, bfEngagementTriggerEl].forEach(el => {
     if (!el) return;
     el.addEventListener('change', () => {
+      if (el === bfStoryModeEl && bfStoryModeEl.value === 'longform') {
+        if (bfRatioEl && bfRatioEl.value !== '16:9') {
+          bfRatioEl.value = '16:9';
+        }
+        if (Number(bfDurEl.value) > 240 || Number(bfDurEl.value) === 30) {
+          bfDurEl.value = '165';
+        }
+        BM.setStatus(pipelineStatusEl, 'Mode Video Panjang 16:9 aktif: rasio disarankan ke 16:9 (1920x1080) dan durasi aman per babak 165 detik.', 'ok');
+      }
       if (el === bfEngagementTriggerEl || el === bfEpisodeStatusEl || el === bfStoryModeEl) {
         refreshVoiceCueFromContext();
       }
       updateEpisodePanelUI();
+      updateDurationGuardUI();
+      if (el === bfStoryModeEl) renderChapterList();
       buildAndShowPrompt(false);
     });
     el.addEventListener('input', () => {
@@ -1627,12 +1930,27 @@ BM.registerPage('brief', function () {
       if (busy) return;
       const curSpec = readSpecFromForm();
       const nextPatch = BM.prepareNextEpisode(curSpec, bfScriptEl.value);
-      if (bfStoryModeEl) bfStoryModeEl.value = 'episodic';
+      const isLongform = nextPatch.storyMode === 'longform';
+      if (bfStoryModeEl) bfStoryModeEl.value = nextPatch.storyMode;
       if (bfSeriesTitleEl) bfSeriesTitleEl.value = nextPatch.seriesTitle;
       if (bfEpisodeNumberEl) bfEpisodeNumberEl.value = String(nextPatch.episodeNumber);
       if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = String(nextPatch.episodeTotal);
       if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = nextPatch.episodeStatus;
       if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = nextPatch.seriesMemory;
+      if (isLongform && Array.isArray(longformChapters) && longformChapters.length > 0) {
+        const nextChap = longformChapters.find(c => Number(c.index) === nextPatch.episodeNumber);
+        if (nextChap) {
+          const chapPatch = BM.buildChapterLoadPatch(longformChapters, nextChap.index, curSpec);
+          activeChapterIndex = chapPatch.activeChapterIndex;
+          bfDurEl.value = String(chapPatch.dur);
+          bfPointsEl.value = chapPatch.points;
+          if (bfRatioEl) bfRatioEl.value = '16:9';
+        } else {
+          activeChapterIndex = nextPatch.episodeNumber;
+        }
+      } else {
+        activeChapterIndex = nextPatch.activeChapterIndex || 0;
+      }
       bfScriptEl.value = '';
       if (bfBeatSheetEl) bfBeatSheetEl.value = '';
       attachAudioPreview(null);
@@ -1642,10 +1960,13 @@ BM.registerPage('brief', function () {
       BM.saveProjectState({ ...readSpecFromForm(), voMeta: null });
       syncBeatSheetUi();
       updateEpisodePanelUI();
+      updateDurationGuardUI();
+      renderChapterList();
       buildAndShowPrompt(false);
-      const epTag = nextPatch.episodeTotal > 0 ? `Episode ${nextPatch.episodeNumber}/${nextPatch.episodeTotal}` : `Episode ${nextPatch.episodeNumber}`;
-      const extMsg = nextPatch.extendedTotal ? ` Total episode otomatis dinaikkan ke ${nextPatch.episodeTotal}.` : '';
-      BM.setStatus(pipelineStatusEl, `Siap menyusun ${epTag}. Ringkasan Episode ${nextPatch.prevEpisode} ditambahkan ke Memori Seri & naskah lama dibersihkan.${extMsg}`, 'ok');
+      const unitLabel = isLongform ? 'Babak' : 'Episode';
+      const epTag = nextPatch.episodeTotal > 0 ? `${unitLabel} ${nextPatch.episodeNumber}/${nextPatch.episodeTotal}` : `${unitLabel} ${nextPatch.episodeNumber}`;
+      const extMsg = nextPatch.extendedTotal ? ` Total ${unitLabel.toLowerCase()} otomatis dinaikkan ke ${nextPatch.episodeTotal}.` : '';
+      BM.setStatus(pipelineStatusEl, `Siap menyusun ${epTag}. Ringkasan ${unitLabel} ${nextPatch.prevEpisode} ditambahkan ke Memori & naskah lama dibersihkan.${extMsg}`, 'ok');
     };
   }
 
@@ -1699,6 +2020,9 @@ BM.registerPage('brief', function () {
     if (bfEpisodeTotalEl) bfEpisodeTotalEl.value = '3';
     if (bfEpisodeStatusEl) bfEpisodeStatusEl.value = 'opening';
     if (bfSeriesMemoryEl) bfSeriesMemoryEl.value = '';
+    if (bfTotalMinutesEl) bfTotalMinutesEl.value = '12';
+    longformChapters = [];
+    activeChapterIndex = 0;
     bfMoodEl.value = '';
     bfPointsEl.value = '';
     bfDurEl.value = '30';
@@ -1726,6 +2050,8 @@ BM.registerPage('brief', function () {
     renderStickmanAssetsUI(null);
     updateStyleHint();
     updateEpisodePanelUI();
+    updateDurationGuardUI();
+    renderChapterList();
     updatePinnedCommentUI();
     updateVoMetricsUI(BM.getProjectState().voMeta);
     BM.saveProjectState({
@@ -1736,6 +2062,9 @@ BM.registerPage('brief', function () {
       episodeTotal: 3,
       episodeStatus: 'opening',
       seriesMemory: '',
+      totalMinutes: 12,
+      longformChapters: [],
+      activeChapterIndex: 0,
       mood: '',
       points: '',
       dur: 30,
@@ -1850,13 +2179,18 @@ BM.registerPage('brief', function () {
       stickmanAssets: activeStickmanAssets
     });
 
-    const slug = (spec.topic || starter.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'motion-video';
+    const ctx = BM.getSeriesContext(spec);
+    const baseStem = ctx.isMultiPart
+      ? makeTopicSlug(ctx.seriesTitle || spec.topic || starter.id).slice(0, 28).replace(/-+$/g, '') || 'video'
+      : (spec.topic || starter.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36).replace(/-+$/g, '') || 'motion-video';
+    const slug = ctx.isMultiPart ? `${baseStem}-ep${String(ctx.episodeNumber).padStart(2, '0')}` : baseStem;
     await BM.putPayload('sandbox_html', {
       html,
       fileName: `${slug}.html`,
       ratio: spec.ratio,
       debug: true
     });
+    BM.saveProjectState({ sandboxName: `${slug}.html` });
     BM.setStatus(pipelineStatusEl, 'Video HTML selesai dirakit dan disinkronkan dengan audio VO. Membuka Sandbox...', 'ok');
     BM.navigate('sandbox.html?autorun=1');
   }

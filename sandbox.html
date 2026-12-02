@@ -17,7 +17,8 @@
 <style id="bmSandboxTouchStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#sbName,#sbRatio,#sbCloudFps,.btn,.btn-compact,.check-row{min-height:48px}
+#sbName,#sbRatio,#sbCloudFps,#sbMergePrefix,#sbCopyMergeCmdBtn,#sbCopyMergeDryRunBtn,.btn,.btn-compact,.check-row{min-height:48px}
+.merge-cmd-box{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:var(--surface-2);border:1.5px solid var(--rule);font:500 12.5px/1.5 "IBM Plex Mono",monospace;color:var(--ink);white-space:pre-wrap;word-break:break-all}
 </style>
 </head>
 <body>
@@ -161,6 +162,21 @@
         </div>
         <ul id="sbCloudReleaseList" class="key-list" aria-live="polite"></ul>
       </section>
+
+      <section class="surface-box" aria-labelledby="sbMergeHead">
+        <h3 id="sbMergeHead" style="margin:0">Gabung Video Panjang (Multi-Babak)</h3>
+        <p class="cloud-sub">Unduh MP4 tiap babak (<code>*-ep*.mp4</code> atau <code>babak-*.mp4</code>) ke <code>/sdcard/Download</code>, lalu jalankan skrip penggabung lossless di Termux tanpa render ulang (membutuhkan <code>ffmpeg</code>).</p>
+        <div class="field" style="margin-top:10px">
+          <label for="sbMergePrefix">Filter awalan nama babak (opsional)</label>
+          <input id="sbMergePrefix" type="text" placeholder="Kosongkan untuk semua *-ep*.mp4 / babak-*.mp4">
+        </div>
+        <pre id="sbMergeCmd" class="merge-cmd-box">bash /sdcard/projects/bangmotion/scripts/merge-chapters.sh</pre>
+        <div class="controls-bar">
+          <button id="sbCopyMergeCmdBtn" class="btn btn-primary" type="button">Salin Perintah Termux</button>
+          <button id="sbCopyMergeDryRunBtn" class="btn" type="button">Salin Cek Urutan</button>
+        </div>
+        <p id="sbMergeStatus" class="status-banner" role="status" aria-live="polite" hidden></p>
+      </section>
     </div>
   </div>
 </main>
@@ -198,7 +214,8 @@ BM.registerPage('sandbox', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#sbName,#sbRatio,#sbCloudFps,.btn,.btn-compact,.check-row{min-height:48px}';
+      '#sbName,#sbRatio,#sbCloudFps,#sbMergePrefix,#sbCopyMergeCmdBtn,#sbCopyMergeDryRunBtn,.btn,.btn-compact,.check-row{min-height:48px}' +
+      '.merge-cmd-box{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:var(--surface-2);border:1.5px solid var(--rule);font:500 12.5px/1.5 "IBM Plex Mono",monospace;color:var(--ink);white-space:pre-wrap;word-break:break-all}';
     document.head.appendChild(st);
   }
 
@@ -235,6 +252,11 @@ BM.registerPage('sandbox', function () {
   const sbCloudReleasesEmptyAction = $('#sbCloudReleasesEmptyAction');
   const sbCloudReleasesCfgBtn = $('#sbCloudReleasesCfgBtn');
   const sbCloudReleaseList = $('#sbCloudReleaseList');
+  const sbMergePrefixEl = $('#sbMergePrefix');
+  const sbMergeCmdEl = $('#sbMergeCmd');
+  const sbCopyMergeCmdBtn = $('#sbCopyMergeCmdBtn');
+  const sbCopyMergeDryRunBtn = $('#sbCopyMergeDryRunBtn');
+  const sbMergeStatusEl = $('#sbMergeStatus');
 
   const CLOUD_MAX_WAIT_MS = 30 * 60 * 1000;
 
@@ -890,6 +912,41 @@ BM.registerPage('sandbox', function () {
   sbCloudCfgBtn.onclick = () => BM.openSettingsModal(sbCloudCfgBtn, 'github');
   sbCloudReleasesCfgBtn.onclick = () => BM.openSettingsModal(sbCloudReleasesCfgBtn, 'github');
   sbCloudRefreshBtn.onclick = () => loadCloudReleases();
+
+  function buildTermuxMergeCommand(dryRun = false) {
+    const rawPrefix = sbMergePrefixEl ? sbMergePrefixEl.value.trim() : '';
+    const safePrefix = rawPrefix.replace(/["'`$\r\n\\;|&<>]/g, '').trim();
+    const parts = ['bash /sdcard/projects/bangmotion/scripts/merge-chapters.sh'];
+    if (safePrefix) parts.push(`--prefix "${safePrefix}"`);
+    if (dryRun) parts.push('--dry-run');
+    return parts.join(' ');
+  }
+
+  function updateMergeCmdUI() {
+    if (sbMergeCmdEl) sbMergeCmdEl.textContent = buildTermuxMergeCommand(false);
+  }
+
+  if (sbMergePrefixEl) {
+    sbMergePrefixEl.addEventListener('input', updateMergeCmdUI);
+    sbMergePrefixEl.addEventListener('change', updateMergeCmdUI);
+  }
+  if (sbCopyMergeCmdBtn) {
+    sbCopyMergeCmdBtn.onclick = () => {
+      const cmd = buildTermuxMergeCommand(false);
+      updateMergeCmdUI();
+      if (sbMergeStatusEl) sbMergeStatusEl.hidden = false;
+      BM.copyText(cmd, sbMergeStatusEl, 'Perintah Termux penggabung MP4 lossless berhasil disalin.');
+    };
+  }
+  if (sbCopyMergeDryRunBtn) {
+    sbCopyMergeDryRunBtn.onclick = () => {
+      const cmd = buildTermuxMergeCommand(true);
+      if (sbMergeStatusEl) sbMergeStatusEl.hidden = false;
+      BM.copyText(cmd, sbMergeStatusEl, 'Perintah cek urutan (--dry-run) berhasil disalin untuk dijalankan di Termux.');
+    };
+  }
+  updateMergeCmdUI();
+
   sbCloudFps.addEventListener('change', () => {
     sbCloudFps.dataset.userPicked = '1';
   });
