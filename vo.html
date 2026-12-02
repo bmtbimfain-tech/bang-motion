@@ -488,7 +488,8 @@ BM.registerPage('vo', function (shell) {
     const th = Number(voThEl.value);
     const minSil = Math.max(0.05, Number(voMinEl.value) || 0.45);
     const par = Math.max(minSil, Number(voParEl.value) || 0.80);
-    const meta = BM.analyzeAudioBuffer(decodedBuffer, { th, minSil, par });
+    const scriptText = voScriptTextEl ? voScriptTextEl.value : (BM.getProjectState().scriptText || '');
+    const meta = BM.analyzeAudioBuffer(decodedBuffer, { th, minSil, par, scriptText });
     applyMetaUI(meta);
     BM.saveProjectState({ voTh: th, voMin: minSil, voPar: par, voMeta: meta, audioMode: 'use-vo' });
     BM.setStatus(voStatus, `Analisis selesai: ${meta.dur.toFixed(2)} detik, ${meta.seg.length} potongan ucapan, ${meta.paras.length} paragraf.`, 'ok');
@@ -509,6 +510,7 @@ BM.registerPage('vo', function (shell) {
       };
       setPlayerSource(payload);
       await BM.putPayload('vo_audio', payload);
+      BM.saveProjectState({ lastTtsScriptHash: '', lastTtsOutputLang: '' });
       decodedBuffer = await BM.decodeAudioArrayBuffer(arrayBuf);
       voRecalcBtn.disabled = false;
       runAnalysis();
@@ -586,7 +588,7 @@ BM.registerPage('vo', function (shell) {
     applyMetaUI(null);
     voRecalcBtn.disabled = true;
     await BM.deletePayload('vo_audio');
-    BM.saveProjectState({ voMeta: null });
+    BM.saveProjectState({ voMeta: null, lastTtsScriptHash: '', lastTtsOutputLang: '' });
     BM.setStatus(voStatus, 'Audio VO dibersihkan dari memori sesi.');
   };
 

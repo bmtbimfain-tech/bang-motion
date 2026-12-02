@@ -908,6 +908,50 @@
     return CAPTIONS_GS_STYLES.find(s => s.id === clean) || CAPTIONS_GS_STYLES[0];
   }
 
+  const CAPTION_DISPLAY_STYLES = [
+    {
+      id: 'compact-pop',
+      name: 'Pop 2-3 Kata Tanpa Kotak Besar',
+      label: 'Pop 2-3 Kata Tanpa Kotak Besar (Default)',
+      shortLabel: 'Compact Pop',
+      visualSpec: 'Teks tebal putih ber-outline gelap tegas (#0B0E14) + sorot kata aktif, tampil ringkas 2-3 kata per layar tanpa blok kotak lebar',
+      renderRules: 'GAYA CAPTION compact-pop: Tampilkan maksimal 2-3 kata per chunk layar secara bergantian mengikuti kata aktif (tanpa kotak kartu lebar). Gunakan teks putih tebal kontras tinggi ber-outline gelap solid (#0B0E14) serta sorot kata aktif dengan pill kontras WCAG AA (>= 4.5:1) di zona aman 9:16.',
+      promptLock: 'compact 2-3 word pop captions without wide box, bold white text with solid #0B0E14 outline, high-contrast active word highlight pill, deterministic sync in 9:16 safe zone'
+    },
+    {
+      id: 'floating-pill',
+      name: 'Kapsul Ringkas Sesuai Lebar Teks',
+      label: 'Kapsul Ringkas Sesuai Lebar Teks',
+      shortLabel: 'Floating Pill',
+      visualSpec: 'Kapsul latar membulat (border-radius 28px, width: fit-content) pas membungkus frasa aktif 3-4 kata, tidak selebar layar',
+      renderRules: 'GAYA CAPTION floating-pill: Bungkus hanya frasa aktif ringkas (3-4 kata per chunk) di dalam kapsul membulat pas seukuran teks (width: fit-content, max-width: min(76%, 720px), border-radius: 28px), bukan kotak kartu penuh selebar layar. Jaga kontras WCAG AA (>= 4.5:1).',
+      promptLock: 'compact floating rounded pill caption snugly wrapping active 3-4 word phrase (fit-content, not full-width), themed WCAG AA contrast, smooth active highlight'
+    },
+    {
+      id: 'karaoke-clean',
+      name: 'Karaoke Teks Bersih Tanpa Kotak',
+      label: 'Karaoke Teks Bersih Tanpa Kotak',
+      shortLabel: 'Karaoke Clean',
+      visualSpec: 'Teks terang ber-outline gelap bersih tanpa kotak latar, kata aktif berubah warna aksen cerah (--cap-clean-act >= 7.4:1) dan membesar halus',
+      renderRules: 'GAYA CAPTION karaoke-clean: Hilangkan kotak latar belakang sepenuhnya (background: transparent, border: none). Tampilkan teks putih tebal ber-outline gelap pekat (#0B0E14), dan ubah kata aktif ke warna aksen cerah kontras tinggi (>= 4.5:1 terhadap #0B0E14) sambil membesar halus (scale 1.12) secara deterministik di live(t).',
+      promptLock: 'boxless clean karaoke subtitles with bold white text and dark #0B0E14 outline, active word shifts to vivid high-contrast accent color and scales smoothly up without background box'
+    },
+    {
+      id: 'diorama-card',
+      name: 'Kartu Diorama Lebar Bawaan',
+      label: 'Kartu Diorama Lebar Bawaan',
+      shortLabel: 'Diorama Card',
+      visualSpec: 'Kotak kartu diorama penuh berbingkai solid (background var(--cap-bg), border 3px var(--cap-border)) dengan sorot pill kata aktif',
+      renderRules: 'GAYA CAPTION diorama-card: Tampilkan kotak kartu diorama penuh berbingkai solid (background: var(--cap-bg), border: 3px solid var(--cap-border), max-width: min(92%, 880px)) beserta sorot pill kata aktif berkontras WCAG AA (>= 4.5:1).',
+      promptLock: 'classic full-width bordered diorama caption card with solid themed background, crisp border, and active word highlight pill'
+    }
+  ];
+
+  function getCaptionDisplayStyle(id) {
+    const clean = String(id || '').trim().toLowerCase();
+    return CAPTION_DISPLAY_STYLES.find(s => s.id === clean) || CAPTION_DISPLAY_STYLES[0];
+  }
+
   const DEFAULT_MODELS = {
     script: 'gemini-2.5-flash',
     tts: 'gemini-2.5-flash-preview-tts',
@@ -1005,12 +1049,15 @@
     stickmanStyle: 'B1',
     paperDioramaStyle: 'PD1',
     captionsGsStyle: 'GC1',
+    captionStyle: 'compact-pop',
     stickmanAssetsMeta: null,
     points: '',
     audioMode: 'use-vo',
     execMode: 'build-now',
     outputLang: 'auto',
     scriptText: '',
+    lastTtsScriptHash: '',
+    lastTtsOutputLang: '',
     voiceName: 'Kore',
     voiceStyle: 'auto',
     voiceCue: '',
@@ -1403,6 +1450,8 @@
       scriptText: '',
       beatSheet: '',
       voMeta: null,
+      lastTtsScriptHash: '',
+      lastTtsOutputLang: '',
       prevEpisode: curEp,
       summaryLine,
       extendedTotal,
@@ -2499,7 +2548,8 @@
       concept: getSceneConcept(src.concept).id,
       stickmanStyle: getStickmanStyle(src.stickmanStyle).id,
       paperDioramaStyle: getPaperDioramaStyle(src.paperDioramaStyle).id,
-      captionsGsStyle: getCaptionsGsStyle(src.captionsGsStyle).id
+      captionsGsStyle: getCaptionsGsStyle(src.captionsGsStyle).id,
+      captionStyle: getCaptionDisplayStyle(src.captionStyle).id
     };
   }
 
@@ -2536,7 +2586,8 @@
       concept: config.concept || curState.concept,
       stickmanStyle: config.stickmanStyle || curState.stickmanStyle,
       paperDioramaStyle: config.paperDioramaStyle || curState.paperDioramaStyle,
-      captionsGsStyle: config.captionsGsStyle || curState.captionsGsStyle
+      captionsGsStyle: config.captionsGsStyle || curState.captionsGsStyle,
+      captionStyle: config.captionStyle || curState.captionStyle
     };
     const existingIdx = list.findIndex(item => item.name.toLowerCase() === cleanName.toLowerCase());
     const id = existingIdx !== -1
@@ -2561,7 +2612,8 @@
       concept: preset.concept,
       stickmanStyle: preset.stickmanStyle,
       paperDioramaStyle: preset.paperDioramaStyle,
-      captionsGsStyle: preset.captionsGsStyle
+      captionsGsStyle: preset.captionsGsStyle,
+      captionStyle: preset.captionStyle
     });
 
     const bfStyle = $('#bfStyle');
@@ -2572,6 +2624,7 @@
     const bfStickmanStyle = $('#bfStickmanStyle');
     const bfPaperDioramaStyle = $('#bfPaperDioramaStyle');
     const bfCaptionsGsStyle = $('#bfCaptionsGsStyle');
+    const bfCaptionStyle = $('#bfCaptionStyle');
     if (bfStyle) bfStyle.value = preset.starterId;
     if (bfRatio) bfRatio.value = preset.ratio;
     if (bfMood) bfMood.value = preset.moodColor;
@@ -2580,6 +2633,7 @@
     if (bfStickmanStyle && preset.stickmanStyle) bfStickmanStyle.value = preset.stickmanStyle;
     if (bfPaperDioramaStyle && preset.paperDioramaStyle) bfPaperDioramaStyle.value = preset.paperDioramaStyle;
     if (bfCaptionsGsStyle && preset.captionsGsStyle) bfCaptionsGsStyle.value = preset.captionsGsStyle;
+    if (bfCaptionStyle && preset.captionStyle) bfCaptionStyle.value = preset.captionStyle;
 
     const starter = getStarter(preset.starterId);
     const styleDir = getStyleDir(preset.styleDir);
@@ -2785,6 +2839,90 @@
     }
   }
 
+  function computeTtsScriptHash(scriptText, outputLang = 'auto') {
+    const langCode = getOutputLanguage(outputLang).code;
+    const normText = String(scriptText || '').replace(/\s+/g, ' ').trim();
+    if (!normText) return '';
+    const input = `${langCode}\u0000${normText}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b1;
+    for (let i = 0; i < input.length; i++) {
+      const code = input.charCodeAt(i);
+      h1 ^= code;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= (code + i) & 0xffff;
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+    const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+    return `v1:${langCode}:${normText.length}:${hex1}${hex2}`;
+  }
+
+  function checkTtsScriptMismatch(projectState = null, opts = {}) {
+    const proj = projectState && typeof projectState === 'object' ? projectState : getProjectState();
+    if (proj.audioMode === 'none' || proj.audioMode === 'no-vo') {
+      return { mismatch: false, reason: '', currentHash: '', recordedHash: '', message: '' };
+    }
+    const recordedHash = String(proj.lastTtsScriptHash || '').trim();
+    const hasAudio = Boolean(opts.hasAudio || (proj.voMeta && Number(proj.voMeta.dur) > 0));
+    if (!recordedHash || !hasAudio) {
+      return { mismatch: false, reason: '', currentHash: '', recordedHash, message: '' };
+    }
+    const currentHash = computeTtsScriptHash(proj.scriptText, proj.outputLang);
+    if (currentHash === recordedHash) {
+      return { mismatch: false, reason: '', currentHash, recordedHash, message: '' };
+    }
+    const curLangCode = getOutputLanguage(proj.outputLang).code;
+    const langChanged = Boolean(proj.lastTtsOutputLang && curLangCode !== proj.lastTtsOutputLang);
+    const reason = !currentHash ? 'script-cleared' : (langChanged ? 'lang-changed' : 'script-changed');
+    const message = langChanged
+      ? 'Bahasa output atau teks naskah sudah berubah dari rekaman audio .wav terakhir. Klik "Generate Audio TTS" ulang agar suara dan caption tetap 100% sama.'
+      : 'Teks naskah VO sudah diubah setelah rekaman audio .wav terakhir dibuat. Klik "Generate Audio TTS" ulang agar suara dan caption tetap 100% sama.';
+    return { mismatch: true, reason, langChanged, currentHash, recordedHash, message };
+  }
+
+  function countScriptSentences(scriptText) {
+    const raw = String(scriptText || '').trim();
+    if (!raw) return 0;
+    const lines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const sentences = [];
+    for (const line of lines) {
+      const protectedDots = line.replace(/(\d)\.(\d)/g, '$1__DOT__$2');
+      const parts = protectedDots.split(/(?<=[.!?。！？؟])\s*|(?<=[。！？؟])/).map(s => s.replace(/__DOT__/g, '.').trim()).filter(Boolean);
+      for (const p of parts) {
+        if (/[\p{L}\p{N}]/u.test(p)) sentences.push(p);
+      }
+    }
+    return sentences.length;
+  }
+
+  function computeWordTimingBounds(words = []) {
+    const items = Array.isArray(words) ? words : [];
+    const weights = items.map(item => {
+      const raw = String(typeof item === 'string' ? item : (item && item.textContent) || '').trim();
+      if (!raw) return 1;
+      const core = raw.replace(/[.,!?;:()\[\]"'«»“”‘’、。！？，．：；،؟…-]+/g, '');
+      const chars = Array.from(core || raw);
+      const isCjk = /[\u3040-\u30FF\u31F0-\u31FF\u4E00-\u9FFF]/.test(core || raw);
+      const effLen = Math.max(1, chars.length) * (isCjk ? 1.45 : 1);
+      const baseWeight = 1.0 + Math.pow(effLen, 0.88) * 0.65;
+      let pauseWeight = 0;
+      if (/(\.\.\.|…)["'”’」』)\]]*$/.test(raw)) pauseWeight = 3.2;
+      else if (/[.!?。！？؟]["'”’」』)\]]*$/.test(raw)) pauseWeight = 3.0;
+      else if (/[,;:、，；：،]["'”’」』)\]]*$/.test(raw)) pauseWeight = 1.8;
+      return Number((baseWeight + pauseWeight).toFixed(4));
+    });
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0) || 1;
+    let acc = 0;
+    const bounds = weights.map(w => {
+      const b0 = acc / totalWeight;
+      acc += w;
+      return [b0, acc / totalWeight];
+    });
+    if (bounds.length) bounds[bounds.length - 1][1] = 1;
+    return { weights, bounds, totalWeight };
+  }
+
   function analyzeAudioBuffer(audioBuffer, opts = {}) {
     const th = Number.isFinite(Number(opts.th)) ? Number(opts.th) : -30;
     const minSil = Math.max(0.05, Number(opts.minSil) || 0.45);
@@ -2811,28 +2949,123 @@
       if (rms[f] > peak) peak = rms[f];
     }
 
-    const lim = peak * Math.pow(10, th / 20);
-    const sil = [];
-    let start = null;
-    for (let f = 0; f <= frames; f++) {
-      const quiet = f < frames && rms[f] < lim;
-      if (quiet && start === null) start = f;
-      if ((!quiet || f === frames) && start !== null) {
-        const a = (start * win) / sr;
-        const b = (f * win) / sr;
-        if (b - a >= minSil) sil.push([a, b]);
-        start = null;
+    const dur = n / sr;
+    const sortedRms = Float32Array.from(rms).sort();
+    const pct = q => (frames ? sortedRms[Math.min(frames - 1, Math.max(0, Math.floor((frames - 1) * q)))] : 0);
+    const p10 = pct(0.10);
+    const p20 = pct(0.20);
+    const p50 = pct(0.50);
+    const p75 = pct(0.75);
+    const p90 = pct(0.90);
+
+    const extractSilAndSeg = (limVal, minSilVal) => {
+      const silList = [];
+      let start = null;
+      for (let f = 0; f <= frames; f++) {
+        const quiet = f < frames && rms[f] < limVal;
+        if (quiet && start === null) start = f;
+        if ((!quiet || f === frames) && start !== null) {
+          const a = (start * win) / sr;
+          const b = (f * win) / sr;
+          if (b - a >= minSilVal) silList.push([a, b]);
+          start = null;
+        }
+      }
+      const segList = [];
+      let cur = 0;
+      for (const [a, b] of silList) {
+        if (a - cur > 0.15) segList.push([cur, a, b - a]);
+        cur = b;
+      }
+      if (dur - cur > 0.15) segList.push([cur, dur, 0]);
+      return { silList, segList };
+    };
+
+    const manualLim = peak * Math.pow(10, th / 20);
+    const expectedSegments = Math.max(0, Number(opts.expectedSegments) || countScriptSentences(opts.scriptText || ''));
+    let usedLim = manualLim;
+    let usedMinSil = minSil;
+    let adaptiveUsed = false;
+    let { silList: sil, segList: seg } = extractSilAndSeg(usedLim, usedMinSil);
+
+    if (opts.adaptive !== false && frames >= 10 && peak > 1e-6) {
+      const speechRef = Math.max(p90, p75, peak * 0.25, 1e-6);
+      const noiseFloor = p10;
+      const baseAdaptiveLim = Math.min(
+        Math.max(noiseFloor * 2.2, noiseFloor + (speechRef - noiseFloor) * 0.14, speechRef * Math.pow(10, th / 20)),
+        Math.max(p75 * 0.55, manualLim)
+      );
+      usedLim = baseAdaptiveLim;
+      adaptiveUsed = true;
+      ({ silList: sil, segList: seg } = extractSilAndSeg(usedLim, usedMinSil));
+
+      const targetCount = expectedSegments >= 2
+        ? expectedSegments
+        : (dur >= 4.0 ? Math.max(2, Math.round(dur / 3.8)) : 1);
+      const needSplitBoost = expectedSegments >= 2
+        ? seg.length < expectedSegments
+        : (targetCount >= 2 && seg.length < Math.max(2, Math.ceil(targetCount * 0.65)));
+
+      if (needSplitBoost) {
+        const limFracs = [0.14, 0.18, 0.23, 0.28];
+        const minSilCands = [usedMinSil, 0.38, 0.34, 0.26, 0.20, 0.15, 0.12].filter(v => v <= usedMinSil + 1e-6);
+        let bestScore = Infinity;
+        let bestPick = null;
+        for (const frac of limFracs) {
+          const limCand = Math.min(
+            Math.max(noiseFloor * 1.8, noiseFloor + (speechRef - noiseFloor) * frac, manualLim),
+            Math.max(p75 * 0.60, manualLim)
+          );
+          for (const silCand of minSilCands) {
+            const res = extractSilAndSeg(limCand, silCand);
+            const cnt = res.segList.length;
+            if (cnt === 0) continue;
+            const underPenalty = cnt < 2 ? 100 : (expectedSegments >= 2 && cnt < expectedSegments ? 12 : 0);
+            const overPenalty = expectedSegments >= 2 && cnt > expectedSegments * 1.5 ? 2 : 0;
+            const score = underPenalty + Math.abs(cnt - targetCount) * 4 + overPenalty + (usedMinSil - silCand) * 0.2 + frac * 0.1;
+            if (score < bestScore) {
+              bestScore = score;
+              bestPick = { limCand, silCand, res };
+            }
+          }
+        }
+        if (bestPick && (bestPick.res.segList.length > seg.length || Math.abs(bestPick.res.segList.length - targetCount) < Math.abs(seg.length - targetCount))) {
+          usedLim = bestPick.limCand;
+          usedMinSil = bestPick.silCand;
+          sil = bestPick.res.silList;
+          seg = bestPick.res.segList;
+        }
+      }
+
+      if (expectedSegments >= 2 && seg.length > expectedSegments) {
+        const merged = seg.map(item => [...item]);
+        while (merged.length > expectedSegments) {
+          let minGapIdx = 0;
+          let minGap = Infinity;
+          for (let i = 0; i < merged.length - 1; i++) {
+            const gap = merged[i][2];
+            if (gap < minGap) {
+              minGap = gap;
+              minGapIdx = i;
+            }
+          }
+          merged[minGapIdx] = [merged[minGapIdx][0], merged[minGapIdx + 1][1], merged[minGapIdx + 1][2]];
+          merged.splice(minGapIdx + 1, 1);
+        }
+        seg = merged;
+        const rebuiltSil = [];
+        if (seg.length && seg[0][0] >= usedMinSil) rebuiltSil.push([0, seg[0][0]]);
+        for (let i = 0; i < seg.length - 1; i++) {
+          rebuiltSil.push([seg[i][1], seg[i + 1][0]]);
+        }
+        if (seg.length && dur - seg[seg.length - 1][1] >= usedMinSil) {
+          rebuiltSil.push([seg[seg.length - 1][1], dur]);
+        }
+        sil = rebuiltSil;
       }
     }
 
-    const dur = n / sr;
-    const seg = [];
-    let cur = 0;
-    for (const [a, b] of sil) {
-      if (a - cur > 0.15) seg.push([cur, a, b - a]);
-      cur = b;
-    }
-    if (dur - cur > 0.15) seg.push([cur, dur, 0]);
+    const effectiveThDb = peak > 1e-9 ? Number((20 * Math.log10(Math.max(usedLim, 1e-9) / peak)).toFixed(1)) : th;
 
     const paras = [];
     let ps = seg.length ? seg[0][0] : 0;
@@ -2850,7 +3083,7 @@
       `const PARA=[${paras.map(s => f2(s[0])).join(',')}];  // mulai tiap paragraf/adegan\n` +
       `const DUR=${f2(dur)};`;
 
-    let detail = `Durasi: ${f2(dur)} dtk · Puncak RMS: ${peak.toFixed(4)} · Ambang: ${th} dB\n\n`;
+    let detail = `Durasi: ${f2(dur)} dtk · Puncak RMS: ${peak.toFixed(4)} · Ambang: ${adaptiveUsed ? `adaptif ${effectiveThDb} dB (input ${th} dB, minSil ${f2(usedMinSil)} dtk)` : `${th} dB`}\n\n`;
     detail += `JEDA (${sil.length}):\n` + (sil.map(([a, b]) => `  ${f2(a)} -> ${f2(b)} (${f2(b - a)} dtk)`).join('\n') || '  (tidak ada)') + '\n\n';
     detail += `POTONGAN UCAPAN (${seg.length}):\n` + (seg.map(([a, b], i) => `  ${i + 1}. ${f2(a)} -> ${f2(b)}`).join('\n') || '  (tidak ada)') + '\n\n';
     detail += `PARAGRAF (>= ${f2(par)} dtk) (${paras.length}):\n` + (paras.map(([a, b], i) => `  ${i + 1}. ${f2(a)} -> ${f2(b)}`).join('\n') || '  (tidak ada)');
@@ -2866,7 +3099,25 @@
       bars.push(Number((mx / peak).toFixed(3)));
     }
 
-    return { dur, seg, paras, sil, bars, frames: bars.length, peak, snippet, detail, th, minSil, par };
+    return {
+      dur,
+      seg,
+      paras,
+      sil,
+      bars,
+      frames: bars.length,
+      peak,
+      snippet,
+      detail,
+      th,
+      minSil,
+      par,
+      effectiveThDb,
+      effectiveMinSil: usedMinSil,
+      adaptiveUsed,
+      expectedSegments,
+      rmsPercentiles: { p10, p20, p50, p75, p90 }
+    };
   }
 
   function drawWaveform(canvas, meta) {
@@ -3725,7 +3976,7 @@
     return lines.join('\n');
   }
 
-  function getStarterPromptGuide(starter, stickmanStyle = 'B1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1') {
+  function getStarterPromptGuide(starter, stickmanStyle = 'B1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -3754,9 +4005,10 @@
     }
     if (id === 'paper-diorama') {
       const pd = getPaperDioramaStyle(paperDioramaStyle);
+      const cap = getCaptionDisplayStyle(captionStyle);
       const stageDesc = getPaperDioramaStageDesc(pd);
       return [
-        `- Mesin 10 Paper Diorama Multi-Material (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label} | materialMode: ${pd.materialMode}), bangun minimal 4 lapis kedalaman ${stageDesc}, patuhi penuh aturan material utama (${pd.renderRules}), tampilan ${pd.visualSpec}, serta pertahankan dukungan applyTheme() + window.OPENER.setStyle(), terapkan Zero Filter Shimmer (elemen/grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world dengan will-change: transform tanpa osilasi Math.sin, sementara elemen bergerak ditaruh di grup saudara tanpa filter; pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa tepi kosong), selesaikan keluar objek segmen sebelumnya (autoAlpha: 0) minimal 0.25s sebelum SEG[i] (Clean Scene Handover), serta terapkan Word-Synced Caption tebal WCAG AA (>= 4.5:1) di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+        `- Mesin 10 Paper Diorama Multi-Material (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label} | materialMode: ${pd.materialMode}), bangun minimal 4 lapis kedalaman ${stageDesc}, patuhi penuh aturan material utama (${pd.renderRules}), tampilan ${pd.visualSpec}, serta pertahankan dukungan applyTheme() + window.OPENER.setStyle(), terapkan Zero Filter Shimmer (elemen/grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world dengan will-change: transform tanpa osilasi Math.sin, sementara elemen bergerak ditaruh di grup saudara tanpa filter; pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa tepi kosong), selesaikan keluar objek segmen sebelumnya (autoAlpha: 0) minimal 0.25s sebelum SEG[i] (Clean Scene Handover), kunci bentuk caption STYLE_CAP = '${cap.id}' (${cap.label}: ${cap.renderRules}), serta jalankan Word-Synced Caption VERBATIM berbobot panjang karakter + jeda tanda baca WCAG AA (>= 4.5:1) di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     if (id === 'captions-gs') {
@@ -3783,6 +4035,7 @@
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
+    const capStyle = getCaptionDisplayStyle(spec.captionStyle);
     const hasScript = String(scriptText || '').trim();
     const langSel = getOutputLanguage(spec.outputLang);
     const langObj = resolveOutputLanguage(spec.outputLang, hasScript || spec.points || spec.topic);
@@ -3795,10 +4048,10 @@
     if (!refParts.includes('references/architecture.md')) refParts.push('references/architecture.md');
     const refList = refParts.join(', ');
 
-    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id));
+    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
 
     const extraStarterLines = [];
     if (isStickman && starter.id !== 'stickman') extraStarterLines.push('- Starter Referensi Stickman: assets/starter-stickman.html');
@@ -3826,6 +4079,11 @@
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
         `- Spesifikasi Tipografi ${gsStyle.id}: ${gsStyle.visualSpec}`,
         `- Style-Lock Takarir ${gsStyle.id}: ${gsStyle.promptLock}`
+      ] : []),
+      ...(!isCaptionsGs && starter.id !== 'panggung' ? [
+        `- Gaya Bentuk & Animasi Caption Terkunci (STYLE_CAP): ${capStyle.id} (${capStyle.label})`,
+        `- Aturan Tampilan Caption (${capStyle.id}): ${capStyle.renderRules}`,
+        `- Dukungan ?capStyle=${capStyle.id} & window.OPENER.setCapStyle()`
       ] : [])
     ];
 
@@ -3841,11 +4099,11 @@
 
     let audioInstr = 'Tanpa suara/VO (visual murni).';
     if (voMeta && voMeta.snippet && hasScript) {
-      audioInstr = `Gunakan <audio id="vo"> dengan naskah dan timing berikut:\n\nNaskah VO:\n${hasScript}\n\nTiming Deteksi Jeda:\n${voMeta.snippet}`;
+      audioInstr = `Gunakan <audio id="vo"> dengan naskah VERBATIM 100% dan timing berikut (WAJIB memotong Naskah VO kata demi kata ke dalam say(i, ...) sesuai urutan segmen SEG; DILARANG KERAS meringkas, memparafrase, menerjemahkan ulang, atau mengganti satu kata pun dari scriptText):\n\nNaskah VO:\n${hasScript}\n\nTiming Deteksi Jeda:\n${voMeta.snippet}`;
     } else if (voMeta && voMeta.snippet) {
       audioInstr = `Sinkronkan adegan ke timing audio VO berikut (<audio id="vo">):\n${voMeta.snippet}`;
     } else if (hasScript) {
-      audioInstr = `Gunakan naskah VO berikut (<audio id="vo">):\n${hasScript}`;
+      audioInstr = `Gunakan naskah VO berikut (<audio id="vo">) secara VERBATIM 100% (WAJIB memecah Naskah VO kata demi kata ke dalam say(i, ...) tanpa meringkas atau mengubah satu kata pun):\n${hasScript}`;
     } else if (spec.audioMode === 'new-vo') {
       const targetLangText = langSel.code !== 'auto'
         ? `${langObj.nativeName} (${langObj.code})`
@@ -3871,7 +4129,8 @@
       `Gunakan skill bang-motion (SKILL.md) dan patuhi AGENTS.md untuk membuat motion graphic web.`,
       ``,
       `=== BAGIAN A: KONTRAK INTI & STANDAR MOTION DESIGNER PROFESIONAL ===`,
-      `- Audio-First Sync: teks dan aksi utama muncul di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerak kamera berjalan paralel (tidak menunda say()), puncak aksi (stempel + bump(), benturan, lonjakan grafik, transisi) tepat pada kata kunci, lalu teks keluar (unsay) ~0.30 dtk sebelum SEG[i+1].`,
+      `- Audio-First Sync & Kunci Verbatim 100%: bila scriptText tersedia, potong teks naskah secara 100% VERBATIM kata demi kata ke dalam elemen caption say(i, ...) sesuai urutan kalimat/segmen SEG (dilarang keras meringkas, menerjemahkan ulang, atau mengganti satu kata pun dari scriptText); teks dan aksi utama muncul di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerak kamera berjalan paralel (tidak menunda say()), puncak aksi tepat pada kata kunci, lalu teks keluar ~0.30 dtk sebelum SEG[i+1].`,
+      `- Pembobotan Waktu Kata & Tanda Baca (live(t)): hitung durasi sorot tiap kata di say()/live(t) berdasarkan panjang karakter efektif (kata panjang lebih lama dari kata 2-3 huruf) ditambah bobot jeda mikro tanda baca (koma/titik koma +1.8, titik/tanda tanya/seru +3.0, elipsis +3.2) alih-alih pembagian waktu rata linear.`,
       `- Video Bukan Slide PPT: dilarang memakai <section> statis atau fade antar-kartu; wajib ada gerak kamera aktif (#world) dan kedalaman minimal 3 lapis (latar bergradien/bertekstur hidup, subjek utama multi-lapis berbayangan dan pencahayaan konsisten, serta elemen latar depan).`,
       `- Fisika Keyframe & Zero Dead Frame (live(t)): gunakan kurva akselerasi alami (power3.out, expo.out, atau back.out khusus aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; setiap detik wajib punya gerak hidup mikro yang dihitung murni dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).`,
       `- Gentle Camera Glide (Wajib Semua Starter 01-11): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) dengan kurva easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
@@ -4191,6 +4450,11 @@
     return patchStyleIdInHtml(html, styleId, getCaptionsGsStyle);
   }
 
+  function patchCaptionStyleInHtml(html, capStyleId) {
+    const resolved = getCaptionDisplayStyle(capStyleId).id;
+    return String(html || '').replace(/(\b(?:const|let|var)\s+STYLE_CAP\s*=\s*['"])[^'"]*(['"])/, `$1${resolved}$2`);
+  }
+
   function patchLangAttributesInHtml(html, langObj) {
     if (!langObj || !langObj.htmlLang) return html;
     return String(html || '').replace(/<html\b([^>]*)>/i, (full, attrs = '') => {
@@ -4248,6 +4512,7 @@
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
+    const capStyle = getCaptionDisplayStyle(spec.captionStyle);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
@@ -4288,7 +4553,8 @@
             `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
             `- Style-Lock ${pdStyle.id}: ${pdStyle.promptLock}`,
             `- Bangun minimal 4 lapis kedalaman ${getPaperDioramaStageDesc(pdStyle)} sesuai materialMode '${pdStyle.materialMode}' (JANGAN menggambar elemen kertas/karton jika materialMode bukan 'paper') serta pertahankan dukungan applyTheme() + window.OPENER.setStyle().`,
-            `- Terapkan Zero Filter Shimmer (grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world memakai will-change: transform tanpa osilasi Math.sin; taruh gerak lokal di grup saudara tanpa filter dan pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]), dan tampilkan Word-Synced Caption tebal WCAG AA (>= 4.5:1) di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
+            `- Kunci const STYLE_CAP = '${capStyle.id}'; (${capStyle.label}: ${capStyle.renderRules}) beserta dukungan ?capStyle=${capStyle.id} dan window.OPENER.setCapStyle().`,
+            `- Terapkan Zero Filter Shimmer (grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world memakai will-change: transform tanpa osilasi Math.sin; taruh gerak lokal di grup saudara tanpa filter dan pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]), dan tampilkan Word-Synced Caption VERBATIM berbobot panjang karakter + jeda tanda baca WCAG AA (>= 4.5:1) di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
           ].join('\n')
           : (isCaptionsGs
             ? [
@@ -4321,6 +4587,7 @@
       isPaperDiorama ? `- Mode Material Aktif (materialMode): ${pdStyle.materialMode}` : '',
       isPaperDiorama ? `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}` : '',
       isCaptionsGs ? `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})` : '',
+      !isCaptionsGs && starter.id !== 'panggung' ? `- Gaya Bentuk Caption Terkunci (STYLE_CAP): ${capStyle.id} (${capStyle.label} | ${capStyle.renderRules})` : '',
       `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}`,
       `- Atribut Dokumen & Aksara: setel <html lang="${langObj.htmlLang}"${langObj.rtl ? ' dir="rtl"' : ''}> dan pastikan font fallback mendukung ${langObj.nativeName}.`,
       langObj.noSpaces ? `- Pemisah Kata Takarir CJK (${langObj.code}): wajib gunakan Intl.Segmenter atau pemecah chunk 2-4 karakter deterministik (jangan hanya split(/\\s+/)).` : '',
@@ -4334,11 +4601,11 @@
       `  Resep Kerangka Adegan: ${conceptRecipe}`,
       `- Poin Utama / Cerita: ${spec.points || 'Susun adegan yang hidup, beralur logis, dan tidak berbentuk slide statis.'}`,
       beatSheet ? `- Rencana Beat Sheet per Segmen:\n${beatSheet}` : '',
-      scriptText ? `- Naskah VO:\n${scriptText}` : '- Mode tanpa narasi teks VO.',
+      scriptText ? `- Naskah VO (WAJIB 100% VERBATIM kata demi kata pada caption say(i, ...) sesuai urutan SEG; DILARANG meringkas, menerjemahkan ulang, atau mengubah satu kata pun):\n${scriptText}` : '- Mode tanpa narasi teks VO.',
       voMeta && voMeta.snippet ? `- Konstanta Timing Audio VO (WAJIB dipakai agar visual mengikuti jeda napas):\n${voMeta.snippet}` : '',
       ``,
       `Persyaratan Arsitektur & Standar Motion Designer Profesional (WAJIB):`,
-      `1. Audio-First Sync: munculkan teks dan aksi utama di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerakkan kamera paralel (jangan tunda say()), taruh klimaks gerak/bump() tepat pada kata kunci, dan keluarkan teks (unsay) ~0.30 dtk sebelum SEG[i+1].`,
+      `1. Audio-First Sync & Verbatim 100%: potong naskah VO secara 100% VERBATIM kata demi kata ke dalam say(i, ...) sesuai urutan SEG (dilarang mengganti/meringkas satu kata pun); bobot durasi sorot tiap kata di live(t) dihitung dari panjang karakter efektif + bobot jeda tanda baca (koma/titik koma +1.8, titik/tanda tanya/seru +3.0, elipsis +3.2), bukan rata linear; munculkan teks di SEG[i] + 0.12 dan keluarkan ~0.30 dtk sebelum SEG[i+1].`,
       `2. Video bukan slide & kedalaman 3 lapis: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 3 lapis (latar hidup bergradien/bertekstur, subjek multi-lapis berbayangan, serta elemen latar depan).`,
       `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / expo.out (back.out hanya untuk aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
       `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
@@ -4385,6 +4652,7 @@
     } else if (starter.id === 'captions-gs' || isCaptionsGs) {
       cleanHtml = patchCaptionsGsStyleInHtml(cleanHtml, gsStyle.id);
     }
+    cleanHtml = patchCaptionStyleInHtml(cleanHtml, capStyle.id);
     cleanHtml = patchLangAttributesInHtml(cleanHtml, langObj);
     return injectVoDataUrl(cleanHtml, wavDataUrl);
   }
@@ -6248,6 +6516,7 @@
     STICKMAN_STYLES,
     PAPER_DIORAMA_STYLES,
     CAPTIONS_GS_STYLES,
+    CAPTION_DISPLAY_STYLES,
     DEFAULT_MODELS,
     getStarter,
     getVoice,
@@ -6282,6 +6551,7 @@
     getPaperDioramaStageDesc,
     getPaperDioramaConceptRecipe,
     getCaptionsGsStyle,
+    getCaptionDisplayStyle,
     setStatus,
     copyText,
     initShell,
@@ -6326,6 +6596,10 @@
     dataUrlToBlob,
     decodeWavBuffer,
     decodeAudioArrayBuffer,
+    computeTtsScriptHash,
+    checkTtsScriptMismatch,
+    countScriptSentences,
+    computeWordTimingBounds,
     analyzeAudioBuffer,
     drawWaveform,
     fetchGeminiModels,
@@ -6343,6 +6617,7 @@
     patchStickmanStyleInHtml,
     patchPaperDioramaStyleInHtml,
     patchCaptionsGsStyleInHtml,
+    patchCaptionStyleInHtml,
     patchLangAttributesInHtml,
     injectStageAssets,
     generateStickmanAssets,

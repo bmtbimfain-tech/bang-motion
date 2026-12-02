@@ -17,8 +17,12 @@
 <style id="bmSandboxTouchStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#sbName,#sbRatio,#sbCloudFps,#sbMergePrefix,#sbCopyMergeCmdBtn,#sbCopyMergeDryRunBtn,.btn,.btn-compact,.check-row{min-height:48px}
+#sbName,#sbRatio,#sbCloudFps,#sbMergePrefix,#sbCopyMergeCmdBtn,#sbCopyMergeDryRunBtn,#sbGoBriefTtsBtn,.btn,.btn-compact,.check-row{min-height:48px}
 .merge-cmd-box{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:var(--surface-2);border:1.5px solid var(--rule);font:500 12.5px/1.5 "IBM Plex Mono",monospace;color:var(--ink);white-space:pre-wrap;word-break:break-all}
+.tts-warn-box{display:grid;gap:8px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--accent);font-size:12.5px;line-height:1.45;color:var(--ink)}
+.tts-warn-box[hidden]{display:none}
+.tts-warn-box p{margin:0}
+.tts-warn-box .btn{width:100%;min-height:48px}
 </style>
 </head>
 <body>
@@ -88,6 +92,10 @@
         <button id="sbClearBtn" class="btn" type="button">Bersihkan</button>
       </div>
       <p id="sbStatus" class="status-banner" role="status" aria-live="polite">Tempel kode HTML, pilih file .html dari penyimpanan perangkat, atau terima hasil generate otomatis dari Brief AI.</p>
+      <div id="sbTtsMismatchWarn" class="tts-warn-box" role="alert" hidden>
+        <p id="sbTtsMismatchText"></p>
+        <a id="sbGoBriefTtsBtn" class="btn btn-secondary" href="brief.html">Buka Brief AI &amp; Generate Audio TTS Ulang</a>
+      </div>
 
       <section class="cloud-box" aria-labelledby="sbCloudHead">
         <div class="cloud-head">
@@ -214,8 +222,12 @@ BM.registerPage('sandbox', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#sbName,#sbRatio,#sbCloudFps,#sbMergePrefix,#sbCopyMergeCmdBtn,#sbCopyMergeDryRunBtn,.btn,.btn-compact,.check-row{min-height:48px}' +
-      '.merge-cmd-box{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:var(--surface-2);border:1.5px solid var(--rule);font:500 12.5px/1.5 "IBM Plex Mono",monospace;color:var(--ink);white-space:pre-wrap;word-break:break-all}';
+      '#sbName,#sbRatio,#sbCloudFps,#sbMergePrefix,#sbCopyMergeCmdBtn,#sbCopyMergeDryRunBtn,#sbGoBriefTtsBtn,.btn,.btn-compact,.check-row{min-height:48px}' +
+      '.merge-cmd-box{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:var(--surface-2);border:1.5px solid var(--rule);font:500 12.5px/1.5 "IBM Plex Mono",monospace;color:var(--ink);white-space:pre-wrap;word-break:break-all}' +
+      '.tts-warn-box{display:grid;gap:8px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--accent);font-size:12.5px;line-height:1.45;color:var(--ink)}' +
+      '.tts-warn-box[hidden]{display:none}' +
+      '.tts-warn-box p{margin:0}' +
+      '.tts-warn-box .btn{width:100%;min-height:48px}';
     document.head.appendChild(st);
   }
 
@@ -232,6 +244,8 @@ BM.registerPage('sandbox', function () {
   const sbEmpty = $('#sbEmpty');
   const sbResEl = $('#sbRes');
   const sbStatusEl = $('#sbStatus');
+  const sbTtsMismatchWarn = $('#sbTtsMismatchWarn');
+  const sbTtsMismatchText = $('#sbTtsMismatchText');
   const sbNewTabBtn = $('#sbNewTabBtn');
   const sbCloudRepoInfo = $('#sbCloudRepoInfo');
   const sbCloudCfgBtn = $('#sbCloudCfgBtn');
@@ -301,12 +315,23 @@ BM.registerPage('sandbox', function () {
     }
   }
 
+  function refreshTtsMismatchWarn(hasAudioHint = false) {
+    if (!sbTtsMismatchWarn || !sbTtsMismatchText || typeof BM.checkTtsScriptMismatch !== 'function') return;
+    const proj = BM.getProjectState();
+    const hasEmbeddedVo = /id\s*=\s*["']vo["'][^>]*\bsrc\s*=\s*["']data:audio\//i.test(sbCodeEl ? sbCodeEl.value : '');
+    const status = BM.checkTtsScriptMismatch(proj, { hasAudio: Boolean(hasAudioHint || hasEmbeddedVo) });
+    sbTtsMismatchWarn.hidden = !status.mismatch;
+    sbTtsMismatchText.textContent = status.mismatch ? status.message : '';
+  }
+
   async function refreshVoSourceInfo() {
     try {
       const info = await BM.inspectSandboxVoSource(sbCodeEl.value);
       sbCloudVoInfo.textContent = info.label;
+      refreshTtsMismatchWarn(Boolean(info && info.hasAudio));
     } catch (_) {
       sbCloudVoInfo.textContent = 'Audio VO: siap diperiksa saat render dimulai.';
+      refreshTtsMismatchWarn(false);
     }
   }
 

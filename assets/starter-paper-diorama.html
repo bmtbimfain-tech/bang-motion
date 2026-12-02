@@ -13,7 +13,7 @@
     --w:1080px;--h:1920px;
     --stage-bg:#2C4663;
     --cap-bg:#18202B;--cap-fg:#E6ECF5;--cap-spoken:#FFFFFF;--cap-border:#FFF8EB;
-    --cap-act-bg:#F5C249;--cap-act-fg:#14181F;--cap-kw:#F5C249;
+    --cap-act-bg:#F5C249;--cap-act-fg:#14181F;--cap-kw:#F5C249;--cap-clean-act:#F5C249;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#0C1118;overflow:hidden}
@@ -62,6 +62,44 @@
     box-shadow:0 4px 0 rgba(8,12,20,.38);transform:translateY(-2px) scale(1.05);
   }
   .cap-line .w.is-active .kw{color:var(--cap-act-fg)}
+
+  #stage[data-cap-style="compact-pop"] .cap-line{
+    background:transparent;border:0;box-shadow:none;border-radius:0;
+    padding:6px 12px;max-width:min(88%,820px);font-size:50px;color:#FFFFFF;
+    text-shadow:-3px -3px 0 #0B0E14,3px -3px 0 #0B0E14,-3px 3px 0 #0B0E14,3px 3px 0 #0B0E14,0 -3px 0 #0B0E14,0 3px 0 #0B0E14,-3px 0 0 #0B0E14,3px 0 0 #0B0E14,0 8px 18px rgba(7,10,16,.65);
+  }
+  [data-ratio="9:16"] #stage[data-cap-style="compact-pop"] .cap-line{font-size:46px;max-width:94%;padding:6px 10px}
+  #stage[data-cap-style="compact-pop"] .cap-line .w{margin:3px .12em;padding:4px 12px;border-radius:12px}
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-hidden-chunk{display:none}
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-spoken{color:#FFFFFF}
+  #stage[data-cap-style="compact-pop"] .cap-line .kw{color:var(--cap-clean-act)}
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-active{
+    background:var(--cap-act-bg);color:var(--cap-act-fg);text-shadow:none;
+    box-shadow:0 6px 0 rgba(8,12,20,.48);
+  }
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-active .kw{color:var(--cap-act-fg)}
+
+  #stage[data-cap-style="floating-pill"] .cap-line{
+    width:fit-content;max-width:min(76%,720px);padding:12px 24px;border-radius:28px;
+    border-width:2.5px;box-shadow:0 12px 24px rgba(7,10,16,.40);font-size:40px;
+  }
+  [data-ratio="9:16"] #stage[data-cap-style="floating-pill"] .cap-line{font-size:38px;max-width:86%;padding:11px 20px}
+  #stage[data-cap-style="floating-pill"] .cap-line .w.is-hidden-chunk{display:none}
+
+  #stage[data-cap-style="karaoke-clean"] .cap-line{
+    background:transparent;border:0;box-shadow:none;border-radius:0;
+    padding:6px 12px;max-width:min(92%,880px);font-size:46px;color:#FFFFFF;
+    text-shadow:-3px -3px 0 #0B0E14,3px -3px 0 #0B0E14,-3px 3px 0 #0B0E14,3px 3px 0 #0B0E14,0 -3px 0 #0B0E14,0 3px 0 #0B0E14,-3px 0 0 #0B0E14,3px 0 0 #0B0E14,0 8px 18px rgba(7,10,16,.62);
+  }
+  [data-ratio="9:16"] #stage[data-cap-style="karaoke-clean"] .cap-line{font-size:42px;max-width:96%;padding:6px 10px}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w{margin:2px .1em;padding:2px 6px}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w.is-spoken{color:#FFFFFF}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .kw{color:var(--cap-clean-act)}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w.is-active{
+    background:transparent;box-shadow:none;color:var(--cap-clean-act);
+    transform:translateY(-3px) scale(1.12);
+  }
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w.is-active .kw{color:var(--cap-clean-act)}
 
   #dbg,#dbg *{box-sizing:border-box}
   #dbg{
@@ -112,7 +150,7 @@
 </style>
 </head>
 <body>
-<div id="stage" data-style="PD1">
+<div id="stage" data-style="PD1" data-cap-style="compact-pop">
   <svg id="filters"><defs></defs></svg>
   <div id="world">
     <svg id="scene" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
@@ -131,18 +169,24 @@
   <button id="dPlay" type="button">Pause</button>
   <button id="dReset" type="button">Reset</button>
   <select id="dStyle" aria-label="Pilih gaya Paper Diorama">
-    <optgroup label="Gaya Utama Kalibrasi (PD1-PD4)">
-      <option value="PD1">PD1 Paper Diorama</option>
-      <option value="PD2">PD2 Ink-Painted</option>
-      <option value="PD3">PD3 PBR / Soft Clay</option>
-      <option value="PD4">PD4 Minecraft Voxel</option>
+    <optgroup label="Gaya Kertas Karton (PD1, PD5-PD8)">
+      <option value="PD1">PD1 Paper Diorama (Kertas Karton)</option>
+      <option value="PD5">PD5 Midnight Nocturne (Kertas Karton)</option>
+      <option value="PD6">PD6 Botanical Pastel (Kertas Linen)</option>
+      <option value="PD7">PD7 Noir Cutout (Potongan Kertas)</option>
+      <option value="PD8">PD8 Retro Storybook (Kertas Klasik)</option>
     </optgroup>
-    <optgroup label="Variasi Suasana Turunan (PD5-PD8)">
-      <option value="PD5">PD5 Midnight Nocturne</option>
-      <option value="PD6">PD6 Botanical Pastel</option>
-      <option value="PD7">PD7 Noir Cutout</option>
-      <option value="PD8">PD8 Retro Storybook</option>
+    <optgroup label="Gaya Non-Kertas (PD2 Cat Air, PD3 Tanah Liat 3D, PD4 Balok Voxel)">
+      <option value="PD2">PD2 Ink-Painted (Cat Air &amp; Tinta Kuas)</option>
+      <option value="PD3">PD3 PBR / Soft Clay (Tanah Liat 3D)</option>
+      <option value="PD4">PD4 Minecraft Voxel (Balok Voxel)</option>
     </optgroup>
+  </select>
+  <select id="dCapStyle" aria-label="Pilih bentuk caption">
+    <option value="compact-pop">Compact Pop (2-3 Kata)</option>
+    <option value="floating-pill">Floating Pill (Kapsul)</option>
+    <option value="karaoke-clean">Karaoke Clean (Tanpa Kotak)</option>
+    <option value="diorama-card">Diorama Card (Kartu Penuh)</option>
   </select>
   <input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
   <span id="dClock">0.00s</span>
@@ -156,9 +200,11 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
 
-/* Konfigurasi kanvas 9:16 default, gaya default, dan konstanta audio-first */
+/* Konfigurasi kanvas 9:16 default, gaya default, bentuk caption, dan konstanta audio-first */
 const ASPECT = '9:16';
 const STYLE_ID = 'PD1';
+const STYLE_CAP = 'compact-pop';
+const CAP_STYLES = ['compact-pop', 'floating-pill', 'karaoke-clean', 'diorama-card'];
 const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
 const PORTRAIT = RATIO === '9:16';
 const W = PORTRAIT ? 1080 : 1920;
@@ -183,6 +229,7 @@ const THEMES = {
     capActBg: '#F5C249',
     capActFg: '#14181F',
     capKw: '#F5C249',
+    capCleanAct: '#F5C249',
     edgeStroke: '#FFF8EB',
     edgeWidth: 3.5,
     edgeOpacity: 0.42,
@@ -239,6 +286,7 @@ const THEMES = {
     capActBg: '#FFD180',
     capActFg: '#1C111E',
     capKw: '#FFD180',
+    capCleanAct: '#FFD180',
     edgeStroke: '#0B0A0C',
     edgeWidth: 4.0,
     edgeOpacity: 0.95,
@@ -295,6 +343,7 @@ const THEMES = {
     capActBg: '#E6D870',
     capActFg: '#171D19',
     capKw: '#E6D870',
+    capCleanAct: '#E6D870',
     edgeStroke: 'none',
     edgeWidth: 0,
     edgeOpacity: 0,
@@ -351,6 +400,7 @@ const THEMES = {
     capActBg: '#9FE259',
     capActFg: '#12170F',
     capKw: '#9FE259',
+    capCleanAct: '#9FE259',
     edgeStroke: '#2A3122',
     edgeWidth: 2.0,
     edgeOpacity: 0.35,
@@ -407,6 +457,7 @@ const THEMES = {
     capActBg: '#FFC56B',
     capActFg: '#0D142E',
     capKw: '#FFC56B',
+    capCleanAct: '#FFC56B',
     edgeStroke: '#8EA8E8',
     edgeWidth: 2.2,
     edgeOpacity: 0.36,
@@ -463,6 +514,7 @@ const THEMES = {
     capActBg: '#244032',
     capActFg: '#FAF6EE',
     capKw: '#8E3724',
+    capCleanAct: '#FFE066',
     edgeStroke: '#FAF6EE',
     edgeWidth: 3.2,
     edgeOpacity: 0.65,
@@ -519,6 +571,7 @@ const THEMES = {
     capActBg: '#F4F1E8',
     capActFg: '#0E1015',
     capKw: '#FF7878',
+    capCleanAct: '#FF8A8A',
     edgeStroke: '#DCE2EE',
     edgeWidth: 2.6,
     edgeOpacity: 0.55,
@@ -575,6 +628,7 @@ const THEMES = {
     capActBg: '#FFCC70',
     capActFg: '#241636',
     capKw: '#FFCC70',
+    capCleanAct: '#FFCC70',
     edgeStroke: '#FFF0D4',
     edgeWidth: 2.8,
     edgeOpacity: 0.42,
@@ -626,8 +680,15 @@ function normalizeStyle(code) {
   return THEMES[clean] ? clean : (THEMES[STYLE_ID] ? STYLE_ID : 'PD1');
 }
 
+function normalizeCapStyle(code) {
+  const clean = String(code || '').trim().toLowerCase();
+  if (CAP_STYLES.includes(clean)) return clean;
+  return CAP_STYLES.includes(STYLE_CAP) ? STYLE_CAP : 'compact-pop';
+}
+
 let CUR_STYLE = normalizeStyle(q.get('style') || STYLE_ID);
 let CUR_THEME = THEMES[CUR_STYLE];
+let CUR_CAP_STYLE = normalizeCapStyle(q.get('capStyle') || STYLE_CAP);
 
 document.documentElement.dataset.ratio = RATIO;
 document.documentElement.style.setProperty('--w', W + 'px');
@@ -1188,6 +1249,7 @@ function applyTheme(code) {
   rootSt.setProperty('--cap-act-bg', th.capActBg);
   rootSt.setProperty('--cap-act-fg', th.capActFg);
   rootSt.setProperty('--cap-kw', th.capKw);
+  rootSt.setProperty('--cap-clean-act', th.capCleanAct || th.capKw);
 
   const stageEl = $('#stage');
   if (stageEl) stageEl.dataset.style = th.id;
@@ -1264,6 +1326,16 @@ function applyTheme(code) {
   if (styleSel && styleSel.value !== th.id) styleSel.value = th.id;
   if (tl) live(tl.time());
   return th.id;
+}
+
+function applyCapStyle(code) {
+  CUR_CAP_STYLE = normalizeCapStyle(code);
+  const stageEl = $('#stage');
+  if (stageEl) stageEl.dataset.capStyle = CUR_CAP_STYLE;
+  const capSel = $('#dCapStyle');
+  if (capSel && capSel.value !== CUR_CAP_STYLE) capSel.value = CUR_CAP_STYLE;
+  if (tl) live(tl.time());
+  return CUR_CAP_STYLE;
 }
 
 /* Word-Synced Caption: say() dan sorotan per kata/karakter deterministik (CJK & RTL) */
@@ -1381,12 +1453,21 @@ function resolveSegmentWindow(at, endOpt) {
   return Math.min(DUR - 0.30, at + 4.0);
 }
 
-function say(sel, at, opts = {}) {
-  const el = typeof sel === 'string' ? $(sel) : sel;
-  if (!el) return null;
-  const ws = splitWords(el);
-  const end = resolveSegmentWindow(at, opts.end);
-  const weights = ws.map(w => Math.max(2, (w.textContent || '').trim().length));
+function computeWordTimingBounds(words) {
+  const weights = words.map(w => {
+    const raw = String((w && w.textContent) || '').trim();
+    if (!raw) return 1;
+    const core = raw.replace(/[.,!?;:()\[\]"'«»“”‘’、。！？，．：；،؟…-]+/g, '');
+    const chars = Array.from(core || raw);
+    const isCjk = /[\u3040-\u30FF\u31F0-\u31FF\u4E00-\u9FFF]/.test(core || raw);
+    const effLen = Math.max(1, chars.length) * (isCjk ? 1.45 : 1);
+    const baseWeight = 1.0 + Math.pow(effLen, 0.88) * 0.65;
+    let pauseWeight = 0;
+    if (/(\.\.\.|…)["'”’」』)\]]*$/.test(raw)) pauseWeight = 3.2;
+    else if (/[.!?。！？؟]["'”’」』)\]]*$/.test(raw)) pauseWeight = 3.0;
+    else if (/[,;:、，；：،]["'”’」』)\]]*$/.test(raw)) pauseWeight = 1.8;
+    return baseWeight + pauseWeight;
+  });
   const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
   let acc = 0;
   const bounds = weights.map(wt => {
@@ -1394,19 +1475,52 @@ function say(sel, at, opts = {}) {
     acc += wt;
     return [b0, acc / totalWeight];
   });
-  const cue = { el, ws, start: at, end, bounds };
+  if (bounds.length) bounds[bounds.length - 1][1] = 1;
+  return bounds;
+}
+
+function buildWordChunkMap(count, maxPerChunk) {
+  const chunks = [];
+  let i = 0;
+  while (i < count) {
+    const rem = count - i;
+    let take = Math.min(maxPerChunk, rem);
+    if (rem === maxPerChunk + 1 && rem >= 4) {
+      take = Math.ceil(rem / 2);
+    }
+    chunks.push([i, i + take - 1]);
+    i += take;
+  }
+  const byWord = new Array(count);
+  chunks.forEach(([a, b]) => {
+    for (let k = a; k <= b; k++) byWord[k] = [a, b];
+  });
+  return byWord;
+}
+
+function say(sel, at, opts = {}) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return null;
+  const ws = splitWords(el);
+  const end = resolveSegmentWindow(at, opts.end);
+  const bounds = computeWordTimingBounds(ws);
+  const chunksCompact = buildWordChunkMap(ws.length, 3);
+  const chunksPill = buildWordChunkMap(ws.length, 4);
+  const cue = { el, ws, start: at, end, bounds, chunksCompact, chunksPill };
   WORD_CAPTIONS.push(cue);
   return cue;
 }
 
 function syncWordCaptions(t) {
+  const isChunked = CUR_CAP_STYLE === 'compact-pop' || CUR_CAP_STYLE === 'floating-pill';
   for (let cIdx = 0; cIdx < WORD_CAPTIONS.length; cIdx++) {
     const c = WORD_CAPTIONS[cIdx];
     if (t < c.start || t > c.end) {
       c.el.style.opacity = '0';
       c.el.style.visibility = 'hidden';
       for (let i = 0; i < c.ws.length; i++) {
-        c.ws[i].classList.remove('is-active', 'is-spoken');
+        c.ws[i].classList.remove('is-active', 'is-spoken', 'is-hidden-chunk');
+        c.ws[i].style.transform = '';
       }
       continue;
     }
@@ -1425,9 +1539,27 @@ function syncWordCaptions(t) {
       if (p >= c.bounds[i][0] && p < c.bounds[i][1]) { activeIdx = i; break; }
       if (p >= c.bounds[i][1]) activeIdx = i;
     }
+    const chunkMap = CUR_CAP_STYLE === 'floating-pill' ? c.chunksPill : c.chunksCompact;
+    const activeSpan = isChunked && chunkMap && chunkMap[activeIdx] ? chunkMap[activeIdx] : [0, c.ws.length - 1];
+    const wordBound = c.bounds[activeIdx] || [0, 1];
+    const wordSpan = Math.max(0.01, wordBound[1] - wordBound[0]);
+    const wordP = clamp((p - wordBound[0]) / wordSpan, 0, 1);
+    const popScale = (CUR_CAP_STYLE === 'compact-pop' || CUR_CAP_STYLE === 'karaoke-clean')
+      ? (1 + 0.08 * Math.sin(clamp(wordP / 0.35, 0, 1) * Math.PI))
+      : 1.05;
+
     for (let i = 0; i < c.ws.length; i++) {
-      c.ws[i].classList.toggle('is-active', i === activeIdx);
-      c.ws[i].classList.toggle('is-spoken', i < activeIdx);
+      const wEl = c.ws[i];
+      const inChunk = !isChunked || (i >= activeSpan[0] && i <= activeSpan[1]);
+      const isAct = i === activeIdx;
+      wEl.classList.toggle('is-hidden-chunk', !inChunk);
+      wEl.classList.toggle('is-active', isAct);
+      wEl.classList.toggle('is-spoken', i < activeIdx);
+      if (isAct && (CUR_CAP_STYLE === 'compact-pop' || CUR_CAP_STYLE === 'karaoke-clean')) {
+        wEl.style.transform = `translateY(-2px) scale(${popScale.toFixed(3)})`;
+      } else {
+        wEl.style.transform = '';
+      }
     }
   }
 }
@@ -1476,6 +1608,7 @@ function live(t) {
 }
 
 applyTheme(CUR_STYLE);
+applyCapStyle(CUR_CAP_STYLE);
 
 const vo = $('#vo'), hasVO = !!vo.getAttribute('src');
 let audioOn = false;
@@ -1498,7 +1631,9 @@ window.OPENER = {
   seek(t) { tl.pause(t, false); live(t); if (gsap.ticker.tick) gsap.ticker.tick(); },
   play: start,
   setStyle: applyTheme,
-  STYLES: Object.keys(THEMES)
+  STYLES: Object.keys(THEMES),
+  setCapStyle: applyCapStyle,
+  CAP_STYLES: [...CAP_STYLES]
 };
 
 /* Helper footage terikat timeline */
@@ -1558,12 +1693,16 @@ addEventListener('keydown', e => {
 /* Panel ?debug=1 di luar #stage & Export Video deterministik */
 if (q.has('debug')) {
   const dbg = $('#dbg'); dbg.style.display = 'flex';
-  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), stSel = $('#dStyle'), expBtn = $('#dExport');
+  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), stSel = $('#dStyle'), capSel = $('#dCapStyle'), expBtn = $('#dExport');
   let drag = false, recording = false, resetTm = 0;
 
   if (stSel) {
     stSel.value = CUR_STYLE;
     stSel.addEventListener('change', () => { if (!recording) applyTheme(stSel.value); });
+  }
+  if (capSel) {
+    capSel.value = CUR_CAP_STYLE;
+    capSel.addEventListener('change', () => { if (!recording) applyCapStyle(capSel.value); });
   }
 
   gsap.ticker.add(() => {
@@ -1596,7 +1735,7 @@ if (q.has('debug')) {
   expBtn.onclick = async () => {
     if (recording) return;
     clearTimeout(resetTm); recording = true; tl.pause(); if (hasVO) vo.pause();
-    [pl, rst, stSel, sc, expBtn].forEach(el => { if (el) el.disabled = true; });
+    [pl, rst, stSel, capSel, sc, expBtn].forEach(el => { if (el) el.disabled = true; });
     expBtn.dataset.rec = '1'; expBtn.removeAttribute('data-err'); expBtn.setAttribute('aria-busy', 'true');
     expBtn.style.setProperty('--p', '0%'); expBtn.textContent = 'Menyiapkan...';
     let ssCtx = null, destroyCtxFn = null, ok = false;
@@ -1686,7 +1825,7 @@ if (q.has('debug')) {
     } finally {
       if (ssCtx && destroyCtxFn) try { destroyCtxFn(ssCtx); } catch (_) {}
       recording = false; expBtn.removeAttribute('data-rec'); expBtn.removeAttribute('aria-busy');
-      [pl, rst, stSel, sc, expBtn].forEach(el => { if (el) el.disabled = false; });
+      [pl, rst, stSel, capSel, sc, expBtn].forEach(el => { if (el) el.disabled = false; });
       window.OPENER.seek(0); ck.textContent = '0.00s'; sc.value = '0'; pl.textContent = 'Play';
       resetTm = setTimeout(() => { expBtn.removeAttribute('data-err'); expBtn.style.removeProperty('--p'); expBtn.textContent = 'Export Video'; }, ok ? 1800 : 3000);
     }
