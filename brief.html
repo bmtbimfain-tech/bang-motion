@@ -215,7 +215,7 @@
                 <option value="white-catalog">Katalog Putih (Bedah Objek + Cap Bukti)</option>
                 <option value="cartoon-stage">Kartun Panggung (Karakter Bersendi Tanpa Caption)</option>
                 <option value="stickman">Stickman Director (21 Gaya + Hybrid Sprite)</option>
-                <option value="paper-diorama">Paper Diorama (Karton 3D Berlapis &amp; Paralaks)</option>
+                <option value="paper-diorama">Paper Diorama (Multi-Material: Karton, Cat Air, Clay 3D, Voxel)</option>
                 <option value="captions-gs">Green-Screen Captions (Takarir Kinetik Chroma #00FF00)</option>
               </select>
             </div>
@@ -239,11 +239,11 @@
           </div>
           <div id="bfPaperDioramaPanel" class="stickman-panel" hidden>
             <div class="stickman-head">
-              <h4>Pengaturan Paper Diorama (8 Gaya Turunan)</h4>
+              <h4>Pengaturan Paper Diorama (Kertas Karton vs Non-Kertas)</h4>
               <span class="step-tag">10 Diorama</span>
             </div>
             <div class="field">
-              <label for="bfPaperDioramaStyle">Preset Gaya Visual Paper Diorama (PD1-PD8)</label>
+              <label for="bfPaperDioramaStyle">Preset Gaya &amp; Material Diorama (Kertas Karton PD1/PD5-PD8 vs Non-Kertas PD2-PD4)</label>
               <select id="bfPaperDioramaStyle"></select>
             </div>
             <p id="bfPaperDioramaNote" class="helper-note" style="margin:0"></p>
@@ -799,15 +799,16 @@ BM.registerPage('brief', function () {
     if (bfCaptionsGsPanelEl) bfCaptionsGsPanelEl.hidden = !isCaptionsGs;
     const stStyle = BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1');
     const pdStyle = BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1');
+    const pdModeBadge = BM.getPaperDioramaModeMeta(pdStyle).badge;
     const gsStyle = BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1');
-    if (bfPaperDioramaNoteEl) bfPaperDioramaNoteEl.textContent = `${pdStyle.label}: ${pdStyle.visualSpec}.`;
+    if (bfPaperDioramaNoteEl) bfPaperDioramaNoteEl.textContent = `[${pdModeBadge}] ${pdStyle.label}: ${pdStyle.visualSpec}. ${pdStyle.renderRules}`;
     if (bfCaptionsGsNoteEl) bfCaptionsGsNoteEl.textContent = `${gsStyle.label}: ${gsStyle.visualSpec}.`;
     const parts = [
       `Gaya (${styleDir.shortLabel}): ${styleDir.hint}`,
       `Konsep (${concept.shortLabel}): ${concept.hint}`
     ];
     if (isStickman) parts.push(`Tema Stickman (${stStyle.id}): ${stStyle.name}.`);
-    if (isPaperDiorama) parts.push(`Gaya Diorama (${pdStyle.id}): ${pdStyle.name}.`);
+    if (isPaperDiorama) parts.push(`Gaya Diorama (${pdStyle.id} | ${pdModeBadge}): ${pdStyle.name}.`);
     if (isCaptionsGs) parts.push(`Gaya Takarir (${gsStyle.id}): ${gsStyle.name}.`);
     if (concept.prefersOpener) {
       if (bfStyleEl.value !== 'opener') {
@@ -1177,12 +1178,15 @@ BM.registerPage('brief', function () {
     }
     if (id === 'paper-diorama') {
       const pd = BM.getPaperDioramaStyle(paperDioramaStyle);
+      const stageDesc = BM.getPaperDioramaStageDesc(pd);
       return [
-        `Mesin aktif: 10 Paper Diorama (8 Gaya Turunan PD1-PD8, merujuk references/paper-diorama.md).`,
-        `- Kunci tema terpilih ${pd.id} (${pd.label}): ${pd.visualSpec}.`,
-        `- Bangun minimal 4 lapis kedalaman potongan kertas SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai feDropShadow bertingkat dan tekstur serat kertas feTurbulence serta dukungan applyTheme() + window.OPENER.setStyle().`,
+        `Mesin aktif: 10 Paper Diorama Multi-Material (8 Gaya Turunan PD1-PD8, merujuk references/paper-diorama.md).`,
+        `- Kunci tema terpilih ${pd.id} (${pd.label} | materialMode: ${pd.materialMode}).`,
+        `- ATURAN MATERIAL UTAMA ${pd.id} (WAJIB DIPATUHI): ${pd.renderRules}`,
+        `- Spesifikasi Tampilan ${pd.id}: ${pd.visualSpec}.`,
+        `- Bangun minimal 4 lapis kedalaman ${stageDesc} sesuai materialMode '${pd.materialMode}' (JANGAN menggambar elemen kertas/karton bila materialMode bukan 'paper') serta pertahankan dukungan applyTheme() + window.OPENER.setStyle().`,
         `- Terapkan Zero Filter Shimmer (elemen/grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world dengan will-change: transform tanpa osilasi Math.sin; elemen gerak ditaruh di grup saudara tanpa filter; bebas artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), dan Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]).`,
-        `- Terapkan tipografi Word-Synced Caption tebal WCAG AA di tengah-bawah layar di dalam safe zone 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) dengan sorotan kata aktif deterministik.`
+        `- Terapkan tipografi Word-Synced Caption tebal WCAG AA (>= 4.5:1) di tengah-bawah layar di dalam safe zone 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) dengan sorotan kata aktif deterministik.`
       ];
     }
     if (id === 'captions-gs') {
@@ -1493,8 +1497,10 @@ BM.registerPage('brief', function () {
       ...(isPaperDiorama ? [
         `- Referensi Modul Paper Diorama: references/paper-diorama.md`,
         `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})`,
+        `- Mode Material Aktif (materialMode): ${pdStyle.materialMode}`,
+        `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}`,
         `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
-        `- Style-Lock Paper Diorama: ${pdStyle.promptLock}`
+        `- Style-Lock Visual ${pdStyle.id}: ${pdStyle.promptLock}`
       ] : []),
       ...(isCaptionsGs ? [
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
@@ -1514,7 +1520,7 @@ BM.registerPage('brief', function () {
       `- Arah Gaya Visual: ${styleDir.label}`,
       `  Resep Arah Gaya: ${styleDir.recipe}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
-      `  Resep Kerangka Adegan: ${concept.recipe}`,
+      `  Resep Kerangka Adegan: ${concept.id === 'paper-diorama' ? BM.getPaperDioramaConceptRecipe(pdStyle) : concept.recipe}`,
       ...portraitLines,
       audioBlock,
       `- Poin Utama / Alur Cerita:`,

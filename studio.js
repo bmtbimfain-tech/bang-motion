@@ -101,9 +101,9 @@
       num: '10',
       name: 'Paper Diorama',
       file: 'assets/starter-paper-diorama.html',
-      engine: 'SVG Karton 3D',
+      engine: 'SVG 3D Multi-Material',
       refs: 'references/paper-diorama.md, references/techniques.md, references/anti-ppt.md',
-      desc: 'Panggung potongan karton 4+ lapis feDropShadow, paralaks #world, & Word-Synced Caption, default 9:16.',
+      desc: 'Panggung 4+ lapis paralaks #world multi-material (Kertas Karton PD1/PD5-PD8, Cat Air PD2, Tanah Liat 3D PD3, Voxel PD4) & Word-Synced Caption, default 9:16.',
       supportsDemo: false
     },
     {
@@ -335,12 +335,12 @@
     },
     {
       id: 'paper-diorama',
-      label: 'Paper Diorama (Karton 3D Berlapis & Paralaks)',
+      label: 'Paper Diorama (Panggung 3D Berlapis Multi-Material & Paralaks)',
       shortLabel: 'Paper Diorama',
       prefersOpener: false,
       recommendedStarter: '10 Paper Diorama (assets/starter-paper-diorama.html)',
-      hint: 'Potongan kertas karton 4+ lapis dengan bayangan feDropShadow bertingkat, serat feTurbulence, paralaks kamera #world, dan Word-Synced Caption.',
-      recipe: 'Paper Diorama (references/paper-diorama.md): bangun minimal 4 lapis kedalaman karton 3D (langit, bukit jauh, arsitektur tengah, subjek utama, bingkai depan) dengan feDropShadow bertingkat dan tekstur feTurbulence pada grup statis bebas osilasi Math.sin (will-change: transform), gerakkan kamera paralaks linear #world deterministik di live(t) memakai Gentle Camera Glide (sine.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), serta tampilkan Word-Synced Caption tebal di zona aman 9:16.'
+      hint: 'Panggung 4+ lapis paralaks #world sesuai material preset aktif (Kertas Karton PD1/PD5-PD8, Cat Air PD2, Tanah Liat 3D PD3, atau Balok Voxel PD4) + Word-Synced Caption.',
+      recipe: 'Paper Diorama Multi-Material (references/paper-diorama.md): bangun minimal 4 lapis kedalaman panggung (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dan patuhi 100% aturan material (renderRules) milik preset STYLE_ID aktif (kertas karton hanya untuk PD1/PD5-PD8; PD2 wajib cat air & tinta kuas non-kertas; PD3 wajib tanah liat 3D non-kertas tanpa outline; PD4 wajib balok voxel tajam crispEdges non-kertas); terapkan Zero Filter Shimmer pada grup berfilter statis (will-change: transform, bebas osilasi Math.sin), gerakkan kamera paralaks linear #world deterministik di live(t) memakai Gentle Camera Glide (sine.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), serta tampilkan Word-Synced Caption tebal WCAG AA di zona aman 9:16.'
     },
     {
       id: 'captions-gs',
@@ -744,73 +744,132 @@
   const PAPER_DIORAMA_STYLES = [
     {
       id: 'PD1',
-      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      group: 'Gaya Kertas Karton (PD1, PD5-PD8)',
       name: 'Paper Diorama',
-      label: 'PD1 Paper Diorama',
+      label: 'PD1 Paper Diorama (Kertas Karton)',
+      materialMode: 'paper',
       visualSpec: 'Potongan kertas karton 3D hangat (paperEdge krem #FFF8EB), bayangan feDropShadow bertingkat, serat karton feTurbulence (0.68), pencahayaan sore hangat',
-      promptLock: 'warm 3D paper cutout diorama stage with layered cardstock silhouettes, warm #FFF8EB cut edges, tiered feDropShadow, subtle paper grain, warm amber afternoon key light, no text'
+      renderRules: 'MATERIAL KERTAS KARTON (paper): Wajib bangun potongan kertas karton 4+ lapis (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dengan tepi potongan kertas (paperEdge krem #FFF8EB), serat karton feTurbulence (baseFrequency 0.68), dan bayangan jatuh feDropShadow bertingkat antar-lapisan pada grup statis bebas osilasi Math.sin.',
+      promptLock: 'warm 3D paper cutout diorama stage with 4+ layered cardstock silhouettes, warm #FFF8EB paperEdge cut rims, tiered feDropShadow, subtle feTurbulence cardstock grain, warm amber afternoon key light, no text'
     },
     {
       id: 'PD2',
-      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      group: 'Gaya Non-Kertas (PD2 Cat Air, PD3 Tanah Liat 3D, PD4 Balok Voxel)',
       name: 'Ink-Painted',
-      label: 'PD2 Ink-Painted',
-      visualSpec: 'Dunia cat tangan ber-outline tinta hitam pekat (#0B0A0C 4px), tinta subjek plum (#241726), langit day #3E7FD2 -> #B8D0EC, sungai cyan-biru, tekstur sapuan cat air',
-      promptLock: 'hand-painted storybook 3D stage with crisp #0B0A0C world ink outlines and #241726 plum card ink, vibrant azure day sky, turquoise river, directional gouache grain, no text'
+      label: 'PD2 Ink-Painted (Cat Air & Tinta Kuas)',
+      materialMode: 'ink-painted',
+      visualSpec: 'Lukisan cat air (watercolor wash gradasi lembut berlapis) dengan garis tinta kuas ekspresif (stroke-linecap="round", tinta dunia #0B0A0C 3-4px, aksen plum #241726), langit biru #3E7FD2 -> #B8D0EC, sungai cyan-biru, tanpa tepi potongan kertas',
+      renderRules: 'MATERIAL NON-KERTAS LUKISAN CAT AIR & TINTA KUAS (ink-painted): DILARANG KERAS menggambar tepi potongan kertas (paperEdge), lipatan karton, tepi guntingan putih, atau serat kertas feTurbulence. Wajib gunakan gaya lukisan cat air (watercolor wash dengan gradasi lembut berlapis multi-stop) dan garis tinta kuas ekspresif (stroke-linecap="round", stroke-linejoin="round", tinta #0B0A0C & #241726) ala ilustrasi lukis tangan / latar anime pada 4+ lapisan kedalaman paralaks.',
+      promptLock: 'hand-painted anime background and watercolor storybook illustration, layered soft watercolor wash gradients, expressive brush ink outlines with stroke-linecap round (#0B0A0C world ink and #241726 plum accents), vibrant azure sky #3E7FD2 to #B8D0EC, turquoise river, STRICTLY NO paper cutout edges, NO cardboard folds, NO paper grain feTurbulence texture, no text'
     },
     {
       id: 'PD3',
-      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      group: 'Gaya Non-Kertas (PD2 Cat Air, PD3 Tanah Liat 3D, PD4 Balok Voxel)',
       name: 'PBR / Soft Clay',
-      label: 'PD3 PBR / Soft Clay',
-      visualSpec: 'Tanpa outline tinta dunia (edgeStroke: none), batu krem-abu hangat (#D7CFC0), rumput hidup (#57A020 -> #22400C), bayangan AO lebar lembut (stdDeviation 12-30)',
-      promptLock: 'tactile miniature PBR soft-clay world with zero world ink outlines, warm cream-grey stone bevels, lush meadow greens, wide soft ambient occlusion shadows, daylight bloom, no text'
+      label: 'PD3 PBR / Soft Clay (Tanah Liat 3D)',
+      materialMode: 'soft-clay',
+      visualSpec: 'Miniatur tanah liat / plastisin 3D (PBR / Soft Clay) tanpa garis outline tinta hitam, bentuk membulat lembut, gradasi pencahayaan studio + specular highlight halus, warna krem-abu hangat (#D7CFC0) & rumput hijau (#57A020 -> #22400C), bayangan ambient occlusion lebar lembut (stdDeviation 12-30)',
+      renderRules: 'MATERIAL NON-KERTAS TANAH LIAT / PLASTISIN 3D (soft-clay): DILARANG KERAS menggambar tepi potongan kertas (paperEdge), serat kertas feTurbulence, maupun garis outline tinta hitam (stroke: none pada seluruh siluet panggung). Wajib gunakan gaya miniatur tanah liat / plastisin 3D (PBR / Soft Clay) dengan bentuk membulat lembut, gradasi pencahayaan studio (specular highlight halus), dan bayangan ambient occlusion lebar lembut (feDropShadow stdDeviation 12-30) pada 4+ lapisan kedalaman paralaks.',
+      promptLock: 'tactile 3D miniature PBR soft-clay and plasticine sculpture world, smooth rounded volumes, studio lighting gradients with subtle specular highlights, warm cream-grey #D7CFC0 clay and lush greens #57A020, wide soft ambient occlusion shadows (stdDeviation 12-30), STRICTLY NO black ink outlines, NO paper cutout edges, NO cardboard or paper grain texture, no text'
     },
     {
       id: 'PD4',
-      group: 'Gaya Utama Kalibrasi (PD1-PD4)',
+      group: 'Gaya Non-Kertas (PD2 Cat Air, PD3 Tanah Liat 3D, PD4 Balok Voxel)',
       name: 'Minecraft Voxel',
-      label: 'PD4 Minecraft Voxel',
-      visualSpec: 'Sub-grup voxel balok persegi bertangga (shape-rendering crispEdges), tint plains resmi (#91BD59 rumput, #77AB2F daun, #3F76E4 air, kayu oak & obor), bayangan piksel keras',
-      promptLock: 'voxel block diorama with stepped rectilinear cubes, crispEdges pixel geometry, plains green #91BD59 grass and #3F76E4 voxel water, oak planks, hard stepped pixel shadows, no text'
+      label: 'PD4 Minecraft Voxel (Balok Voxel)',
+      materialMode: 'voxel',
+      visualSpec: 'Susunan balok kubus / kotak isometrik bertingkat bersudut tajam (shape-rendering="crispEdges", grup [data-mode="voxel"]), palet plains (#91BD59 rumput, #77AB2F daun, #3F76E4 air, kayu oak & obor), bayangan piksel keras, tanpa kurva organik atau lapisan kertas',
+      renderRules: 'MATERIAL NON-KERTAS BALOK VOXEL (voxel): DILARANG KERAS menggambar bentuk organik melengkung atau lapisan kertas/karton. Wajib menyusun seluruh lanskap, awan, pohon, bangunan, dan properti dari susunan balok kubus / kotak isometrik bertingkat dengan sudut tajam (shape-rendering="crispEdges", grup [data-mode="voxel"]) dan bayangan blok piksel keras (stdDeviation 0-1, noise kertas dimatikan) pada 4+ lapisan kedalaman paralaks.',
+      promptLock: 'rectilinear isometric voxel block world built strictly from stacked sharp-edged cubes and blocks (shape-rendering crispEdges), plains green #91BD59 grass cubes, #77AB2F foliage blocks, #3F76E4 voxel water, oak planks and torches, hard stepped pixel shadows, STRICTLY NO curved organic shapes, NO paper layers or paper grain, no text'
     },
     {
       id: 'PD5',
-      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      group: 'Gaya Kertas Karton (PD1, PD5-PD8)',
       name: 'Midnight Nocturne',
-      label: 'PD5 Midnight Nocturne',
-      visualSpec: 'Langit malam indigo gelap (#070B1F -> #1B2650), cahaya bulan biru pucat (#F5F8FF), jendela & lentera amber hangat (#FFB45A), kontras malam dramatis',
-      promptLock: 'moonlit midnight indigo diorama (#070B1F to #1B2650), pale silver moonlight, glowing warm amber windows and lantern practicals (#FFB45A), deep indigo shadows, no text'
+      label: 'PD5 Midnight Nocturne (Kertas Karton Malam)',
+      materialMode: 'paper',
+      visualSpec: 'Potongan kertas karton malam indigo gelap (#070B1F -> #1B2650), cahaya bulan biru pucat (#F5F8FF), jendela & lentera amber hangat (#FFB45A), tepi potongan kertas (paperEdge) tipis, serat kertas, kontras malam dramatis',
+      renderRules: 'MATERIAL KERTAS KARTON (paper): Wajib bangun potongan kertas karton 4+ lapis (#layerSky..#layerFg) bernuansa malam indigo gelap (#070B1F -> #1B2650) dengan tepi potongan kertas (paperEdge) tipis terkena cahaya bulan (#F5F8FF), serat karton feTurbulence, jendela/lentera amber hangat (#FFB45A), dan bayangan jatuh feDropShadow indigo bertingkat pada grup statis bebas osilasi Math.sin.',
+      promptLock: 'moonlit midnight indigo 3D paper cutout diorama (#070B1F to #1B2650), 4+ layered cardstock silhouettes with pale silver #F5F8FF paperEdge rim, glowing warm amber windows and lantern practicals (#FFB45A), tiered deep indigo feDropShadow, subtle feTurbulence paper grain, no text'
     },
     {
       id: 'PD6',
-      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      group: 'Gaya Kertas Karton (PD1, PD5-PD8)',
       name: 'Botanical Pastel',
-      label: 'PD6 Botanical Pastel',
-      visualSpec: 'Kertas linen krem terang (#FAF6EE), perbukitan hijau sage & eucalyptus (#8EAD95 -> #4A6D57), terakota lembut (#D47B63), bayangan tipis lembut dan serat kertas tinggi',
-      promptLock: 'soft botanical pastel paper craft on warm linen cardstock (#FAF6EE), muted sage and eucalyptus layered hills, dusty terracotta accents, gentle airy shadows, no text'
+      label: 'PD6 Botanical Pastel (Kertas Linen Pastel)',
+      materialMode: 'paper',
+      visualSpec: 'Potongan kertas linen krem terang (#FAF6EE), perbukitan hijau sage & eucalyptus (#8EAD95 -> #4A6D57), terakota lembut (#D47B63), tepi potongan kertas (paperEdge) linen cerah, bayangan tipis lembut dan serat kertas tinggi',
+      renderRules: 'MATERIAL KERTAS KARTON (paper): Wajib bangun potongan kertas karton linen 4+ lapis (#layerSky..#layerFg) dengan tepi potongan kertas linen terang (paperEdge #FAF6EE), serat karton feTurbulence tinggi (opacity 0.12), palet sage & terakota lembut, serta bayangan jatuh feDropShadow sage tipis bertingkat pada grup statis bebas osilasi Math.sin.',
+      promptLock: 'soft botanical pastel 3D paper craft diorama on warm linen cardstock (#FAF6EE), 4+ layered sage and eucalyptus cardstock hills with paperEdge borders, dusty terracotta accents, gentle tiered feDropShadow, rich feTurbulence linen grain, no text'
     },
     {
       id: 'PD7',
-      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      group: 'Gaya Kertas Karton (PD1, PD5-PD8)',
       name: 'Noir Cutout',
-      label: 'PD7 Noir Cutout',
-      visualSpec: 'Siluet teater kertas arang gelap (#0B0D12, #1D2028), bulan gading (#F4F1E8), tepi perak tipis, aksen merah tunggal (#D93838), bayangan diagonal keras',
-      promptLock: 'monochrome paper shadow-puppet noir diorama in stark charcoal silhouettes (#0B0D12), bright ivory moon, crisp rim highlights, single crimson editorial accent, hard diagonal shadows, no text'
+      label: 'PD7 Noir Cutout (Potongan Kertas Noir)',
+      materialMode: 'paper',
+      visualSpec: 'Siluet teater potongan kertas arang gelap (#0B0D12, #1D2028), bulan gading (#F4F1E8), tepi potongan kertas (paperEdge) perak tipis, aksen merah tunggal (#D93838), serat kertas & bayangan diagonal keras',
+      renderRules: 'MATERIAL KERTAS KARTON (paper): Wajib bangun teater siluet potongan kertas karton 4+ lapis (#layerSky..#layerFg) bernuansa arang gelap (#0B0D12, #1D2028) dengan tepi potongan kertas (paperEdge) perak tipis, bulan gading (#F4F1E8), aksen merah tunggal (#D93838), serat karton feTurbulence, dan bayangan jatuh feDropShadow diagonal keras bertingkat pada grup statis bebas osilasi Math.sin.',
+      promptLock: 'monochrome 3D paper shadow-puppet noir cutout diorama in stark charcoal cardstock silhouettes (#0B0D12), bright ivory moon, crisp silver paperEdge rim highlights, single crimson editorial accent (#D93838), hard diagonal tiered feDropShadow, subtle feTurbulence paper grain, no text'
     },
     {
       id: 'PD8',
-      group: 'Variasi Suasana Turunan (PD5-PD8)',
+      group: 'Gaya Kertas Karton (PD1, PD5-PD8)',
       name: 'Retro Storybook',
-      label: 'PD8 Retro Storybook',
-      visualSpec: 'Senja ungu-persik (sunset golden light #6A4F8C -> #E8967C -> #FFD08A), bukit plum (#444380), rumah okera-terakota hangat, tekstur kertas cerita klasik',
-      promptLock: 'vintage golden-hour storybook diorama (#6A4F8C violet sky fading into #FFD08A peach horizon), plum shadowed hills, ochre cottages, textured archival paper grain, no text'
+      label: 'PD8 Retro Storybook (Kertas Cerita Klasik)',
+      materialMode: 'paper',
+      visualSpec: 'Potongan kertas cerita klasik senja ungu-persik (#6A4F8C -> #E8967C -> #FFD08A), bukit plum (#444380), rumah okera-terakota hangat, tepi potongan kertas (paperEdge) krem, dan serat kertas vintage',
+      renderRules: 'MATERIAL KERTAS KARTON (paper): Wajib bangun potongan kertas karton cerita klasik 4+ lapis (#layerSky..#layerFg) bernuansa senja ungu-persik (#6A4F8C -> #FFD08A) dengan tepi potongan kertas (paperEdge) krem hangat, serat karton vintage feTurbulence (opacity 0.14), dan bayangan jatuh feDropShadow plum hangat bertingkat pada grup statis bebas osilasi Math.sin.',
+      promptLock: 'vintage golden-hour storybook 3D paper cutout diorama (#6A4F8C violet sky fading into #FFD08A peach horizon), 4+ layered cardstock hills with warm paperEdge rims, ochre cottages, tiered warm plum feDropShadow, archival feTurbulence paper grain, no text'
     }
   ];
 
+  const PAPER_DIORAMA_MODE_META = {
+    paper: {
+      badge: 'Kertas Karton',
+      stageDesc: 'panggung potongan kertas karton 4+ lapis (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg)',
+      beatLayerCue: '5 lapis potongan kertas karton #layerSky..#layerFg bertepi paperEdge & bayangan feDropShadow statis (Zero Filter Shimmer) + elemen gerak di grup tanpa filter',
+      propPrefix: 'Potongan karton'
+    },
+    'ink-painted': {
+      badge: 'Non-Kertas: Cat Air & Tinta Kuas',
+      stageDesc: 'panggung lukisan cat air & tinta kuas 4+ lapis (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) non-kertas',
+      beatLayerCue: '5 lapis lukisan cat air (watercolor wash) & garis tinta kuas stroke-linecap="round" #layerSky..#layerFg bebas tepi/serat kertas (Zero Filter Shimmer) + elemen gerak di grup tanpa filter',
+      propPrefix: 'Ilustrasi cat air & tinta kuas'
+    },
+    'soft-clay': {
+      badge: 'Non-Kertas: Tanah Liat 3D',
+      stageDesc: 'panggung miniatur tanah liat / plastisin 3D 4+ lapis (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) non-kertas',
+      beatLayerCue: '5 lapis miniatur tanah liat / plastisin 3D membulat #layerSky..#layerFg berbayangan AO lebar & highlight studio tanpa outline tinta/kertas (Zero Filter Shimmer) + elemen gerak di grup tanpa filter',
+      propPrefix: 'Miniatur tanah liat 3D membulat'
+    },
+    voxel: {
+      badge: 'Non-Kertas: Balok Voxel',
+      stageDesc: 'panggung balok kubus voxel 4+ lapis (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) bersudut tajam crispEdges non-kertas',
+      beatLayerCue: '5 lapis susunan balok kubus / kotak isometrik crispEdges [data-mode="voxel"] #layerSky..#layerFg tanpa kurva organik/kertas (Zero Filter Shimmer) + elemen gerak di grup tanpa filter',
+      propPrefix: 'Model balok kubus voxel crispEdges'
+    }
+  };
+
   function getPaperDioramaStyle(id) {
     const clean = String(id || '').trim().toUpperCase();
-    return PAPER_DIORAMA_STYLES.find(s => s.id === clean) || PAPER_DIORAMA_STYLES[0];
+    return PAPER_DIORAMA_STYLES.find(s => s.id === clean)
+      || PAPER_DIORAMA_STYLES.find(s => s.id === 'PD1')
+      || PAPER_DIORAMA_STYLES[0];
+  }
+
+  function getPaperDioramaModeMeta(styleOrId) {
+    const pd = typeof styleOrId === 'object' && styleOrId ? styleOrId : getPaperDioramaStyle(styleOrId);
+    return PAPER_DIORAMA_MODE_META[pd.materialMode] || PAPER_DIORAMA_MODE_META.paper;
+  }
+
+  function getPaperDioramaStageDesc(styleOrId) {
+    return getPaperDioramaModeMeta(styleOrId).stageDesc;
+  }
+
+  function getPaperDioramaConceptRecipe(styleOrId) {
+    const pd = typeof styleOrId === 'object' && styleOrId ? styleOrId : getPaperDioramaStyle(styleOrId);
+    return `Panggung 3D Berlapis 4+ Kedalaman (references/paper-diorama.md, preset ${pd.id} ${pd.name} | materialMode: ${pd.materialMode}): ${pd.renderRules} Terapkan Zero Filter Shimmer pada grup berfilter statis (will-change: transform, bebas osilasi Math.sin), gerakkan kamera paralaks linear #world deterministik di live(t) memakai Gentle Camera Glide (sine.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), serta tampilkan Word-Synced Caption tebal WCAG AA (>= 4.5:1) di zona aman 9:16.`;
   }
 
   const CAPTIONS_GS_STYLES = [
@@ -3563,6 +3622,8 @@
     const isStickman = starterObj.id === 'stickman' || conceptId === 'stickman';
     const isDiorama = starterObj.id === 'paper-diorama' || conceptId === 'paper-diorama';
     const isCaptionsGs = starterObj.id === 'captions-gs' || conceptId === 'captions-gs';
+    const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
+    const pdModeMeta = getPaperDioramaModeMeta(pdStyle);
 
     const stopWords = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kamu', 'kita', 'mereka', 'tidak', 'bukan', 'tapi', 'padahal', 'ada', 'lagi', 'aja', 'udah', 'lebih', 'paling', 'sangat', 'hanya', 'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'they', 'have', 'your', 'just']);
     const pickPreset = (text, idx, total) => {
@@ -3586,6 +3647,10 @@
       lines.push(
         `[Bahasa Output: ${langObj.label} (${langObj.code})${langObj.rtl ? ' | Arah Teks: RTL (dir="rtl")' : ''}${langObj.noSpaces ? ' | Pemisah Karakter CJK Tanpa Spasi' : ''}]`
       );
+    }
+    if (isDiorama) {
+      lines.push(`[Material Diorama Aktif: ${pdStyle.id} ${pdStyle.name} | materialMode: ${pdStyle.materialMode}]`);
+      lines.push(`[Aturan Material: ${pdStyle.renderRules}]`);
     }
     if (ctx.isMultiPart) {
       const memShort = ctx.seriesMemory ? clean(ctx.seriesMemory).slice(0, 180) : '';
@@ -3623,10 +3688,10 @@
         poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron${dirTag}${cjkTag}, properti lama autoAlpha:0 0.25s sebelum SEG`;
       } else if (isDiorama) {
         poseCue = i === 0
-          ? `5 lapis karton #layerSky..#layerFg berbayangan statis (Zero Filter Shimmer) + elemen gerak di grup tanpa filter${dirTag}${cjkTag}`
+          ? `${pdModeMeta.beatLayerCue}${dirTag}${cjkTag}`
           : (i === beatCount - 1
-            ? `Handover objek segmen sebelumnya selesai 0.25s lebih awal, panggung final masuk mulus + partikel tanpa filter di live(t)${dirTag}`
-            : `Handover autoAlpha:0 0.25s sebelum segmen baru, paralaks linear #world + subjek masuk halus${dirTag}`);
+            ? `Handover objek segmen sebelumnya selesai 0.25s lebih awal, panggung final (material ${pdStyle.materialMode}) masuk mulus + partikel tanpa filter di live(t)${dirTag}`
+            : `Handover autoAlpha:0 0.25s sebelum segmen baru, paralaks linear #world (material ${pdStyle.materialMode}) + subjek masuk halus${dirTag}`);
       } else if (isCaptionsGs) {
         poseCue = i === 0
           ? `Takarir Word-Synced pop masuk${cjkTag}${dirTag} + sorot kata kunci (#FFDD2E / #B91C1C)`
@@ -3644,7 +3709,9 @@
       const keywords = extractKeywordsMultilingual(rawLine, stopWords, langObj);
       let propCue = isCaptionsGs
         ? `Overlay outline tebal #0B0D12 di atas latar #00FF00 (${keywords.join(', ') || topic || 'teks'}${dirTag})`
-        : (keywords.length ? `Ilustrasi/ikon ${keywords.join(' & ')} berbayangan kontak` : `Properti visual utama ${topic || 'cerita'}`);
+        : (isDiorama
+          ? `${pdModeMeta.propPrefix} ${keywords.join(' & ') || topic || 'cerita'} (${pdStyle.materialMode})`
+          : (keywords.length ? `Ilustrasi/ikon ${keywords.join(' & ')} berbayangan kontak` : `Properti visual utama ${topic || 'cerita'}`));
       if (i === beatCount - 1 && !isCaptionsGs) {
         propCue += ` + ${ctx.triggerObj.propCue}`;
       }
@@ -3687,8 +3754,9 @@
     }
     if (id === 'paper-diorama') {
       const pd = getPaperDioramaStyle(paperDioramaStyle);
+      const stageDesc = getPaperDioramaStageDesc(pd);
       return [
-        `- Mesin 10 Paper Diorama (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label}: ${pd.visualSpec}), bangun minimal 4 lapis kedalaman karton 3D (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) memakai SVG berlapis dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence, terapkan Zero Filter Shimmer (elemen/grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world dengan will-change: transform tanpa osilasi Math.sin, sementara elemen bergerak ditaruh di grup saudara tanpa filter; pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa tepi kosong), selesaikan keluar objek segmen sebelumnya (autoAlpha: 0) minimal 0.25s sebelum SEG[i] (Clean Scene Handover), serta terapkan Word-Synced Caption tebal WCAG AA di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+        `- Mesin 10 Paper Diorama Multi-Material (references/paper-diorama.md, assets/starter-paper-diorama.html): kunci gaya terpilih ${pd.id} (${pd.label} | materialMode: ${pd.materialMode}), bangun minimal 4 lapis kedalaman ${stageDesc}, patuhi penuh aturan material utama (${pd.renderRules}), tampilan ${pd.visualSpec}, serta pertahankan dukungan applyTheme() + window.OPENER.setStyle(), terapkan Zero Filter Shimmer (elemen/grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world dengan will-change: transform tanpa osilasi Math.sin, sementara elemen bergerak ditaruh di grup saudara tanpa filter; pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa tepi kosong), selesaikan keluar objek segmen sebelumnya (autoAlpha: 0) minimal 0.25s sebelum SEG[i] (Clean Scene Handover), serta terapkan Word-Synced Caption tebal WCAG AA (>= 4.5:1) di dalam safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
       ];
     }
     if (id === 'captions-gs') {
@@ -3749,8 +3817,10 @@
       ] : []),
       ...(isPaperDiorama ? [
         `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})`,
+        `- Mode Material Aktif (materialMode): ${pdStyle.materialMode}`,
+        `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}`,
         `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
-        `- Style-Lock Paper Diorama ${pdStyle.id}: ${pdStyle.promptLock}`
+        `- Style-Lock Visual ${pdStyle.id}: ${pdStyle.promptLock}`
       ] : []),
       ...(isCaptionsGs ? [
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
@@ -3788,6 +3858,10 @@
     const portraitNotes = ratio === '9:16'
       ? `- Kontras & Safe Zone 9:16: latar tunduk pada keterbacaan teks; setel ASPECT = '9:16' (1080x1920), reflow vertikal, bungkus teks judul max-width 920px, dan jaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
       : `- Kontras & Rasio 16:9: latar tunduk pada keterbacaan teks (luminance kantong teks <= 25% atau >= 80%); setel ASPECT = '16:9' (1920x1080) dan dukung ?ratio=9:16.`;
+
+    const conceptRecipe = concept.id === 'paper-diorama'
+      ? getPaperDioramaConceptRecipe(pdStyle)
+      : concept.recipe;
 
     const workflowStep = spec.execMode === 'brief-first'
       ? 'Ikuti alur SKILL.md: tampilkan Style Brief + rundown detik absolut terlebih dahulu untuk saya setujui sebelum menulis kode.'
@@ -3833,7 +3907,7 @@
       `- Arah Gaya Visual: ${styleDir.label}`,
       `  Resep Arah Gaya: ${styleDir.recipe}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
-      `  Resep Kerangka Adegan: ${concept.recipe}`,
+      `  Resep Kerangka Adegan: ${conceptRecipe}`,
       `- Suara / VO: ${audioInstr}`,
       `- Poin Utama / Alur Cerita:`,
       points,
@@ -4208,11 +4282,13 @@
         ].filter(Boolean).join('\n')
         : (isPaperDiorama
           ? [
-            `Aturan Khusus Paper Diorama (8 Gaya PD1-PD8, references/paper-diorama.md):`,
-            `- Kunci const STYLE_ID = '${pdStyle.id}'; (${pdStyle.label}: ${pdStyle.visualSpec}).`,
+            `Aturan Khusus Starter 10 Paper Diorama Multi-Material (8 Gaya PD1-PD8, references/paper-diorama.md):`,
+            `- Kunci const STYLE_ID = '${pdStyle.id}'; (${pdStyle.label} | materialMode: ${pdStyle.materialMode}).`,
+            `- ATURAN MATERIAL UTAMA ${pdStyle.id} (WAJIB DIPATUHI): ${pdStyle.renderRules}`,
+            `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
             `- Style-Lock ${pdStyle.id}: ${pdStyle.promptLock}`,
-            `- Bangun minimal 4 lapis kedalaman karton SVG (#layerSky, #layerFarHills, #layerMidArch, #layerHero, #layerFg) dengan filter feDropShadow bertingkat dan tekstur serat kertas feTurbulence serta dukungan applyTheme() + window.OPENER.setStyle().`,
-            `- Terapkan Zero Filter Shimmer (grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world memakai will-change: transform tanpa osilasi Math.sin; taruh gerak lokal di grup saudara tanpa filter dan pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]), dan tampilkan Word-Synced Caption tebal WCAG AA di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
+            `- Bangun minimal 4 lapis kedalaman ${getPaperDioramaStageDesc(pdStyle)} sesuai materialMode '${pdStyle.materialMode}' (JANGAN menggambar elemen kertas/karton jika materialMode bukan 'paper') serta pertahankan dukungan applyTheme() + window.OPENER.setStyle().`,
+            `- Terapkan Zero Filter Shimmer (grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world memakai will-change: transform tanpa osilasi Math.sin; taruh gerak lokal di grup saudara tanpa filter dan pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]), dan tampilkan Word-Synced Caption tebal WCAG AA (>= 4.5:1) di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
           ].join('\n')
           : (isCaptionsGs
             ? [
@@ -4223,6 +4299,10 @@
               `- Gunakan latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
             ].join('\n')
             : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`)));
+
+    const conceptRecipe = concept.id === 'paper-diorama'
+      ? getPaperDioramaConceptRecipe(pdStyle)
+      : concept.recipe;
 
     const prompt = [
       `Buat SATU berkas HTML5 mandiri (index.html lengkap, siap dibuka langsung lewat file://) untuk video motion graphics profesional.`,
@@ -4238,6 +4318,8 @@
       `- Starter Rujukan: ${starter.file} (${starter.name})`,
       isStickman ? `- Gaya Stickman Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})` : '',
       isPaperDiorama ? `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})` : '',
+      isPaperDiorama ? `- Mode Material Aktif (materialMode): ${pdStyle.materialMode}` : '',
+      isPaperDiorama ? `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}` : '',
       isCaptionsGs ? `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})` : '',
       `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}`,
       `- Atribut Dokumen & Aksara: setel <html lang="${langObj.htmlLang}"${langObj.rtl ? ' dir="rtl"' : ''}> dan pastikan font fallback mendukung ${langObj.nativeName}.`,
@@ -4249,7 +4331,7 @@
       `- Arah Gaya Visual Wajib: ${styleDir.label}`,
       `  Resep Arah Gaya: ${styleDir.recipe}`,
       `- Konsep & Kerangka Adegan Wajib: ${concept.label}`,
-      `  Resep Kerangka Adegan: ${concept.recipe}`,
+      `  Resep Kerangka Adegan: ${conceptRecipe}`,
       `- Poin Utama / Cerita: ${spec.points || 'Susun adegan yang hidup, beralur logis, dan tidak berbentuk slide statis.'}`,
       beatSheet ? `- Rencana Beat Sheet per Segmen:\n${beatSheet}` : '',
       scriptText ? `- Naskah VO:\n${scriptText}` : '- Mode tanpa narasi teks VO.',
@@ -6196,6 +6278,9 @@
     buildVoiceDeliveryPrompt,
     getStickmanStyle,
     getPaperDioramaStyle,
+    getPaperDioramaModeMeta,
+    getPaperDioramaStageDesc,
+    getPaperDioramaConceptRecipe,
     getCaptionsGsStyle,
     setStatus,
     copyText,

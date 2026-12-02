@@ -1,44 +1,48 @@
-# Paper Diorama: 8 Gaya Karton 3D, Paralaks & Word-Synced Caption
+# Paper Diorama: 8 Gaya Multi-Material (Kertas Karton vs Non-Kertas), Paralaks & Word-Synced Caption
 
-Modul **Paper Diorama** (Starter ke-10: `assets/starter-paper-diorama.html`) menghadirkan panggung potongan kertas 3D berlapis yang dikalibrasi dari spesifikasi `cartoon-3d-short` (`PD1`-`PD4`) beserta 4 variasi suasana turunan (`PD5`-`PD8`), dengan bayangan jatuh bertingkat (`feDropShadow`), serat kertas (`feTurbulence`), kamera paralaks `#world` deterministik di `live(t)`, serta *Word-Synced Caption* WCAG AA di dalam safe zone vertikal `9:16`.
-
----
-
-## 1. Katalog 8 Preset Gaya Turunan (`PD1`-`PD8`)
-
-Pemilihan gaya aktif dapat diatur melalui konstanta `STYLE_ID`, parameter URL `?style=PD1`..`PD8`, dropdown `#dStyle` (`min-height: 48px`) di panel `?debug=1`, fungsi internal `applyTheme(code)`, maupun `window.OPENER.setStyle(code)`.
-
-### A. Empat Gaya Utama Kalibrasi `cartoon-3d-short` (`PD1`-`PD4`)
-
-| Kode | Nama Gaya | Sumber Kalibrasi & Karakter Visual SVG | Filter & Tekstur |
-|---|---|---|---|
-| **`PD1`** | **Paper Diorama** | Terinspirasi `templates/diorama/` + `bible/modes/pbr.md`: tepi potongan kertas hangat (`#FFF8EB`, `stroke-width: 3.5`), bukit zaitun hangat, kertas krem (`#FFF8EB -> #EAD8B8`), terakota (`#E06D4E`), cahaya sore hangat | `feDropShadow` 4 tingkat bertingkat + `feTurbulence` serat karton (`baseFrequency: 0.68`, `opacity: 0.11`) |
-| **`PD2`** | **Ink-Painted** | Terinspirasi `bible/modes/painted.md` + `templates/rail/lights.ts` (day): outline tinta dunia hitam pekat (`#0B0A0C`, `stroke-width: 4`), outline subjek plum (`#241726`), langit biru cerah (`#3E7FD2 -> #B8D0EC`), sungai cyan-biru (`#22A7B6 -> #0E4A80`) | `feDropShadow` plum (`#241726`, blur sempit 3-9) + `feTurbulence` sapuan kuas cat air (`baseFrequency: 0.04 0.22`) |
-| **`PD3`** | **PBR / Soft Clay** | Terinspirasi `templates/court/` + `bible/modes/pbr.md`: **tanpa outline tinta dunia** (`edgeStroke: none`), tepi dibentuk oleh batu/karton krem hangat (`#D7CFC0 -> #B4AA9A`), rumput hijau segar (`#57A020 -> #22400C`), pencahayaan lembut | `feDropShadow` AO lebar lembut (`stdDeviation: 12-30`, `opacity: 0.22-0.42`) + micro-grain tanah liat (`opacity: 0.05`) |
-| **`PD4`** | **Minecraft Voxel** | Terinspirasi `bible/modes/minecraft.md` + `VoxelWorld.tsx`: sub-grup `[data-mode="voxel"]` persegi bertangga + `shape-rendering="crispEdges"`, tint plains resmi (`#91BD59` rumput, `#77AB2F` dedaunan, `#3F76E4` air), kayu oak & obor | `feDropShadow` piksel keras bernada `dx: 4..10`, `dy: 4..10`, `stdDeviation: 0..1` + overlay noise dimatikan (`opacity: 0`) |
-
-### B. Empat Variasi Suasana Turunan (`PD5`-`PD8`)
-
-| Kode | Nama Gaya | Karakter Suasana & Pencahayaan | Filter & Bayangan |
-|---|---|---|---|
-| **`PD5`** | **Midnight Nocturne** | Terinspirasi `lights.ts` (night): langit malam biru indigo (`#070B1F -> #1B2650`), bulan pucat (`#F5F8FF`), jendela & lentera amber hangat (`#FFB45A` / `#FFD88A`), siluet bukit biru-ungu gelap | Bayangan indigo pekat (`#040714`, `opacity: 0.48-0.76`) + serat malam (`opacity: 0.08`) |
-| **`PD6`** | **Botanical Pastel** | Kertas linen tertekstur (`#FAF6EE -> #E8DFCE`), perbukitan sage & eucalyptus (`#8EAD95 -> #4A6D57`), aksen terakota debu (`#D47B63`), tepi kertas linen cerah (`stroke-opacity: 0.65`) | Bayangan sage lembut (`#26382E`, `opacity: 0.18-0.36`) + serat linen tinggi (`opacity: 0.12`) |
-| **`PD7`** | **Noir Cutout** | Siluet teater bayangan hitam-arang (`#0B0D12`, `#1D2028`), bulan gading kontras (`#F4F1E8`), garis tepi perak tipis, satu aksen merah editorial (`#D93838`) | Bayangan diagonal dramatis (`dx: 10..28`, `dy: 12..30`, `stdDeviation: 3..8`, `#050609`) |
-| **`PD8`** | **Retro Storybook** | Terinspirasi `lights.ts` (golden): langit senja ungu-persik (`#6A4F8C -> #E8967C -> #FFD08A`), bukit violet-plum (`#444380`), bangunan okera hangat & air senja | Bayangan plum hangat (`#241630`) + serat buku cerita vintage (`opacity: 0.14`) |
+Modul **Paper Diorama** (Starter ke-10: `assets/starter-paper-diorama.html`) menghadirkan panggung 3D berlapis dengan 8 preset gaya (`PD1`-`PD8`) yang memisahkan secara tegas **Gaya Kertas Karton (`PD1`, `PD5`-`PD8`)** dan **Gaya Non-Kertas (`PD2` Cat Air & Tinta Kuas, `PD3` Tanah Liat 3D / Soft Clay, `PD4` Balok Voxel)**, dilengkapi bayangan kedalaman terkalibrasi, kamera paralaks `#world` deterministik di `live(t)`, serta *Word-Synced Caption* WCAG AA di dalam safe zone vertikal `9:16`.
 
 ---
 
-## 2. Arsitektur Panggung 5 Lapis Kedalaman
+## 1. Katalog 8 Preset Gaya & Pemisahan Material (`PD1`-`PD8`)
 
-Setiap adegan Paper Diorama memiliki 5 grup kedalaman di dalam `<svg id="scene">` yang di-parallax linear dari `CAM` & `data-depth`:
+Pemilihan gaya aktif dapat diatur melalui konstanta `STYLE_ID`, parameter URL `?style=PD1`..`PD8`, dropdown `#dStyle` (`min-height: 48px`) di panel `?debug=1`, fungsi internal `applyTheme(code)`, maupun `window.OPENER.setStyle(code)`. Setiap preset wajib mematuhi `materialMode` dan larangan materialnya masing-masing tanpa saling bercampur.
 
-| Lapisan | ID Grup | Faktor Paralaks | Mode Render & Elemen | Filter Bayangan |
+### A. Gaya Kertas Karton (`materialMode: 'paper'` - `PD1`, `PD5`, `PD6`, `PD7`, `PD8`)
+
+Khusus preset grup kertas ini, wajib bangun potongan kertas karton minimal 4 lapis dengan tepi potongan kertas (`paperEdge`), serat kertas `feTurbulence`, dan bayangan jatuh `feDropShadow` bertingkat antar-lapisan pada grup statis bebas osilasi `Math.sin`.
+
+| Kode | Nama Gaya | Karakter Material Kertas Karton | Filter & Tekstur Kertas |
+|---|---|---|---|
+| **`PD1`** | **Paper Diorama** | Tepi potongan kertas hangat (`paperEdge` krem `#FFF8EB`, `stroke-width: 3.5`), bukit zaitun hangat, kertas krem (`#FFF8EB -> #EAD8B8`), terakota (`#E06D4E`), cahaya sore hangat | `feDropShadow` 4 tingkat bertingkat + `feTurbulence` serat karton (`baseFrequency: 0.68`, `opacity: 0.11`) |
+| **`PD5`** | **Midnight Nocturne** | Potongan kertas karton malam indigo gelap (`#070B1F -> #1B2650`), bulan biru pucat (`#F5F8FF`), tepi potongan kertas tipis terkena cahaya bulan, jendela & lentera amber hangat (`#FFB45A`) | `feDropShadow` indigo pekat (`#040714`, `opacity: 0.48-0.76`) + `feTurbulence` serat malam (`opacity: 0.08`) |
+| **`PD6`** | **Botanical Pastel** | Potongan kertas linen bertekstur (`#FAF6EE -> #E8DFCE`), perbukitan sage & eucalyptus (`#8EAD95 -> #4A6D57`), aksen terakota debu (`#D47B63`), `paperEdge` linen cerah (`stroke-opacity: 0.65`) | `feDropShadow` sage lembut (`#26382E`, `opacity: 0.18-0.36`) + `feTurbulence` serat linen tinggi (`opacity: 0.12`) |
+| **`PD7`** | **Noir Cutout** | Siluet teater potongan kertas hitam-arang (`#0B0D12`, `#1D2028`), bulan gading kontras (`#F4F1E8`), `paperEdge` perak tipis, satu aksen merah editorial (`#D93838`) | `feDropShadow` diagonal dramatis (`dx: 10..28`, `dy: 12..30`, `stdDeviation: 3..8`, `#050609`) + serat kertas halus |
+| **`PD8`** | **Retro Storybook** | Potongan kertas cerita klasik senja ungu-persik (`#6A4F8C -> #E8967C -> #FFD08A`), bukit violet-plum (`#444380`), rumah okera hangat, `paperEdge` krem & air senja | `feDropShadow` plum hangat (`#241630`) + `feTurbulence` serat buku cerita vintage (`opacity: 0.14`) |
+
+### B. Gaya Non-Kertas (`PD2`, `PD3`, `PD4`)
+
+Pada `PD2`, `PD3`, dan `PD4`, **DILARANG** memaksakan potongan kertas karton, `paperEdge`, lipatan kertas, ataupun serat kertas `feTurbulence`. Bangun seluruh ilustrasi dan latar sesuai material masing-masing preset:
+
+| Kode | `materialMode` | Aturan Material Wajib | Larangan Tegas (DILARANG) & Konfigurasi Render |
+|---|---|---|---|
+| **`PD2`** | **`ink-painted`** | **Lukisan Cat Air & Tinta Kuas Ekspresif** ala ilustrasi lukis tangan / latar anime: gradasi sapuan cat air lembut berlapis (*watercolor wash* multi-stop), langit biru (`#3E7FD2 -> #B8D0EC`), sungai cyan-biru (`#22A7B6 -> #0E4A80`), dan garis tinta kuas ekspresif (`stroke-linecap="round"`, `stroke-linejoin="round"`, tinta dunia `#0B0A0C` 3-4px, tinta subjek plum `#241726`) | **DILARANG** menggambar tepi potongan kertas (`paperEdge`), lipatan karton, tepi guntingan putih, atau serat kertas `feTurbulence`. Gunakan `feDropShadow` plum tipis (`#241726`, blur sempit 3-9) serta sapuan kuas directional |
+| **`PD3`** | **`soft-clay`** | **Miniatur Tanah Liat / Plastisin 3D (`PBR / Soft Clay`)**: seluruh bukit, bangunan, pohon, dan properti berbentuk membulat lembut 3D dengan gradasi pencahayaan studio (*specular highlight* halus), warna tanah liat krem-abu hangat (`#D7CFC0 -> #B4AA9A`), dan rumput hijau hidup (`#57A020 -> #22400C`) | **DILARANG** menggambar tepi potongan kertas (`paperEdge`), serat kertas `feTurbulence`, maupun garis outline tinta hitam (`stroke: none` pada seluruh siluet). Gunakan bayangan *ambient occlusion* lebar lembut (`feDropShadow` `stdDeviation: 12-30`, `opacity: 0.22-0.42`) |
+| **`PD4`** | **`voxel`** | **Susunan Balok Kubus / Kotak Isometrik Voxel**: seluruh lanskap, awan, pohon, bangunan, dan properti disusun dari tumpukan balok persegi bersudut tajam (`shape-rendering="crispEdges"`, grup `[data-mode="voxel"]`), palet plains (`#91BD59` rumput, `#77AB2F` dedaunan, `#3F76E4` air), kayu oak, dan obor | **DILARANG** menggambar bentuk organik melengkung maupun lapisan potongan kertas/karton. Gunakan bayangan piksel keras (`dx: 4..10`, `dy: 4..10`, `stdDeviation: 0..1`) dan matikan overlay noise kertas (`opacity: 0`) |
+
+---
+
+## 2. Arsitektur Panggung 5 Lapis Kedalaman (Multi-Material)
+
+Setiap adegan pada Starter 10 memiliki 5 grup kedalaman di dalam `<svg id="scene">` yang di-parallax linear dari `CAM` & `data-depth`, dengan material bentuk mengikuti `STYLE_ID` aktif (`paper`, `ink-painted`, `soft-clay`, atau `voxel`):
+
+| Lapisan | ID Grup | Faktor Paralaks | Elemen & Adaptasi Material (`materialMode`) | Filter Bayangan Statis |
 |---|---|---|---|---|
-| **Lapis 1 (Terjauh)** | `#layerSky` | `0.18` | Gradien langit, matahari/bulan & bintang gantung statis berbayangan (`#shadowFar`), halo matahari tanpa filter | `#shadowFar` (grup berfilter statis) |
-| **Lapis 2 (Jauh)** | `#layerFarHills` | `0.38` | Siluet gunung & perbukitan lapis ganda atau bukit bertangga kubik pada `PD4` | `#shadowFar` (grup berfilter statis) |
-| **Lapis 3 (Tengah)** | `#layerMidArch` | `0.62` | Rumah teras berjendela hangat/obor, menara kincir, jembatan, pepohonan statis di `#shadowMid`; bilah kincir berputar di grup saudara tanpa filter | `#shadowMid` (statis) + grup gerak tanpa filter |
-| **Lapis 4 (Subjek Utama)** | `#layerHero` | `1.00` | `#scene1Wrap` (kompas), `#scene2Wrap` (roda gigi & balon), `#scene3Wrap` (mercusuar, ombak, kapal), partikel deterministik; elemen statis terpisah dari grup gerak tanpa filter | `#shadowHero` (statis) + grup gerak tanpa filter |
-| **Lapis 5 (Latar Depan)** | `#layerFg` | `1.38` | Bingkai proscenium atas & pakis/dedaunan sudut yang membingkai komposisi | `#shadowFg` (grup berfilter statis) |
+| **Lapis 1 (Terjauh)** | `#layerSky` | `0.18` | Gradien langit, matahari/bulan & langit malam; kubik pada `PD4` (`voxel`), *watercolor wash* pada `PD2` (`ink-painted`), gradasi lembut 3D pada `PD3` (`soft-clay`), karton pada `PD1`/`PD5`-`PD8` (`paper`) | `#shadowFar` (grup berfilter statis) |
+| **Lapis 2 (Jauh)** | `#layerFarHills` | `0.38` | Bukit/pegunungan berlapis: potongan `paperEdge` (`paper`), sapuan cat air ber-outline kuas `round` (`ink-painted`), gundukan clay membulat tanpa outline (`soft-clay`), atau undakan balok kubik (`voxel`) | `#shadowFar` (grup berfilter statis) |
+| **Lapis 3 (Tengah)** | `#layerMidArch` | `0.62` | Bangunan, jembatan, kincir, dan vegetasi mengikuti material preset aktif di `#shadowMid`; bilah kincir/elemen gerak diletakkan di grup saudara tanpa filter | `#shadowMid` (statis) + grup gerak tanpa filter |
+| **Lapis 4 (Subjek Utama)** | `#layerHero` | `1.00` | `#scene1Wrap`, `#scene2Wrap`, `#scene3Wrap` (atau segmen narasi), dan partikel deterministik sesuai `materialMode`; elemen statis terpisah dari grup gerak tanpa filter | `#shadowHero` (statis) + grup gerak tanpa filter |
+| **Lapis 5 (Latar Depan)** | `#layerFg` | `1.38` | Bingkai latar depan & siluet sudut sesuai `materialMode` aktif (`paper` bertepi karton, `ink-painted` bingkai kuas, `soft-clay` volume membulat tanpa outline, `voxel` bingkai blok `crispEdges`) | `#shadowFg` (grup berfilter statis) |
 
 - **Gentle Camera Glide:** Perpindahan kamera `#world` antar-segmen `SEG[i]` dibatasi maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06` (`1.00` ke `1.06`) memakai easing halus `sine.inOut` atau `power1.inOut` berdurasi `0.9s` hingga `1.2s` (dilarang lonjakan instan atau `back.out`/`elastic` pada `#world`/latar).
 - **Zero Filter Shimmer:** Dilarang menerapkan osilasi `Math.sin` atau gerak berulang pada grup maupun elemen SVG yang memiliki atribut `filter="url(#...)"` (`feDropShadow`, `feGaussianBlur`, `feTurbulence`). Seluruh elemen berfilter tetap statis atau hanya bergeser linear bersama `#world` memakai `will-change: transform`, sementara gerak lokal diletakkan di grup saudara tanpa atribut `filter`.
@@ -81,8 +85,8 @@ Fungsi `say()` memecah kalimat ke elemen `.w` terboboti panjang karakter dan men
 ## 5. Checklist Audit Sebelum Penyerahan
 
 - [ ] Seluruh 8 preset (`PD1`-`PD8`) dapat diakses lewat `?style=PD1..PD8`, `#dStyle` (`min-height: 48px`), `applyTheme()`, dan `window.OPENER.setStyle()`.
-- [ ] `PD2` menampilkan outline tinta dunia `#0B0A0C`, `PD3` nol outline dunia dengan bayangan AO lembut, dan `PD4` mengaktifkan grup `[data-mode="voxel"]` bertepi tajam `crispEdges`.
-- [ ] Minimal 4 lapis kedalaman SVG (`#layerSky`..`#layerFg`), 4 `feDropShadow` bertingkat, `feTurbulence`, serta gerak paralaks linear `#world` memakai Gentle Camera Glide (`<= 60px` X/Y, skala `1.00`-`1.06`, `sine.inOut`/`power1.inOut` `0.9s`-`1.2s`).
+- [ ] Pemisahan material preset dipatuhi penuh: `PD1`/`PD5`-`PD8` (`paper`) menampilkan 4+ lapis potongan kertas `paperEdge` + serat `feTurbulence` + `feDropShadow`; `PD2` (`ink-painted`) memakai lukisan cat air *watercolor wash* + garis tinta kuas `stroke-linecap="round"` tanpa `paperEdge`/serat kertas; `PD3` (`soft-clay`) memakai miniatur tanah liat 3D membulat + highlight studio + bayangan AO lebar tanpa outline tinta maupun kertas; `PD4` (`voxel`) membangun balok kubus `[data-mode="voxel"]` `crispEdges` tanpa bentuk melengkung organik maupun kertas.
+- [ ] Minimal 4 lapis kedalaman SVG (`#layerSky`..`#layerFg`) dengan bayangan & pencahayaan sesuai `materialMode`, serta gerak paralaks linear `#world` memakai Gentle Camera Glide (`<= 60px` X/Y, skala `1.00`-`1.06`, `sine.inOut`/`power1.inOut` `0.9s`-`1.2s`).
 - [ ] Zero Filter Shimmer & Clean Scene Handover: nol osilasi `Math.sin` pada grup/elemen berfilter `filter="url(#...)"` (`will-change: transform`), bebas artefak bilah vertikal gelap, dan objek segmen sebelumnya selesai `autoAlpha: 0` minimal `0.25s` sebelum `SEG[i]`.
 - [ ] Seluruh *Word-Synced Caption* lolos WCAG AA (`>= 4.5:1`) dan terkunci di safe zone `9:16` (`y >= 190`, `y + height <= 1660`, sisi `>= 72px`).
 - [ ] `window.OPENER` lengkap, kompatibel `file://`, dan nol karakter em dash (`\u2014`).
