@@ -1053,12 +1053,9 @@
     return VOICE_DELIVERY_STYLES.find(item => item.id === id) || VOICE_DELIVERY_STYLES[0];
   }
 
-  function buildDefaultVoiceCue(options = {}) {
-    const clean = s => String(s || '').replace(/\u2014/g, ', ').replace(/#[0-9a-f]{3,8}\b/gi, '').replace(/\s+/g, ' ').trim();
+  function resolveEffectiveVoiceStyle(options = {}) {
     const selected = getVoiceDeliveryStyle(options.voiceStyle);
     const formula = getScriptFormula(options.scriptFormula);
-    const ctx = getSeriesContext(options);
-
     let baseStyle = selected;
     if (selected.id === 'auto') {
       const autoMap = {
@@ -1071,6 +1068,13 @@
       };
       baseStyle = getVoiceDeliveryStyle(autoMap[formula.id] || 'warm-educator');
     }
+    return { selected, baseStyle, formula };
+  }
+
+  function buildDefaultVoiceCue(options = {}) {
+    const clean = s => String(s || '').replace(/\u2014/g, ', ').replace(/#[0-9a-f]{3,8}\b/gi, '').replace(/\s+/g, ' ').trim();
+    const { baseStyle } = resolveEffectiveVoiceStyle(options);
+    const ctx = getSeriesContext(options);
 
     const triggerKey = (ctx.mustCliffhanger && ctx.triggerObj.id === 'auto') ? 'cliffhanger' : ctx.triggerObj.id;
     const triggerNuanceMap = {
@@ -1092,12 +1096,17 @@
   function buildVoiceDeliveryPrompt(scriptText, options = {}) {
     const cleanScript = String(scriptText || '').replace(/\u2014/g, ', ').trim();
     if (!cleanScript) return '';
+    const { selected, baseStyle } = resolveEffectiveVoiceStyle(options);
+    const styleIdentity = selected.id === 'auto'
+      ? `${baseStyle.label} (otomatis selaras pola naskah)`
+      : baseStyle.label;
     const customCue = String(options.voiceCue || '').replace(/\u2014/g, ', ').replace(/\s+/g, ' ').trim();
     const actingCue = customCue || buildDefaultVoiceCue(options);
 
     return [
       `Instruksi pengarah vokal (HANYA sebagai arahan akting, DILARANG KERAS dibacakan ke dalam audio):`,
       `- Bahasa: Bahasa Indonesia lisan yang alami seperti manusia sungguhan, tidak kaku dan tidak datar.`,
+      `- Gaya pengucapan aktif: ${styleIdentity}`,
       `- Arahan akting & intonasi: ${actingCue}`,
       `- Dinamika napas: beri jeda singkat di koma, jeda napas jelas (>= 0.8 detik) di setiap baris kosong antar paragraf, dan ubah tekanan suara mengikuti emosi kalimat.`,
       `- Aturan mutlak: HANYA ucapkan teks di bawah label "NASKAH:" kata demi kata tanpa menambah, mengurangi, atau membaca satu kata pun dari instruksi di atas.`,

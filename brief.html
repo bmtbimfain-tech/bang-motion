@@ -17,9 +17,11 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}
 #bfSeriesMemory{min-height:84px}
 #bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}
+.voice-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.voice-cue-head label{margin:0}
 #bfVoiceCue{min-height:64px;font-size:13px;line-height:1.45}
 .beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
 .beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}
@@ -371,7 +373,10 @@
               </select>
             </div>
             <div class="field">
-              <label for="bfVoiceCue">Arahan Akting Suara (otomatis terisi, bisa disunting)</label>
+              <div class="voice-cue-head">
+                <label for="bfVoiceCue">Arahan Akting Suara (otomatis terisi, bisa disunting)</label>
+                <button id="bfResetVoiceCueBtn" class="btn btn-compact" type="button" title="Kembalikan arahan akting suara ke template gaya terpilih">Reset Cue</button>
+              </div>
               <textarea id="bfVoiceCue" rows="2" placeholder="Arahan akting vokal akan terisi otomatis sesuai pola naskah dan gaya pengucapan..."></textarea>
             </div>
           </div>
@@ -451,9 +456,11 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn{min-height:48px}' +
       '#bfSeriesMemory{min-height:84px}' +
       '#bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}' +
+      '.voice-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}' +
+      '.voice-cue-head label{margin:0}' +
       '#bfVoiceCue{min-height:64px;font-size:13px;line-height:1.45}' +
       '.beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
       '.beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}' +
@@ -538,6 +545,7 @@ BM.registerPage('brief', function () {
   const bfVoiceEl = $('#bfVoice');
   const bfVoiceStyleEl = $('#bfVoiceStyle');
   const bfVoiceCueEl = $('#bfVoiceCue');
+  const bfResetVoiceCueBtn = $('#bfResetVoiceCueBtn');
   const bfTestVoiceBtn = $('#bfTestVoiceBtn');
   const genTtsBtn = $('#genTtsBtn');
   const bfAudioPlayer = $('#bfAudioPlayer');
@@ -1388,7 +1396,7 @@ BM.registerPage('brief', function () {
 
   function setBusyState(flag) {
     busy = flag;
-    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn].forEach(el => {
+    [runPipelineBtn, genScriptBtn, genTtsBtn, bfBuildPromptBtn, bfResetVoiceCueBtn, bfTestVoiceBtn, bfGenAssetsBtn, bfClearAssetsBtn, bfBeatSheetBtn, bfClearBeatSheetBtn, bfNextEpisodeBtn].forEach(el => {
       if (el) el.disabled = flag;
     });
     if (bfCopyPinnedBtn) {
@@ -1583,9 +1591,17 @@ BM.registerPage('brief', function () {
     buildAndShowPrompt(false);
   });
   if (bfVoiceStyleEl) {
-    bfVoiceStyleEl.addEventListener('change', () => {
+    const syncBriefVoiceStyle = () => refreshVoiceCueFromContext();
+    bfVoiceStyleEl.addEventListener('change', syncBriefVoiceStyle);
+    bfVoiceStyleEl.addEventListener('input', syncBriefVoiceStyle);
+  }
+  if (bfResetVoiceCueBtn) {
+    bfResetVoiceCueBtn.onclick = () => {
+      if (busy) return;
       refreshVoiceCueFromContext();
-    });
+      const styleObj = BM.getVoiceDeliveryStyle(bfVoiceStyleEl ? bfVoiceStyleEl.value : 'auto');
+      BM.setStatus(pipelineStatusEl, `Arahan akting suara dikembalikan ke template bawaan (${styleObj.shortLabel}).`, 'ok');
+    };
   }
   if (bfVoiceCueEl) {
     bfVoiceCueEl.addEventListener('input', () => persistForm());
@@ -1622,6 +1638,7 @@ BM.registerPage('brief', function () {
       attachAudioPreview(null);
       updateVoMetricsUI(null);
       await BM.deletePayload('vo_audio');
+      refreshVoiceCueFromContext();
       BM.saveProjectState({ ...readSpecFromForm(), voMeta: null });
       syncBeatSheetUi();
       updateEpisodePanelUI();

@@ -20,7 +20,9 @@
 .voice-test-box{margin-bottom:12px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
 .voice-test-box .helper-note{margin-top:6px}
 .voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
-.voice-picker-row select,.voice-picker-row .btn,#voVoiceStyle{min-height:48px}
+.voice-picker-row select,.voice-picker-row .btn,#voVoiceStyle,#voResetVoiceCueBtn{min-height:48px}
+.voice-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.voice-cue-head label{margin:0}
 #voVoiceCue{min-height:64px;font-size:13px;line-height:1.45}
 .voice-picker-row select optgroup{font-weight:700}
 .voice-picker-row .btn{white-space:nowrap;padding:0 14px}
@@ -82,7 +84,10 @@
             </select>
           </div>
           <div class="field">
-            <label for="voVoiceCue">Arahan Akting Suara (otomatis terisi, bisa disunting)</label>
+            <div class="voice-cue-head">
+              <label for="voVoiceCue">Arahan Akting Suara (otomatis terisi, bisa disunting)</label>
+              <button id="voResetVoiceCueBtn" class="btn btn-compact" type="button" title="Kembalikan arahan akting suara ke template gaya terpilih">Reset Cue</button>
+            </div>
             <textarea id="voVoiceCue" rows="2" placeholder="Arahan akting vokal akan terisi otomatis sesuai pola naskah dan gaya pengucapan..."></textarea>
           </div>
         </div>
@@ -187,7 +192,9 @@ BM.registerPage('vo', function (shell) {
       '.voice-test-box{margin-bottom:12px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
       '.voice-test-box .helper-note{margin-top:6px}' +
       '.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}' +
-      '.voice-picker-row select,.voice-picker-row .btn,#voVoiceStyle{min-height:48px}' +
+      '.voice-picker-row select,.voice-picker-row .btn,#voVoiceStyle,#voResetVoiceCueBtn{min-height:48px}' +
+      '.voice-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}' +
+      '.voice-cue-head label{margin:0}' +
       '#voVoiceCue{min-height:64px;font-size:13px;line-height:1.45}' +
       '.voice-picker-row select optgroup{font-weight:700}' +
       '.voice-picker-row .btn{white-space:nowrap;padding:0 14px}' +
@@ -200,6 +207,7 @@ BM.registerPage('vo', function (shell) {
   const voVoiceEl = $('#voVoice');
   const voVoiceStyleEl = $('#voVoiceStyle');
   const voVoiceCueEl = $('#voVoiceCue');
+  const voResetVoiceCueBtn = $('#voResetVoiceCueBtn');
   const voTestVoiceBtn = $('#voTestVoiceBtn');
   const voFileEl = $('#voFile');
   const voPlayerEl = $('#voPlayer');
@@ -238,14 +246,28 @@ BM.registerPage('vo', function (shell) {
   voVoiceEl.addEventListener('change', () => {
     BM.saveProjectState({ voiceName: voVoiceEl.value });
   });
+  function applyDefaultVoVoiceCue(announce = false) {
+    const curProj = BM.getProjectState();
+    const styleObj = BM.getVoiceDeliveryStyle(voVoiceStyleEl ? voVoiceStyleEl.value : curProj.voiceStyle);
+    const cue = BM.buildDefaultVoiceCue({ ...curProj, voiceStyle: styleObj.id });
+    if (voVoiceCueEl) voVoiceCueEl.value = cue;
+    BM.saveProjectState({ voiceStyle: styleObj.id, voiceCue: cue });
+    if (announce) {
+      BM.setStatus(voStatus, `Arahan akting suara dikembalikan ke template bawaan (${styleObj.shortLabel}).`, 'ok');
+    }
+    return cue;
+  }
+
   if (voVoiceStyleEl) {
-    voVoiceStyleEl.addEventListener('change', () => {
-      const curProj = BM.getProjectState();
-      const nextStyle = BM.getVoiceDeliveryStyle(voVoiceStyleEl.value).id;
-      const cue = BM.buildDefaultVoiceCue({ ...curProj, voiceStyle: nextStyle });
-      if (voVoiceCueEl) voVoiceCueEl.value = cue;
-      BM.saveProjectState({ voiceStyle: nextStyle, voiceCue: cue });
-    });
+    const syncVoVoiceStyle = () => applyDefaultVoVoiceCue(false);
+    voVoiceStyleEl.addEventListener('change', syncVoVoiceStyle);
+    voVoiceStyleEl.addEventListener('input', syncVoVoiceStyle);
+  }
+  if (voResetVoiceCueBtn) {
+    voResetVoiceCueBtn.onclick = () => {
+      if (testingVoice) return;
+      applyDefaultVoVoiceCue(true);
+    };
   }
   if (voVoiceCueEl) {
     const persistCue = () => BM.saveProjectState({ voiceCue: voVoiceCueEl.value.trim() });
@@ -257,6 +279,7 @@ BM.registerPage('vo', function (shell) {
     if (testingVoice) return;
     testingVoice = true;
     voTestVoiceBtn.disabled = true;
+    if (voResetVoiceCueBtn) voResetVoiceCueBtn.disabled = true;
     const voiceStyle = voVoiceStyleEl ? BM.getVoiceDeliveryStyle(voVoiceStyleEl.value).id : 'auto';
     const voiceCue = voVoiceCueEl ? voVoiceCueEl.value.trim() : '';
     const pNow = BM.saveProjectState({ voiceName: voVoiceEl.value, voiceStyle, voiceCue });
@@ -278,6 +301,7 @@ BM.registerPage('vo', function (shell) {
     } finally {
       testingVoice = false;
       voTestVoiceBtn.disabled = false;
+      if (voResetVoiceCueBtn) voResetVoiceCueBtn.disabled = false;
     }
   };
 
