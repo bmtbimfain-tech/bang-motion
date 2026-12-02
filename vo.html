@@ -20,7 +20,8 @@
 .voice-test-box{margin-bottom:12px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
 .voice-test-box .helper-note{margin-top:6px}
 .voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
-.voice-picker-row select,.voice-picker-row .btn{min-height:48px}
+.voice-picker-row select,.voice-picker-row .btn,#voVoiceStyle{min-height:48px}
+#voVoiceCue{min-height:64px;font-size:13px;line-height:1.45}
 .voice-picker-row select optgroup{font-weight:700}
 .voice-picker-row .btn{white-space:nowrap;padding:0 14px}
 .vo-bridge-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
@@ -68,7 +69,24 @@
             <button id="voTestVoiceBtn" class="btn btn-secondary" type="button">Tes Suara</button>
           </div>
         </div>
-        <p class="helper-note">Pilihan suara otomatis tersinkron ke Brief AI. Sampel suara disimpan di cache sesi agar hemat kuota.</p>
+        <div class="field-grid" style="margin-top:10px">
+          <div class="field">
+            <label for="voVoiceStyle">Gaya Pengucapan / Intonasi VO</label>
+            <select id="voVoiceStyle">
+              <option value="auto">Otomatis (Selaras Pola Naskah &amp; Trigger)</option>
+              <option value="storyteller-dramatic">Pencerita Dramatis &amp; Penuh Ketegangan (Intonasi naik-turun, jeda mikro sebelum twist)</option>
+              <option value="energetic-hook">Antusias, Cepat &amp; Menggugah Rasa Penasaran (Cocok untuk fakta unik &amp; hook tajam)</option>
+              <option value="warm-educator">Edukator Hangat &amp; Mengalir Natural (Ramah seperti bercerita ke teman)</option>
+              <option value="debate-punchy">Tegas, Tajam &amp; Provokatif (Penekanan kuat pada perbandingan dan pertanyaan penutup)</option>
+              <option value="documentary-deep">Dokumenter Sinematik &amp; Berwibawa (Tempo mantap dengan artikulasi dalam)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="voVoiceCue">Arahan Akting Suara (otomatis terisi, bisa disunting)</label>
+            <textarea id="voVoiceCue" rows="2" placeholder="Arahan akting vokal akan terisi otomatis sesuai pola naskah dan gaya pengucapan..."></textarea>
+          </div>
+        </div>
+        <p class="helper-note">Pilihan suara dan gaya pengucapan otomatis tersinkron ke Brief AI. Sampel suara disimpan di cache sesi agar hemat kuota.</p>
       </div>
       <div class="field-grid">
         <div class="field">
@@ -116,7 +134,7 @@
         </div>
       </div>
       <div class="metrics-row" id="voMetrics">
-        <span>Durasi: <strong>0.00 dtk</strong></span>
+        <span>Durasi audio aktual: <strong>0.00 dtk</strong></span>
         <span>Ucapan: <strong>0 segmen</strong></span>
         <span>Paragraf: <strong>0 adegan</strong></span>
       </div>
@@ -169,7 +187,8 @@ BM.registerPage('vo', function (shell) {
       '.voice-test-box{margin-bottom:12px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
       '.voice-test-box .helper-note{margin-top:6px}' +
       '.voice-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}' +
-      '.voice-picker-row select,.voice-picker-row .btn{min-height:48px}' +
+      '.voice-picker-row select,.voice-picker-row .btn,#voVoiceStyle{min-height:48px}' +
+      '#voVoiceCue{min-height:64px;font-size:13px;line-height:1.45}' +
       '.voice-picker-row select optgroup{font-weight:700}' +
       '.voice-picker-row .btn{white-space:nowrap;padding:0 14px}' +
       '.vo-bridge-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}' +
@@ -179,6 +198,8 @@ BM.registerPage('vo', function (shell) {
   }
 
   const voVoiceEl = $('#voVoice');
+  const voVoiceStyleEl = $('#voVoiceStyle');
+  const voVoiceCueEl = $('#voVoiceCue');
   const voTestVoiceBtn = $('#voTestVoiceBtn');
   const voFileEl = $('#voFile');
   const voPlayerEl = $('#voPlayer');
@@ -206,6 +227,10 @@ BM.registerPage('vo', function (shell) {
 
   const proj = BM.getProjectState();
   BM.populateVoiceSelect(voVoiceEl, proj.voiceName);
+  if (voVoiceStyleEl) voVoiceStyleEl.value = BM.getVoiceDeliveryStyle(proj.voiceStyle).id;
+  if (voVoiceCueEl) {
+    voVoiceCueEl.value = (proj.voiceCue && String(proj.voiceCue).trim()) ? proj.voiceCue : BM.buildDefaultVoiceCue(proj);
+  }
   voThEl.value = String(proj.voTh != null ? proj.voTh : -30);
   voMinEl.value = String(proj.voMin != null ? proj.voMin : 0.45);
   voParEl.value = String(proj.voPar != null ? proj.voPar : 0.80);
@@ -213,15 +238,39 @@ BM.registerPage('vo', function (shell) {
   voVoiceEl.addEventListener('change', () => {
     BM.saveProjectState({ voiceName: voVoiceEl.value });
   });
+  if (voVoiceStyleEl) {
+    voVoiceStyleEl.addEventListener('change', () => {
+      const curProj = BM.getProjectState();
+      const nextStyle = BM.getVoiceDeliveryStyle(voVoiceStyleEl.value).id;
+      const cue = BM.buildDefaultVoiceCue({ ...curProj, voiceStyle: nextStyle });
+      if (voVoiceCueEl) voVoiceCueEl.value = cue;
+      BM.saveProjectState({ voiceStyle: nextStyle, voiceCue: cue });
+    });
+  }
+  if (voVoiceCueEl) {
+    const persistCue = () => BM.saveProjectState({ voiceCue: voVoiceCueEl.value.trim() });
+    voVoiceCueEl.addEventListener('input', persistCue);
+    voVoiceCueEl.addEventListener('change', persistCue);
+  }
 
   voTestVoiceBtn.onclick = async () => {
     if (testingVoice) return;
     testingVoice = true;
     voTestVoiceBtn.disabled = true;
-    BM.saveProjectState({ voiceName: voVoiceEl.value });
+    const voiceStyle = voVoiceStyleEl ? BM.getVoiceDeliveryStyle(voVoiceStyleEl.value).id : 'auto';
+    const voiceCue = voVoiceCueEl ? voVoiceCueEl.value.trim() : '';
+    const pNow = BM.saveProjectState({ voiceName: voVoiceEl.value, voiceStyle, voiceCue });
     try {
       await BM.previewVoiceSample(voVoiceEl.value, (msg, kind) => {
         BM.setStatus(voStatus, msg, kind);
+      }, {
+        voiceStyle,
+        voiceCue,
+        scriptFormula: pNow.scriptFormula,
+        engagementTrigger: pNow.engagementTrigger,
+        mood: pNow.mood,
+        storyMode: pNow.storyMode,
+        episodeStatus: pNow.episodeStatus
       });
     } catch (err) {
       BM.setStatus(voStatus, `Gagal tes suara: ${err.message}`, 'err');
@@ -238,7 +287,7 @@ BM.registerPage('vo', function (shell) {
     currentMeta = meta;
     BM.drawWaveform(voCanvas, meta);
     if (!meta) {
-      voMetrics.innerHTML = '<span>Durasi: <strong>0.00 dtk</strong></span><span>Ucapan: <strong>0 segmen</strong></span><span>Paragraf: <strong>0 adegan</strong></span>';
+      voMetrics.innerHTML = '<span>Durasi audio aktual: <strong>0.00 dtk</strong></span><span>Ucapan: <strong>0 segmen</strong></span><span>Paragraf: <strong>0 adegan</strong></span>';
       voCode.textContent = 'Belum ada hasil. Setelah audio dimuat, array SEG, PARA, dan DUR muncul di sini.';
       voDetails.textContent = 'Belum ada data audio.';
       voCopyBtn.disabled = true;
@@ -247,7 +296,7 @@ BM.registerPage('vo', function (shell) {
     }
     const f2 = x => Number(x).toFixed(2);
     voMetrics.innerHTML =
-      `<span>Durasi: <strong>${f2(meta.dur)} dtk</strong></span>` +
+      `<span>Durasi audio aktual: <strong>${f2(meta.dur)} dtk</strong></span>` +
       `<span>Ucapan: <strong>${meta.seg.length} segmen</strong></span>` +
       `<span>Paragraf: <strong>${meta.paras.length} adegan</strong></span>`;
     voCode.textContent = meta.snippet;
@@ -342,12 +391,13 @@ BM.registerPage('vo', function (shell) {
     const par = Math.max(minSil, Number(voParEl.value) || 0.80);
     const patch = {
       voiceName: voVoiceEl.value,
+      voiceStyle: voVoiceStyleEl ? BM.getVoiceDeliveryStyle(voVoiceStyleEl.value).id : 'auto',
+      voiceCue: voVoiceCueEl ? voVoiceCueEl.value.trim() : '',
       voTh: Number.isFinite(th) ? th : -30,
       voMin: minSil,
       voPar: par
     };
     if (currentMeta) {
-      patch.dur = Math.max(3, Math.round(currentMeta.dur));
       patch.audioMode = 'use-vo';
       patch.voMeta = currentMeta;
     }
@@ -359,6 +409,8 @@ BM.registerPage('vo', function (shell) {
     decodedBuffer = null;
     voFileEl.value = '';
     BM.populateVoiceSelect(voVoiceEl, 'Kore');
+    if (voVoiceStyleEl) voVoiceStyleEl.value = 'auto';
+    if (voVoiceCueEl) voVoiceCueEl.value = BM.buildDefaultVoiceCue(BM.getProjectState());
     setPlayerSource(null);
     applyMetaUI(null);
     voRecalcBtn.disabled = true;

@@ -487,6 +487,45 @@
     }
   ];
 
+  const VOICE_DELIVERY_STYLES = [
+    {
+      id: 'auto',
+      label: 'Otomatis (Selaras Pola Naskah & Trigger)',
+      shortLabel: 'Otomatis',
+      cue: 'Sesuaikan intonasi, tempo napas, dan dinamika emosi secara alami mengikuti isi cerita dari pembuka hingga penutup.'
+    },
+    {
+      id: 'storyteller-dramatic',
+      label: 'Pencerita Dramatis & Penuh Ketegangan (Intonasi naik-turun, jeda mikro sebelum twist)',
+      shortLabel: 'Pencerita Dramatis',
+      cue: 'Bawakan seperti pencerita penuh ketegangan dengan intonasi naik-turun hidup, pelankan suara saat membangun misteri, dan beri jeda mikro sebelum fakta pembalik.'
+    },
+    {
+      id: 'energetic-hook',
+      label: 'Antusias, Cepat & Menggugah Rasa Penasaran (Cocok untuk fakta unik & hook tajam)',
+      shortLabel: 'Antusias & Cepat',
+      cue: 'Bawakan dengan energi antusias, tempo lincah tapi tetap jelas, dan tekan kata kunci pembuka agar langsung memancing rasa penasaran.'
+    },
+    {
+      id: 'warm-educator',
+      label: 'Edukator Hangat & Mengalir Natural (Ramah seperti bercerita ke teman)',
+      shortLabel: 'Edukator Hangat',
+      cue: 'Bawakan dengan suara hangat, santai, dan mengalir natural seperti sedang menjelaskan hal menarik langsung ke teman dekat.'
+    },
+    {
+      id: 'debate-punchy',
+      label: 'Tegas, Tajam & Provokatif (Penekanan kuat pada perbandingan dan pertanyaan penutup)',
+      shortLabel: 'Tegas & Provokatif',
+      cue: 'Bawakan dengan artikulasi tegas, ritme tajam, serta penekanan kuat pada setiap perbandingan dan kalimat penutup.'
+    },
+    {
+      id: 'documentary-deep',
+      label: 'Dokumenter Sinematik & Berwibawa (Tempo mantap dengan artikulasi dalam)',
+      shortLabel: 'Dokumenter Sinematik',
+      cue: 'Bawakan dengan tempo mantap berwibawa, artikulasi dalam dan tenang, serta jeda napas terukur ala narator dokumenter sinematik.'
+    }
+  ];
+
   const STICKMAN_STYLES = [
     { id: 'B1', group: 'Code Engine (B1-B8)', name: 'Minimal Line Art', label: 'B1 Minimal Line Art', promptLock: 'crisp black ink stickman on light #F8FAFC cream-paper studio, thin hand-drawn vector strokes, 2D flat editorial minimalism, clean silhouette, no text' },
     { id: 'B2', group: 'Code Engine (B1-B8)', name: 'Colorful Hand-Drawn', label: 'B2 Colorful Hand-Drawn', promptLock: 'pastel paper craft stickman illustration, warm rounded brush lines, coral orange and sky teal accents on soft #FFFDF7 off-white background, no text' },
@@ -724,6 +763,8 @@
     execMode: 'build-now',
     scriptText: '',
     voiceName: 'Kore',
+    voiceStyle: 'auto',
+    voiceCue: '',
     voTh: -30,
     voMin: 0.45,
     voPar: 0.80,
@@ -1005,6 +1046,64 @@
     return [
       `Pinned Comment: ${pinnedComment}`,
       `Caption Upload: ${epPrefix}${captionLead} ${tags.join(' ')}`
+    ].join('\n');
+  }
+
+  function getVoiceDeliveryStyle(id) {
+    return VOICE_DELIVERY_STYLES.find(item => item.id === id) || VOICE_DELIVERY_STYLES[0];
+  }
+
+  function buildDefaultVoiceCue(options = {}) {
+    const clean = s => String(s || '').replace(/\u2014/g, ', ').replace(/#[0-9a-f]{3,8}\b/gi, '').replace(/\s+/g, ' ').trim();
+    const selected = getVoiceDeliveryStyle(options.voiceStyle);
+    const formula = getScriptFormula(options.scriptFormula);
+    const ctx = getSeriesContext(options);
+
+    let baseStyle = selected;
+    if (selected.id === 'auto') {
+      const autoMap = {
+        'shorts-curiosity': 'energetic-hook',
+        'evolution-ladder': 'energetic-hook',
+        'cerita-dunia': 'storyteller-dramatic',
+        'apa-yang-terjadi-jika': 'storyteller-dramatic',
+        'bagaimana-ditemukan': 'documentary-deep',
+        'natural-edukasi': 'warm-educator'
+      };
+      baseStyle = getVoiceDeliveryStyle(autoMap[formula.id] || 'warm-educator');
+    }
+
+    const triggerKey = (ctx.mustCliffhanger && ctx.triggerObj.id === 'auto') ? 'cliffhanger' : ctx.triggerObj.id;
+    const triggerNuanceMap = {
+      'cliffhanger': 'Tahan nada suara sedikit naik dan gantungkan intonasi tepat di kalimat terakhir tanpa kesan selesai.',
+      'comment-debate': 'Tekankan dua pilihan kontras dengan ritme tegas di bagian akhir agar terdengar menantang.',
+      'relatable-tag': 'Sisipkan senyum suara ringan yang akrab dan sedikit menggoda saat masuk skenario penutup.',
+      'correction-gap': 'Beri jeda tipis penuh rasa ingin tahu sebelum melafalkan detail kunci di bagian akhir.',
+      'save-share': 'Turunkan sedikit kecepatan bicara saat merangkum intisari penting agar terdengar jelas dan meyakinkan.',
+      'seamless-loop': 'Jaga kalimat terakhir mengalir datar tanpa turun nada penuh agar menyambung mulus kembali ke kalimat pembuka.',
+      'open-question': 'Akhiri kalimat penutup dengan intonasi bertanya yang menggantung dan memancing rasa penasaran.'
+    };
+    const triggerNuance = triggerNuanceMap[triggerKey] || '';
+    const moodClean = clean(options.mood);
+    const moodNuance = /[a-z0-9]{3}/i.test(moodClean) ? `Nuansa suara selaras suasana: ${moodClean}.` : '';
+
+    return [baseStyle.cue, triggerNuance, moodNuance].filter(Boolean).join(' ');
+  }
+
+  function buildVoiceDeliveryPrompt(scriptText, options = {}) {
+    const cleanScript = String(scriptText || '').replace(/\u2014/g, ', ').trim();
+    if (!cleanScript) return '';
+    const customCue = String(options.voiceCue || '').replace(/\u2014/g, ', ').replace(/\s+/g, ' ').trim();
+    const actingCue = customCue || buildDefaultVoiceCue(options);
+
+    return [
+      `Instruksi pengarah vokal (HANYA sebagai arahan akting, DILARANG KERAS dibacakan ke dalam audio):`,
+      `- Bahasa: Bahasa Indonesia lisan yang alami seperti manusia sungguhan, tidak kaku dan tidak datar.`,
+      `- Arahan akting & intonasi: ${actingCue}`,
+      `- Dinamika napas: beri jeda singkat di koma, jeda napas jelas (>= 0.8 detik) di setiap baris kosong antar paragraf, dan ubah tekanan suara mengikuti emosi kalimat.`,
+      `- Aturan mutlak: HANYA ucapkan teks di bawah label "NASKAH:" kata demi kata tanpa menambah, mengurangi, atau membaca satu kata pun dari instruksi di atas.`,
+      ``,
+      `NASKAH:`,
+      cleanScript
     ].join('\n');
   }
 
@@ -2217,15 +2316,16 @@
     const formula = getScriptFormula(spec.scriptFormula);
     const ctx = getSeriesContext(spec);
     const dur = Math.max(5, Math.min(180, Number(spec.dur) || 30));
-    const targetWords = Math.max(12, Math.round(dur * 2.4));
-    const minWords = Math.max(10, Math.round(targetWords * 0.96));
-    const maxWords = Math.max(minWords + 6, Math.round(targetWords * 1.06));
+    const targetWords = Math.max(14, Math.round(dur * 2.85));
+    const minWords = Math.max(12, Math.round(dur * 2.75));
+    const maxWords = Math.max(minWords + 6, Math.round(dur * 3.05));
+    const hardFloor = Math.max(10, minWords - 5);
     const minScenes = Math.max(3, Math.min(26, Math.floor(dur / 6.5)));
     const maxScenes = Math.max(minScenes + 1, Math.min(30, Math.ceil(dur / 5.5)));
     const hookSec = Math.max(2, Math.min(3, Math.round(dur * 0.1)));
-    const longDurRule = dur > 60
-      ? `- WAJIB DURASI PANJANG (${dur} detik): kembangkan detail cerita secara penuh hingga mencapai ${minWords} - ${maxWords} kata dalam ${minScenes} - ${maxScenes} paragraf. DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS benar-benar mencapai target > 60 detik.`
-      : `- Jaga kepadatan naskah tepat di kisaran ${minWords} - ${maxWords} kata dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan ${dur} detik.`;
+    const longDurRule = dur >= 60
+      ? `- WAJIB DURASI PENUH (${dur} detik): perkaya detail cerita, contoh konkret, dan perbandingan nyata di setiap paragraf agar total kata benar-benar mencapai ${minWords} - ${maxWords} kata (dilarang keras kurang dari ${hardFloor} kata). DILARANG meringkas, memadatkan, atau berhenti lebih cepat agar audio TTS tidak selesai di bawah target ${dur} detik.`
+      : `- Perkaya detail cerita dan contoh konkret agar kepadatan naskah tetap di rentang ${minWords} - ${maxWords} kata (dilarang keras kurang dari ${hardFloor} kata) dalam ${minScenes} - ${maxScenes} paragraf agar pas dengan target ${dur} detik.`;
 
     const seriesBlock = ctx.isEpisodic
       ? [
@@ -2256,7 +2356,7 @@
       `  Panduan Alur Narasi: ${formula.guide}`,
       `- Pemicu Interaksi Penutup: ${ctx.effectiveTriggerLabel}`,
       `  Arahan Penutup: ${ctx.closingGuide}`,
-      `- Target Durasi & Kalibrasi Kata: ${dur} detik wajib berisi ${minWords} - ${maxWords} kata (target tepat ${targetWords} kata dengan rasio 2.4 kata/detik), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
+      `- Target Durasi & Kalibrasi Kata: ${dur} detik wajib berisi ${minWords} - ${maxWords} kata (target ideal ${targetWords} kata dengan tempo bicara bahasa Indonesia 2.85 kata/detik, dilarang keras kurang dari ${hardFloor} kata), dibagi menjadi ${minScenes} - ${maxScenes} kalimat/paragraf dengan jeda napas jelas.`,
       `- Mood / Nada: ${spec.mood || 'Santai, dekat, jelas, dan komunikatif seperti mengobrol langsung'}`,
       `- Poin Utama: ${spec.points || 'Langsung buka dengan masalah nyata, tunjukkan bukti atau cara kerjanya, lalu tutup dengan pemicu interaksi yang kuat.'}`,
       ``,
@@ -2307,18 +2407,44 @@
     return out;
   }
 
-  async function generateTtsWav({ apiKey, model, scriptText, voiceName }) {
+  async function generateTtsWav({
+    apiKey,
+    model,
+    scriptText,
+    voiceName,
+    voiceStyle,
+    voiceCue,
+    scriptFormula,
+    engagementTrigger,
+    mood,
+    topic,
+    storyMode,
+    episodeStatus,
+    rawPrompt = false
+  }) {
     const prefs = getModelPrefs();
     const targetModel = model || prefs.tts || DEFAULT_MODELS.tts;
     const cleanText = String(scriptText || '').trim();
     if (!cleanText) throw new Error('Naskah VO masih kosong.');
+    const deliveryPrompt = rawPrompt
+      ? cleanText
+      : buildVoiceDeliveryPrompt(cleanText, {
+        voiceStyle,
+        voiceCue,
+        scriptFormula,
+        engagementTrigger,
+        mood,
+        topic,
+        storyMode,
+        episodeStatus
+      });
 
     const json = await geminiFetch(`/models/${encodeURIComponent(targetModel)}:generateContent`, {
       method: 'POST',
       apiKey,
       stage: 'tts',
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: cleanText }] }],
+        contents: [{ role: 'user', parts: [{ text: deliveryPrompt }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: {
@@ -2346,7 +2472,8 @@
       blob: wav.blob,
       dataUrl,
       sampleRate: wav.sampleRate,
-      mimeType: 'audio/wav'
+      mimeType: 'audio/wav',
+      deliveryPrompt
     };
   }
 
@@ -2361,22 +2488,26 @@
     } catch (_) {}
   }
 
-  async function previewVoiceSample(voiceName, onStatus) {
+  async function previewVoiceSample(voiceName, onStatus, options = {}) {
     const notify = (msg, kind = '') => {
       if (typeof onStatus === 'function') {
         try { onStatus(msg, kind); } catch (_) {}
       }
     };
+    const opts = options && typeof options === 'object' ? options : {};
     const voice = getVoice(voiceName);
+    const styleObj = getVoiceDeliveryStyle(opts.voiceStyle);
+    const customCue = String(opts.voiceCue || '').trim();
+    const isDefaultCue = !customCue || customCue === buildDefaultVoiceCue({ ...opts, voiceStyle: styleObj.id });
     const prefs = getModelPrefs();
     const targetModel = prefs.tts || DEFAULT_MODELS.tts;
-    const cacheKey = `${targetModel}::${voice.id}`;
-    const idbKey = `voice_sample_${voice.id.toLowerCase()}`;
+    const cacheKey = `${targetModel}::${voice.id}::${styleObj.id}::${customCue}`;
+    const idbKey = `voice_sample_${voice.id.toLowerCase()}_${styleObj.id}`;
 
     let entry = voiceSampleCache.get(cacheKey) || null;
     let cached = Boolean(entry);
 
-    if (!entry) {
+    if (!entry && isDefaultCue) {
       const stored = await getPayload(idbKey);
       if (stored && stored.dataUrl && (!stored.model || stored.model === targetModel)) {
         const blob = dataUrlToBlob(stored.dataUrl, stored.mimeType || 'audio/wav');
@@ -2385,6 +2516,7 @@
           : stored.dataUrl;
         entry = {
           voiceName: voice.id,
+          voiceStyle: styleObj.id,
           model: targetModel,
           dataUrl: stored.dataUrl,
           objectUrl,
@@ -2401,10 +2533,17 @@
         notify(msg, 'err');
         throw new Error(msg);
       }
-      notify(`Membuat contoh suara ${voice.id}...`, 'busy');
+      notify(`Membuat contoh suara ${voice.id} (${styleObj.shortLabel})...`, 'busy');
       const tts = await generateTtsWav({
         model: targetModel,
         voiceName: voice.id,
+        voiceStyle: styleObj.id,
+        voiceCue: customCue,
+        scriptFormula: opts.scriptFormula,
+        engagementTrigger: opts.engagementTrigger,
+        mood: opts.mood,
+        storyMode: opts.storyMode,
+        episodeStatus: opts.episodeStatus,
         scriptText: `Halo, ini contoh suara ${voice.id} untuk narasi video Bang Motion kamu. Enak didengar, kan?`
       });
       const objectUrl = (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function')
@@ -2412,19 +2551,23 @@
         : tts.dataUrl;
       entry = {
         voiceName: voice.id,
+        voiceStyle: styleObj.id,
         model: targetModel,
         dataUrl: tts.dataUrl,
         objectUrl,
         sampleRate: tts.sampleRate
       };
       voiceSampleCache.set(cacheKey, entry);
-      putPayload(idbKey, {
-        voiceName: voice.id,
-        model: targetModel,
-        dataUrl: tts.dataUrl,
-        sampleRate: tts.sampleRate,
-        mimeType: 'audio/wav'
-      }).catch(() => {});
+      if (isDefaultCue) {
+        putPayload(idbKey, {
+          voiceName: voice.id,
+          voiceStyle: styleObj.id,
+          model: targetModel,
+          dataUrl: tts.dataUrl,
+          sampleRate: tts.sampleRate,
+          mimeType: 'audio/wav'
+        }).catch(() => {});
+      }
     }
 
     stopVoiceSample();
@@ -5078,6 +5221,7 @@
     STORY_MODES,
     EPISODE_STATUSES,
     ENGAGEMENT_TRIGGERS,
+    VOICE_DELIVERY_STYLES,
     STICKMAN_STYLES,
     PAPER_DIORAMA_STYLES,
     CAPTIONS_GS_STYLES,
@@ -5094,6 +5238,9 @@
     getSeriesContext,
     prepareNextEpisode,
     buildPinnedCommentSuggestion,
+    getVoiceDeliveryStyle,
+    buildDefaultVoiceCue,
+    buildVoiceDeliveryPrompt,
     getStickmanStyle,
     getPaperDioramaStyle,
     getCaptionsGsStyle,

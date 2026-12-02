@@ -17,9 +17,10 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfTestVoiceBtn{min-height:48px}
 #bfSeriesMemory{min-height:84px}
 #bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}
+#bfVoiceCue{min-height:64px;font-size:13px;line-height:1.45}
 .beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}
 .beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}
 .stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}
@@ -231,8 +232,9 @@
           </div>
           <div class="field-grid cols-2">
             <div class="field">
-              <label for="bfDur">Target Durasi (detik)</label>
+              <label for="bfDur">Target Durasi Naskah (detik)</label>
               <input id="bfDur" type="number" min="3" max="180" value="30">
+              <p id="bfActualAudioDur" class="helper-note" role="status" aria-live="polite" style="margin:2px 0 0">Durasi audio TTS aktual: belum ada audio.</p>
             </div>
             <div class="field">
               <label for="bfMood">Mood &amp; Warna Brand (opsional)</label>
@@ -356,6 +358,23 @@
               <button id="genTtsBtn" class="btn btn-secondary" type="button">Generate Audio TTS</button>
             </div>
           </div>
+          <div class="field-grid" style="margin-top:10px">
+            <div class="field">
+              <label for="bfVoiceStyle">Gaya Pengucapan / Intonasi VO</label>
+              <select id="bfVoiceStyle">
+                <option value="auto">Otomatis (Selaras Pola Naskah &amp; Trigger)</option>
+                <option value="storyteller-dramatic">Pencerita Dramatis &amp; Penuh Ketegangan (Intonasi naik-turun, jeda mikro sebelum twist)</option>
+                <option value="energetic-hook">Antusias, Cepat &amp; Menggugah Rasa Penasaran (Cocok untuk fakta unik &amp; hook tajam)</option>
+                <option value="warm-educator">Edukator Hangat &amp; Mengalir Natural (Ramah seperti bercerita ke teman)</option>
+                <option value="debate-punchy">Tegas, Tajam &amp; Provokatif (Penekanan kuat pada perbandingan dan pertanyaan penutup)</option>
+                <option value="documentary-deep">Dokumenter Sinematik &amp; Berwibawa (Tempo mantap dengan artikulasi dalam)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bfVoiceCue">Arahan Akting Suara (otomatis terisi, bisa disunting)</label>
+              <textarea id="bfVoiceCue" rows="2" placeholder="Arahan akting vokal akan terisi otomatis sesuai pola naskah dan gaya pengucapan..."></textarea>
+            </div>
+          </div>
 
           <div class="audio-player-wrap">
             <audio id="bfAudioPlayer" controls preload="metadata" aria-label="Pratinjau audio hasil Gemini TTS"></audio>
@@ -363,7 +382,7 @@
           </div>
 
           <div class="metrics-row" id="bfVoMetrics">
-            <span>Durasi: <strong>0.00 dtk</strong></span>
+            <span>Durasi audio aktual: <strong>0.00 dtk</strong></span>
             <span>SEG: <strong>0 potongan</strong></span>
             <span>PARA: <strong>0 adegan</strong></span>
           </div>
@@ -432,9 +451,10 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfTestVoiceBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfScriptFormula,#bfEngagementTrigger,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfTestVoiceBtn{min-height:48px}' +
       '#bfSeriesMemory{min-height:84px}' +
       '#bfPinnedCommentText{min-height:108px;font-size:13px;line-height:1.5}' +
+      '#bfVoiceCue{min-height:64px;font-size:13px;line-height:1.45}' +
       '.beat-sheet-panel{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--surface);border:1.5px solid var(--rule)}' +
       '.beat-sheet-panel textarea{min-height:132px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}' +
       '.stickman-panel{display:grid;gap:10px;padding:12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--rule)}' +
@@ -493,6 +513,7 @@ BM.registerPage('brief', function () {
   const bfSavePresetBtn = $('#bfSavePresetBtn');
   const bfPresetStatusEl = $('#bfPresetStatus');
   const bfDurEl = $('#bfDur');
+  const bfActualAudioDurEl = $('#bfActualAudioDur');
   const bfMoodEl = $('#bfMood');
   const bfAudioEl = $('#bfAudio');
   const bfModeEl = $('#bfMode');
@@ -515,6 +536,8 @@ BM.registerPage('brief', function () {
   const bfCopyPinnedBtn = $('#bfCopyPinnedBtn');
   const bfPinnedStatusEl = $('#bfPinnedStatus');
   const bfVoiceEl = $('#bfVoice');
+  const bfVoiceStyleEl = $('#bfVoiceStyle');
+  const bfVoiceCueEl = $('#bfVoiceCue');
   const bfTestVoiceBtn = $('#bfTestVoiceBtn');
   const genTtsBtn = $('#genTtsBtn');
   const bfAudioPlayer = $('#bfAudioPlayer');
@@ -749,7 +772,9 @@ BM.registerPage('brief', function () {
       audioMode: bfAudioEl.value,
       execMode: bfModeEl.value,
       scriptText: bfScriptEl.value,
-      voiceName: bfVoiceEl.value
+      voiceName: bfVoiceEl.value,
+      voiceStyle: BM.getVoiceDeliveryStyle(bfVoiceStyleEl ? bfVoiceStyleEl.value : 'auto').id,
+      voiceCue: bfVoiceCueEl ? bfVoiceCueEl.value.trim() : ''
     };
   }
 
@@ -776,14 +801,28 @@ BM.registerPage('brief', function () {
   }
 
   function updateVoMetricsUI(meta) {
+    const targetDur = Math.max(3, Math.min(180, Number(bfDurEl.value) || 30));
     if (!meta) {
-      bfVoMetrics.innerHTML = '<span>Durasi: <strong>0.00 dtk</strong></span><span>SEG: <strong>0 potongan</strong></span><span>PARA: <strong>0 adegan</strong></span>';
+      bfVoMetrics.innerHTML = '<span>Durasi audio aktual: <strong>0.00 dtk</strong></span><span>SEG: <strong>0 potongan</strong></span><span>PARA: <strong>0 adegan</strong></span>';
+      if (bfActualAudioDurEl) bfActualAudioDurEl.textContent = 'Durasi audio TTS aktual: belum ada audio.';
       return;
     }
+    const actualStr = Number(meta.dur).toFixed(2);
     bfVoMetrics.innerHTML =
-      `<span>Durasi: <strong>${Number(meta.dur).toFixed(2)} dtk</strong></span>` +
+      `<span>Durasi audio aktual: <strong>${actualStr} dtk</strong></span>` +
       `<span>SEG: <strong>${meta.seg.length} potongan</strong></span>` +
       `<span>PARA: <strong>${meta.paras.length} adegan</strong></span>`;
+    if (bfActualAudioDurEl) {
+      bfActualAudioDurEl.textContent = `Durasi audio TTS aktual: ${actualStr} dtk (Target naskah tetap terkunci di ${targetDur} dtk).`;
+    }
+  }
+
+  function refreshVoiceCueFromContext() {
+    if (!bfVoiceCueEl) return '';
+    const cue = BM.buildDefaultVoiceCue(readSpecFromForm());
+    bfVoiceCueEl.value = cue;
+    persistForm();
+    return cue;
   }
 
   function attachAudioPreview(payload) {
@@ -1395,6 +1434,10 @@ BM.registerPage('brief', function () {
     if (bfBeatSheetEl) bfBeatSheetEl.value = p.beatSheet || '';
     syncBeatSheetUi();
     bfVoiceEl.value = BM.getVoice(p.voiceName).id;
+    if (bfVoiceStyleEl) bfVoiceStyleEl.value = BM.getVoiceDeliveryStyle(p.voiceStyle).id;
+    if (bfVoiceCueEl) {
+      bfVoiceCueEl.value = (p.voiceCue && String(p.voiceCue).trim()) ? p.voiceCue : BM.buildDefaultVoiceCue(p);
+    }
     updateVoMetricsUI(p.voMeta);
     updateStyleHint();
     updateEpisodePanelUI();
@@ -1480,6 +1523,7 @@ BM.registerPage('brief', function () {
         bfDurEl.value = '60';
         BM.setStatus(pipelineStatusEl, 'Pola Shorts aktif: target durasi disesuaikan otomatis ke 60 detik (rentang 55-70 detik).', 'ok');
       }
+      refreshVoiceCueFromContext();
       buildAndShowPrompt(false);
     });
   }
@@ -1526,13 +1570,33 @@ BM.registerPage('brief', function () {
       buildAndShowPrompt(false);
     });
   }
-  [bfRatioEl, bfDurEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
+  [bfRatioEl, bfMoodEl, bfAudioEl, bfModeEl, bfScriptEl, bfVoiceEl].forEach(el => {
     el.addEventListener('change', () => buildAndShowPrompt(false));
     el.addEventListener('input', () => buildAndShowPrompt(false));
   });
+  bfDurEl.addEventListener('change', () => {
+    updateVoMetricsUI(BM.getProjectState().voMeta);
+    buildAndShowPrompt(false);
+  });
+  bfDurEl.addEventListener('input', () => {
+    updateVoMetricsUI(BM.getProjectState().voMeta);
+    buildAndShowPrompt(false);
+  });
+  if (bfVoiceStyleEl) {
+    bfVoiceStyleEl.addEventListener('change', () => {
+      refreshVoiceCueFromContext();
+    });
+  }
+  if (bfVoiceCueEl) {
+    bfVoiceCueEl.addEventListener('input', () => persistForm());
+    bfVoiceCueEl.addEventListener('change', () => persistForm());
+  }
   [bfStoryModeEl, bfSeriesTitleEl, bfEpisodeNumberEl, bfEpisodeTotalEl, bfEpisodeStatusEl, bfSeriesMemoryEl, bfEngagementTriggerEl].forEach(el => {
     if (!el) return;
     el.addEventListener('change', () => {
+      if (el === bfEngagementTriggerEl || el === bfEpisodeStatusEl || el === bfStoryModeEl) {
+        refreshVoiceCueFromContext();
+      }
       updateEpisodePanelUI();
       buildAndShowPrompt(false);
     });
@@ -1633,6 +1697,8 @@ BM.registerPage('brief', function () {
     bfModeEl.value = 'build-now';
     if (bfScriptFormulaEl) bfScriptFormulaEl.value = 'natural-edukasi';
     if (bfEngagementTriggerEl) bfEngagementTriggerEl.value = 'auto';
+    if (bfVoiceStyleEl) bfVoiceStyleEl.value = 'auto';
+    if (bfVoiceCueEl) bfVoiceCueEl.value = '';
     bfScriptEl.value = '';
     if (bfBeatSheetEl) bfBeatSheetEl.value = '';
     syncBeatSheetUi();
@@ -1644,6 +1710,7 @@ BM.registerPage('brief', function () {
     updateStyleHint();
     updateEpisodePanelUI();
     updatePinnedCommentUI();
+    updateVoMetricsUI(BM.getProjectState().voMeta);
     BM.saveProjectState({
       topic: '',
       storyMode: 'single',
@@ -1660,6 +1727,8 @@ BM.registerPage('brief', function () {
       concept: 'auto',
       scriptFormula: 'natural-edukasi',
       engagementTrigger: 'auto',
+      voiceStyle: 'auto',
+      voiceCue: '',
       beatSheet: '',
       stickmanStyle: 'B1',
       paperDioramaStyle: 'PD1',
@@ -1667,6 +1736,7 @@ BM.registerPage('brief', function () {
       stickmanAssetsMeta: null,
       scriptText: ''
     });
+    refreshVoiceCueFromContext();
     BM.setStatus(pipelineStatusEl, 'Spesifikasi dikembalikan ke awal.');
   };
 
@@ -1691,13 +1761,22 @@ BM.registerPage('brief', function () {
     if (!requireApiKeyOrOpenModal()) throw new Error('Gemini API Key belum diatur.');
     const scriptText = bfScriptEl.value.trim();
     if (!scriptText) throw new Error('Naskah VO di Langkah A masih kosong.');
+    const spec = persistForm();
     const prefs = BM.getModelPrefs();
     BM.setStatus(pipelineStatusEl, `Langkah B: membuat suara (${bfVoiceEl.value}) via ${prefs.tts}...`, 'busy');
 
     const tts = await BM.generateTtsWav({
       model: prefs.tts,
       scriptText,
-      voiceName: bfVoiceEl.value
+      voiceName: bfVoiceEl.value,
+      voiceStyle: spec.voiceStyle,
+      voiceCue: spec.voiceCue,
+      scriptFormula: spec.scriptFormula,
+      engagementTrigger: spec.engagementTrigger,
+      mood: spec.mood,
+      topic: spec.topic,
+      storyMode: spec.storyMode,
+      episodeStatus: spec.episodeStatus
     });
 
     const slug = (bfTopicEl.value.trim() || 'vo-tts').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'vo-tts';
@@ -1723,9 +1802,8 @@ BM.registerPage('brief', function () {
     });
 
     updateVoMetricsUI(voMeta);
-    bfDurEl.value = String(Math.max(3, Math.round(voMeta.dur)));
     bfAudioEl.value = 'use-vo';
-    BM.saveProjectState({ voMeta, dur: Math.max(3, Math.round(voMeta.dur)), audioMode: 'use-vo', scriptText });
+    BM.saveProjectState({ voMeta, audioMode: 'use-vo', scriptText });
     buildAndShowPrompt(false);
     return { payload, voMeta };
   }
@@ -1843,11 +1921,19 @@ BM.registerPage('brief', function () {
 
   bfTestVoiceBtn.onclick = async () => {
     if (busy) return;
-    BM.saveProjectState({ voiceName: bfVoiceEl.value });
+    const spec = persistForm();
     setBusyState(true);
     try {
       await BM.previewVoiceSample(bfVoiceEl.value, (msg, kind) => {
         BM.setStatus(pipelineStatusEl, msg, kind);
+      }, {
+        voiceStyle: spec.voiceStyle,
+        voiceCue: spec.voiceCue,
+        scriptFormula: spec.scriptFormula,
+        engagementTrigger: spec.engagementTrigger,
+        mood: spec.mood,
+        storyMode: spec.storyMode,
+        episodeStatus: spec.episodeStatus
       });
     } catch (err) {
       BM.setStatus(pipelineStatusEl, `Gagal tes suara: ${err.message}`, 'err');
