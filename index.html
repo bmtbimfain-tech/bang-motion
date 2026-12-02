@@ -139,7 +139,7 @@ details.card .controls-grid .btn{min-height:48px;white-space:normal;line-height:
 
     <section class="surface-box" aria-labelledby="secStarterEngine">
       <h3 id="secStarterEngine">Pilih Mesin Starter &amp; Preview Demo</h3>
-      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 11 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
+      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 12 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
       <ul id="starterList" class="starter-list"></ul>
 
       <details id="studioPreviewDetails" class="card">
@@ -290,14 +290,17 @@ BM.registerPage('studio', function () {
     params.set('ratio', state.ratio);
     if (state.debug) params.set('debug', '1');
     if (state.demo && s.supportsDemo) params.set('demo', '1');
+    const cur = BM.getProjectState();
     if (s.id === 'stickman') {
-      const cur = BM.getProjectState();
       params.set('style', BM.getStickmanStyle(cur.stickmanStyle).id);
+      params.set('capStyle', BM.getCaptionDisplayStyle(cur.captionStyle).id);
+    } else if (s.id === 'cartoon-story') {
+      params.set('style', BM.getCartoonStoryStyle(cur.cartoonStoryStyle).id);
+      params.set('capStyle', BM.getCaptionDisplayStyle(cur.captionStyle).id);
     } else if (s.id === 'paper-diorama') {
-      const cur = BM.getProjectState();
       params.set('style', BM.getPaperDioramaStyle(cur.paperDioramaStyle).id);
+      params.set('capStyle', BM.getCaptionDisplayStyle(cur.captionStyle).id);
     } else if (s.id === 'captions-gs') {
-      const cur = BM.getProjectState();
       params.set('style', BM.getCaptionsGsStyle(cur.captionsGsStyle).id);
     }
     return `${s.file}?${params.toString()}`;
@@ -322,6 +325,10 @@ BM.registerPage('studio', function () {
     if (s.id === 'paper-diorama' || sc.id === 'paper-diorama') {
       const pd = BM.getPaperDioramaStyle(cur.paperDioramaStyle);
       styleParts.push(pd.id);
+    }
+    if (s.id === 'cartoon-story' || sc.id === 'cartoon-story') {
+      const cs = BM.getCartoonStoryStyle(cur.cartoonStoryStyle);
+      styleParts.push(cs.id);
     }
     if (s.id === 'captions-gs' || sc.id === 'captions-gs') {
       const gs = BM.getCaptionsGsStyle(cur.captionsGsStyle);
@@ -456,7 +463,7 @@ BM.registerPage('studio', function () {
         `<span class="starter-meta">${s.engine} · ${s.desc}</span>`;
       b.onclick = () => {
         state.starterId = s.id;
-        if (['canvas', 'stickman', 'paper-diorama', 'captions-gs'].includes(s.id) && state.ratio !== '9:16') state.ratio = '9:16';
+        if (['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'].includes(s.id) && state.ratio !== '9:16') state.ratio = '9:16';
         syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open));
         renderActiveProjectCard();
       };

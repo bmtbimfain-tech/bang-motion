@@ -14,6 +14,10 @@ const getOpt = (flag, fallback = '') => {
 };
 
 const STYLE_LOCKS = {
+  SD1: 'Clean 2D editorial studio director illustration on warm cream parchment (#F6F1E6), articulated expressive character with navy jacket, white shirt, and red tie, clean charcoal vector contours, warm desk and presentation board depth layers, no text.',
+  SD2: 'Atmospheric midnight noir detective illustration on deep indigo (#0D1322), moody streetlamp rim light, articulated trenchcoat silhouette, amber dossier prop highlight, deep blue volumetric mist layers, no text.',
+  SD3: 'Warm educational whiteboard explainer illustration on crisp off-white board (#FFFFFF -> #EFF4FA), teal/coral accent chart accents, friendly articulated presenter with green tie and sleek tablet pointer, studio depth frame, no text.',
+  SD4: 'Vibrant halftone comic-pop explainer scene on sunny cream-yellow (#FFF7DC), expressive hero in emerald hoodie and teal cap, bold black ink outlines with comic action pops, layered studio props, no text.',
   B1: 'Minimalist near-white paper (#FDFDFC) with subtle light-gray 64px square grid, fine irregular black ink contours, slender hand-drawn stickman proportions, restrained red/yellow/green marker accents.',
   B2: 'Warm cream paper (#F6EFE2), fine dark ink contours, muted terracotta/sage/dusty-blue/ochre colored props, friendly round-headed stickman with minimal dot eyes and simple mouth.',
   B3: 'Dark atmospheric background (#0F1218) with clean white/light-gray vector silhouettes, rounded stick joints, blank circular human head, optional subtle red/amber signal accents, restrained analog broadcast feel.',
@@ -38,7 +42,7 @@ const STYLE_LOCKS = {
 };
 
 function buildDefaultPrompt({ kind, style, topic, ratio, cue }) {
-  const lock = STYLE_LOCKS[style] || STYLE_LOCKS.B1;
+  const lock = STYLE_LOCKS[style] || STYLE_LOCKS.SD1;
   const ratioNote = ratio === '16:9' ? '16:9 widescreen horizontal framing' : '9:16 vertical portrait framing';
   const commonBan = 'STRICTLY NO text, NO letters, NO numbers, NO watermarks, NO speech bubbles, NO UI chrome inside the image.';
   if (kind === 'bg') {
@@ -93,7 +97,7 @@ function updateManifestJson(manifestPath, kind, dataUrl) {
 async function main() {
   if (hasFlag('--help') || hasFlag('-h')) {
     console.log([
-      'Usage: GEMINI_API_KEY=... node scripts/generate-stickman-assets.mjs --allow-network --kind <bg|sprite|prop> --style <B1..C4> --topic "..." --output <file.png>',
+      'Usage: GEMINI_API_KEY=... node scripts/generate-stickman-assets.mjs --allow-network --kind <bg|sprite|prop> --style <SD1..SD4|B1..C4> --topic "..." --output <file.png>',
       'Options: --ratio <9:16|16:9> --cue "..." --model <gemini-2.5-flash-image|imagen-3.0-generate-002> --reference <img.png> --emit-json <manifest.json> --force'
     ].join('\n'));
     return;
@@ -110,7 +114,7 @@ async function main() {
     throw new Error('Set GEMINI_API_KEY in the environment before running this script.');
   }
 
-  const style = (getOpt('--style', 'B1') || 'B1').toUpperCase();
+  const style = (getOpt('--style', 'SD1') || 'SD1').toUpperCase();
   if (!STYLE_LOCKS[style]) {
     throw new Error(`Unknown --style "${style}". Supported: ${Object.keys(STYLE_LOCKS).join(', ')}`);
   }

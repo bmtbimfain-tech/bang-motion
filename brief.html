@@ -17,7 +17,7 @@
 <style id="bmBriefPromptStyle">
 .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}
 .key-actions .btn{min-height:48px}
-#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfCaptionStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfOutputLang,#bfTranslateScriptBtn,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn,#bfRegenTtsBtn{min-height:48px}
+#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfCartoonStoryStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfCaptionStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfOutputLang,#bfTranslateScriptBtn,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn,#bfRegenTtsBtn{min-height:48px}
 .lang-action-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}
 .lang-action-row select,.lang-action-row .btn{min-height:48px;width:100%;min-width:0}
 #bfSeriesMemory{min-height:84px}
@@ -172,7 +172,7 @@
           </div>
           <div class="field-grid cols-2">
             <div class="field">
-              <label for="bfStyle">Gaya &amp; Starter (11 Pilihan)</label>
+              <label for="bfStyle">Gaya &amp; Starter (12 Pilihan)</label>
               <select id="bfStyle"></select>
             </div>
             <div class="field">
@@ -214,27 +214,29 @@
                 <option value="visual-journalism">Jurnalisme Visual (Foto Dokumenter + Highlighter)</option>
                 <option value="white-catalog">Katalog Putih (Bedah Objek + Cap Bukti)</option>
                 <option value="cartoon-stage">Kartun Panggung (Karakter Bersendi Tanpa Caption)</option>
-                <option value="stickman">Stickman Director (21 Gaya + Hybrid Sprite)</option>
+                <option value="stickman">Stickman Director (SD1-SD4 Rig Artikulasi Penuh + Rotasi Shot)</option>
                 <option value="paper-diorama">Paper Diorama (Multi-Material: Karton, Cat Air, Clay 3D, Voxel)</option>
                 <option value="captions-gs">Green-Screen Captions (Takarir Kinetik Chroma #00FF00)</option>
+                <option value="cartoon-story">Cartoon &amp; 3D Character Story (CS1-CS4 Non-Kertas)</option>
               </select>
             </div>
           </div>
           <p id="bfStyleHint" class="helper-note style-hint-box" aria-live="polite"></p>
           <div id="bfStickmanPanel" class="stickman-panel" hidden>
             <div class="stickman-head">
-              <h4>Pengaturan Stickman Director (21 Gaya &amp; Aset AI)</h4>
+              <h4>Pengaturan Stickman Director (SD1-SD4 + Legacy &amp; Aset AI)</h4>
               <span class="step-tag">09 Stickman</span>
             </div>
             <div class="field">
-              <label for="bfStickmanStyle">Preset Gaya Visual Stickman (B1-B8, A1-A9, C1-C4)</label>
+              <label for="bfStickmanStyle">Preset Gaya Visual Stickman (SD1-SD4 Pro &amp; Legacy B1-C4)</label>
               <select id="bfStickmanStyle"></select>
             </div>
+            <p id="bfStickmanNote" class="helper-note" style="margin:0"></p>
             <div class="controls-bar" style="margin-top:0">
               <button id="bfGenAssetsBtn" class="btn btn-secondary" type="button">Buat Aset Visual Stickman (AI Sprite &amp; Latar)</button>
               <button id="bfClearAssetsBtn" class="btn" type="button" hidden>Hapus Aset AI</button>
             </div>
-            <p id="bfAssetsStatus" class="status-banner" role="status" aria-live="polite">Mode Vektor SVG aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.</p>
+            <p id="bfAssetsStatus" class="status-banner" role="status" aria-live="polite">Mode Vektor Rig Berartikulasi SD1-SD4 (+ Legacy 21 gaya) aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.</p>
             <div id="bfAssetsPreview" class="asset-thumb-grid" hidden></div>
           </div>
           <div id="bfPaperDioramaPanel" class="stickman-panel" hidden>
@@ -247,6 +249,17 @@
               <select id="bfPaperDioramaStyle"></select>
             </div>
             <p id="bfPaperDioramaNote" class="helper-note" style="margin:0"></p>
+          </div>
+          <div id="bfCartoonStoryPanel" class="stickman-panel" hidden>
+            <div class="stickman-head">
+              <h4>Pengaturan Cartoon &amp; 3D Character Story (Anti-Paper)</h4>
+              <span class="step-tag">12 Cartoon 3D</span>
+            </div>
+            <div class="field">
+              <label for="bfCartoonStoryStyle">Preset Gaya Non-Kertas (CS1 2.5D, CS2 Blocky 3D, CS3 Clay 3D, CS4 Anime)</label>
+              <select id="bfCartoonStoryStyle"></select>
+            </div>
+            <p id="bfCartoonStoryNote" class="helper-note" style="margin:0"></p>
           </div>
           <div id="bfCaptionsGsPanel" class="stickman-panel" hidden>
             <div class="stickman-head">
@@ -374,8 +387,8 @@
           </div>
           <div id="bfBeatSheetPanel" class="beat-sheet-panel">
             <div class="field">
-              <label for="bfBeatSheet">Beat Sheet per Segmen ([Kamera #world] + [Pose/Aksi] + [Properti] + [Teks Layar])</label>
-              <textarea id="bfBeatSheet" placeholder="Ketuk Susun Beat Sheet untuk memetakan setiap segmen narasi menjadi rencana kamera, pose/aksi, properti, dan teks layar..."></textarea>
+              <label for="bfBeatSheet">Beat Sheet Penyutradaraan ([Shot Framing] + [Akting &amp; Secondary Motion] + [Latar 4 Lapis &amp; Properti] + [Takarir Verbatim])</label>
+              <textarea id="bfBeatSheet" placeholder="Ketuk Susun Beat Sheet untuk memetakan setiap segmen narasi menjadi rotasi shot framing anti-monoton, akting rig berartikulasi, latar 4 lapis &amp; properti, dan takarir verbatim..."></textarea>
             </div>
             <p id="bfBeatSheetStatus" class="helper-note" role="status" aria-live="polite">Belum ada Beat Sheet. Isi Topik atau Naskah VO lalu ketuk Susun Beat Sheet.</p>
           </div>
@@ -515,7 +528,7 @@ BM.registerPage('brief', function () {
     st.textContent =
       '.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px}' +
       '.key-actions .btn{min-height:48px}' +
-      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfCaptionStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfOutputLang,#bfTranslateScriptBtn,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn,#bfRegenTtsBtn{min-height:48px}' +
+      '#bfStyleDir,#bfConcept,#bfStickmanStyle,#bfCartoonStoryStyle,#bfPaperDioramaStyle,#bfCaptionsGsStyle,#bfCaptionStyle,#bfGenAssetsBtn,#bfClearAssetsBtn,#bfPresetName,#bfSavePresetBtn,#bfStoryMode,#bfSeriesTitle,#bfEpisodeNumber,#bfEpisodeTotal,#bfEpisodeStatus,#bfNextEpisodeBtn,#bfTotalMinutes,#bfGenerateChaptersBtn,#bfSwitchLongformBtn,#bfScriptFormula,#bfEngagementTrigger,#bfOutputLang,#bfTranslateScriptBtn,#bfBeatSheetBtn,#bfClearBeatSheetBtn,#bfCopyPinnedBtn,#bfVoice,#bfVoiceStyle,#bfResetVoiceCueBtn,#bfTestVoiceBtn,#bfRegenTtsBtn{min-height:48px}' +
       '.lang-action-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}' +
       '.lang-action-row select,.lang-action-row .btn{min-height:48px;width:100%;min-width:0}' +
       '#bfSeriesMemory{min-height:84px}' +
@@ -595,9 +608,13 @@ BM.registerPage('brief', function () {
   const bfStyleHintEl = $('#bfStyleHint');
   const bfStickmanPanelEl = $('#bfStickmanPanel');
   const bfStickmanStyleEl = $('#bfStickmanStyle');
+  const bfStickmanNoteEl = $('#bfStickmanNote');
   const bfPaperDioramaPanelEl = $('#bfPaperDioramaPanel');
   const bfPaperDioramaStyleEl = $('#bfPaperDioramaStyle');
   const bfPaperDioramaNoteEl = $('#bfPaperDioramaNote');
+  const bfCartoonStoryPanelEl = $('#bfCartoonStoryPanel');
+  const bfCartoonStoryStyleEl = $('#bfCartoonStoryStyle');
+  const bfCartoonStoryNoteEl = $('#bfCartoonStoryNote');
   const bfCaptionsGsPanelEl = $('#bfCaptionsGsPanel');
   const bfCaptionsGsStyleEl = $('#bfCaptionsGsStyle');
   const bfCaptionsGsNoteEl = $('#bfCaptionsGsNote');
@@ -705,6 +722,7 @@ BM.registerPage('brief', function () {
   }
 
   populateStyleSelect(bfStickmanStyleEl, BM.STICKMAN_STYLES);
+  populateStyleSelect(bfCartoonStoryStyleEl, BM.CARTOON_STORY_STYLES);
   populateStyleSelect(bfPaperDioramaStyleEl, BM.PAPER_DIORAMA_STYLES);
   populateStyleSelect(bfCaptionsGsStyleEl, BM.CAPTIONS_GS_STYLES);
   populateStyleSelect(bfCaptionStyleEl, BM.CAPTION_DISPLAY_STYLES);
@@ -761,7 +779,7 @@ BM.registerPage('brief', function () {
     if (hasImages) {
       BM.setStatus(
         bfAssetsStatusEl,
-        activeStickmanAssets.summary || `Aset AI (${activeStickmanAssets.styleId || 'B1'}): ${bg ? '1 latar' : '0 latar'} + ${sprites.length} sprite tersimpan & siap disuntik ke HTML.`,
+        activeStickmanAssets.summary || `Aset AI (${activeStickmanAssets.styleId || 'SD1'}): ${bg ? '1 latar' : '0 latar'} + ${sprites.length} sprite tersimpan & siap disuntik ke HTML.`,
         'ok'
       );
       bfAssetsPreviewEl.textContent = '';
@@ -772,7 +790,7 @@ BM.registerPage('brief', function () {
         img.src = bg;
         img.alt = 'Pratinjau latar panggung AI';
         const cap = document.createElement('span');
-        cap.textContent = `Latar Panggung (${activeStickmanAssets.styleId || 'B1'})`;
+        cap.textContent = `Latar Panggung (${activeStickmanAssets.styleId || 'SD1'})`;
         card.appendChild(img);
         card.appendChild(cap);
         bfAssetsPreviewEl.appendChild(card);
@@ -797,7 +815,7 @@ BM.registerPage('brief', function () {
       bfAssetsPreviewEl.hidden = true;
       bfClearAssetsBtn.hidden = true;
     } else {
-      BM.setStatus(bfAssetsStatusEl, 'Mode Vektor SVG 21 gaya aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.');
+      BM.setStatus(bfAssetsStatusEl, 'Mode Vektor Rig Berartikulasi SD1-SD4 (+ Legacy 21 gaya) aktif. Klik tombol di atas jika ingin membuat latar bertekstur + sprite karakter via Gemini Image API.');
       bfAssetsPreviewEl.textContent = '';
       bfAssetsPreviewEl.hidden = true;
       bfClearAssetsBtn.hidden = true;
@@ -809,16 +827,21 @@ BM.registerPage('brief', function () {
     const concept = BM.getSceneConcept(bfConceptEl.value);
     const isStickman = bfStyleEl.value === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = bfStyleEl.value === 'paper-diorama' || concept.id === 'paper-diorama';
+    const isCartoonStory = bfStyleEl.value === 'cartoon-story' || concept.id === 'cartoon-story';
     const isCaptionsGs = bfStyleEl.value === 'captions-gs' || concept.id === 'captions-gs';
     if (bfStickmanPanelEl) bfStickmanPanelEl.hidden = !isStickman;
     if (bfPaperDioramaPanelEl) bfPaperDioramaPanelEl.hidden = !isPaperDiorama;
+    if (bfCartoonStoryPanelEl) bfCartoonStoryPanelEl.hidden = !isCartoonStory;
     if (bfCaptionsGsPanelEl) bfCaptionsGsPanelEl.hidden = !isCaptionsGs;
-    const stStyle = BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1');
+    const stStyle = BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'SD1');
     const pdStyle = BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1');
     const pdModeBadge = BM.getPaperDioramaModeMeta(pdStyle).badge;
+    const csStyle = BM.getCartoonStoryStyle(bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1');
     const gsStyle = BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1');
     const capStyle = BM.getCaptionDisplayStyle(bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop');
+    if (bfStickmanNoteEl) bfStickmanNoteEl.textContent = `${stStyle.label}: ${stStyle.renderRules || stStyle.promptLock}.`;
     if (bfPaperDioramaNoteEl) bfPaperDioramaNoteEl.textContent = `[${pdModeBadge}] ${pdStyle.label}: ${pdStyle.visualSpec}. ${pdStyle.renderRules}`;
+    if (bfCartoonStoryNoteEl) bfCartoonStoryNoteEl.textContent = `[Non-Kertas | ${csStyle.materialMode}] ${csStyle.label}: ${csStyle.visualSpec}. ${csStyle.renderRules}`;
     if (bfCaptionsGsNoteEl) bfCaptionsGsNoteEl.textContent = `${gsStyle.label}: ${gsStyle.visualSpec}.`;
     if (bfCaptionStyleNoteEl) bfCaptionStyleNoteEl.textContent = `${capStyle.label}: ${capStyle.visualSpec}.`;
     const parts = [
@@ -827,6 +850,7 @@ BM.registerPage('brief', function () {
     ];
     if (isStickman) parts.push(`Tema Stickman (${stStyle.id}): ${stStyle.name}.`);
     if (isPaperDiorama) parts.push(`Gaya Diorama (${pdStyle.id} | ${pdModeBadge}): ${pdStyle.name}.`);
+    if (isCartoonStory) parts.push(`Gaya Cartoon 3D (${csStyle.id}): ${csStyle.name}.`);
     if (isCaptionsGs) parts.push(`Gaya Takarir (${gsStyle.id}): ${gsStyle.name}.`);
     else parts.push(`Bentuk Caption (${capStyle.id}): ${capStyle.name}.`);
     if (concept.prefersOpener) {
@@ -1008,7 +1032,8 @@ BM.registerPage('brief', function () {
       engagementTrigger: BM.getEngagementTrigger(bfEngagementTriggerEl ? bfEngagementTriggerEl.value : 'auto').id,
       outputLang: BM.getOutputLanguage(bfOutputLangEl ? bfOutputLangEl.value : 'auto').code,
       beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
-      stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1').id,
+      stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'SD1').id,
+      cartoonStoryStyle: BM.getCartoonStoryStyle(bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1').id,
       paperDioramaStyle: BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1').id,
       captionsGsStyle: BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1').id,
       captionStyle: BM.getCaptionDisplayStyle(bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop').id,
@@ -1153,7 +1178,7 @@ BM.registerPage('brief', function () {
     return base.replace(/\nLangkah Kerja:[\s\S]*$/, '\n' + langkahKerja);
   }
 
-  function getStarterSpecificGuide(starter, stickmanStyle = 'B1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop') {
+  function getStarterSpecificGuide(starter, stickmanStyle = 'SD1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop', cartoonStoryStyle = 'CS1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -1197,15 +1222,28 @@ BM.registerPage('brief', function () {
     }
     if (id === 'stickman') {
       const st = BM.getStickmanStyle(stickmanStyle);
+      const cap = BM.getCaptionDisplayStyle(captionStyle);
       return [
-        `Mesin aktif: 09 Stickman Director (21 Gaya + Hybrid AI Sprite, merujuk references/stickman-director.md).`,
-        `- Kunci tema terpilih ${st.id} (${st.label}) dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra) dengan kontras caption WCAG AA (>= 4.5:1).`,
-        `- Dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) dengan preload sebelum OPENER.ready = true, atau putar rig karakter stickman SVG berlapis HANYA lewat proxy manual J() tanpa transformOrigin/rotation GSAP.`,
-        `- Manfaatkan kamus ACTING_PRESETS via act(presetName, t0, t1, t), Word-Synced Caption deterministik pada say(), serta aturan One-World Shotlist (#world) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Zero Filter Shimmer (nol Math.sin/blur pada node berfilter SVG dan #world, will-change: transform), serta Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]).`,
-        `- Gunakan SFX ringan CC0 di assets/sfx/ (SFX_CUES) secara sinkron tanpa suara saat scrub/?clean=1.`,
-        `- Gunakan default kanvas 9:16 (1080x1920) dengan safe zone .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
-        `- Terapkan Audio-First Sync: say() di SEG[i] + 0.12, kamera paralel, puncak aksi di [SEG[i], SEG[i+1]], dan unsay() selesai 0.30 dtk sebelum SEG[i+1].`,
-        `- Jalankan seluruh gerak berkala (napas, kedip, mulut bicara, jalan, lompat, partikel, pose sprite) murni secara deterministik di live(t) tanpa repeat: -1, Math.random(), Date.now(), atau requestAnimationFrame mandiri.`
+        `Mesin aktif: 09 Stickman Director (SD1-SD4 Rig Artikulasi Penuh + Legacy B1-C4 & Hybrid AI Sprite, merujuk references/stickman-director.md).`,
+        `- Kunci tema terpilih ${st.id} (${st.label}) dengan latar studio 4 lapis (nol void kosong) dan kontras caption WCAG AA (>= 4.5:1).`,
+        `- Hapus total gaya stickman lidi kaku dan komposisi terkunci di CX; pakai rig karakter berartikulasi penuh (kepala ekspresif, leher, torso squash-stretch, bahu-lengan atas-lengan bawah-tangan dengan gestur jari, pinggul-paha-betis-sepatu, #groundShadow dinamis, aksesori identitas berayun sebagai secondary motion) lewat proxy manual J() atau Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }).`,
+        `- Rig wajah multi-lapis wajib aktif: alis independen (marah/kaget/skeptis/sedih), pupil melirik properti aktif, kelopak mata berkedip alami tiap 2.8-3.6 detik di live(t), serta mulut 4 bentuk sinkron kata aktif.`,
+        `- Gunakan 8 pose POSE_LIBRARY kontras dengan fase Anticipation (0.12-0.18s) dan Follow-Through pada kepala serta aksesori.`,
+        `- Wajib terapkan Rotasi 5 Shot Framing Sinematik antar-segmen tanpa dua segmen berurutan memakai framing sama (rule-of-thirds-left, rule-of-thirds-right, dramatic-closeup, two-character-scene, wide-action-stage).`,
+        `- Kunci bentuk caption const STYLE_CAP = '${cap.id}'; (${cap.label}: ${cap.renderRules}) + pembobotan waktu kata & jeda tanda baca verbatim + CJK/RTL di safe zone 9:16.`,
+        `- Terapkan Gentle Camera Glide (#world sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Zero Filter Shimmer, Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), SFX CC0 ringan (assets/sfx/), Audio-First Sync, dan gerak deterministik murni di live(t).`
+      ];
+    }
+    if (id === 'cartoon-story') {
+      const cs = BM.getCartoonStoryStyle(cartoonStoryStyle);
+      const cap = BM.getCaptionDisplayStyle(captionStyle);
+      return [
+        `Mesin aktif: 12 Cartoon & 3D Character Story (${cs.id} ${cs.label} Non-Kertas, merujuk references/cartoon-story.md).`,
+        `- ATURAN ANTI-PAPER MUTLAK: 100% BEBAS elemen kertas, paperEdge, feTurbulence kertas, atau karton di seluruh panggung (${cs.renderRules}).`,
+        `- Spesifikasi Tampilan ${cs.id} (${cs.materialMode}): ${cs.visualSpec}.`,
+        `- Bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) ber-depth-of-field statis (filter hanya pada grup statis bebas osilasi Math.sin), serta rotasi 4 shot framing anti-monoton (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut).`,
+        `- Hidupkan karakter lewat rig 2.5D/3D dengan pernapasan torso, kedipan mata alami, lirikan pupil ke properti aktif, dan lip-sync 4 bentuk di live(t).`,
+        `- Kunci const STYLE_CAP = '${cap.id}'; (${cap.label}: ${cap.renderRules}) + CJK/RTL + WCAG AA (>= 4.5:1) di safe zone 9:16, Gentle Camera Glide, dan Clean Scene Handover.`
       ];
     }
     if (id === 'paper-diorama') {
@@ -1270,6 +1308,7 @@ BM.registerPage('brief', function () {
     const ctx = BM.getSeriesContext(spec);
     const stStyle = BM.getStickmanStyle(spec.stickmanStyle);
     const pdStyle = BM.getPaperDioramaStyle(spec.paperDioramaStyle);
+    const csStyle = BM.getCartoonStoryStyle(spec.cartoonStoryStyle);
     const gsStyle = BM.getCaptionsGsStyle(spec.captionsGsStyle);
     const capStyle = BM.getCaptionDisplayStyle(spec.captionStyle);
     const hasScript = String(scriptText || '').trim();
@@ -1345,6 +1384,7 @@ BM.registerPage('brief', function () {
 
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
+    const isCartoonStory = starter.id === 'cartoon-story' || concept.id === 'cartoon-story';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
     const beatSheet = String(spec.beatSheet || '').trim();
     let stickmanRefText = '';
@@ -1355,6 +1395,10 @@ BM.registerPage('brief', function () {
     let paperDioramaRefIncluded = false;
     let paperDioramaRefErr = '';
     let paperDioramaStarterExtra = '';
+    let cartoonStoryRefText = '';
+    let cartoonStoryRefIncluded = false;
+    let cartoonStoryRefErr = '';
+    let cartoonStoryStarterExtra = '';
     let captionsGsStarterExtra = '';
 
     if (isStickman) {
@@ -1378,7 +1422,10 @@ BM.registerPage('brief', function () {
           if (stRes.ok) {
             const rawExtra = await stRes.text();
             if (rawExtra.trim()) {
-              let patchedExtra = BM.patchStickmanStyleInHtml(rawExtra.trimEnd(), stStyle.id);
+              let patchedExtra = BM.patchCaptionStyleInHtml(
+                BM.patchStickmanStyleInHtml(rawExtra.trimEnd(), stStyle.id),
+                capStyle.id
+              );
               if (hasAiAssets) patchedExtra = BM.injectStageAssets(patchedExtra, assetsObj);
               stickmanStarterExtra = patchedExtra;
             }
@@ -1417,6 +1464,36 @@ BM.registerPage('brief', function () {
       }
     }
 
+    if (isCartoonStory) {
+      if (starter.id === 'cartoon-story' && starterIncluded) {
+        starterCode = BM.patchCartoonStoryStyleInHtml(starterCode, csStyle.id);
+      }
+      try {
+        const csRes = await fetch('./references/cartoon-story.md', { cache: 'no-store' });
+        if (!csRes.ok) throw new Error(`HTTP ${csRes.status}`);
+        const rawCs = await csRes.text();
+        if (!rawCs.trim()) throw new Error('Berkas referensi kosong');
+        cartoonStoryRefText = rawCs.trimEnd();
+        cartoonStoryRefIncluded = true;
+      } catch (err) {
+        cartoonStoryRefErr = err && err.message ? err.message : 'fetch lokal diblokir';
+      }
+      if (starter.id !== 'cartoon-story') {
+        try {
+          const csHtmlRes = await fetch('./assets/starter-cartoon-story.html', { cache: 'no-store' });
+          if (csHtmlRes.ok) {
+            const rawCsHtml = await csHtmlRes.text();
+            if (rawCsHtml.trim()) {
+              cartoonStoryStarterExtra = BM.patchCaptionStyleInHtml(
+                BM.patchCartoonStoryStyleInHtml(rawCsHtml.trimEnd(), csStyle.id),
+                capStyle.id
+              );
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
     if (isCaptionsGs) {
       if (starter.id === 'captions-gs' && starterIncluded) {
         starterCode = BM.patchCaptionsGsStyleInHtml(starterCode, gsStyle.id);
@@ -1447,19 +1524,28 @@ BM.registerPage('brief', function () {
         ? [``, `=== REFERENSI WAJIB: references/paper-diorama.md ===`, paperDioramaRefText]
         : [``, `=== REFERENSI WAJIB: references/paper-diorama.md ===`, `CATATAN: Berkas references/paper-diorama.md belum termuat otomatis (${paperDioramaRefErr}). Lampirkan manual bersama paket ini.`])
       : [];
+    const cartoonStoryRefSection = isCartoonStory
+      ? (cartoonStoryRefIncluded
+        ? [``, `=== REFERENSI WAJIB: references/cartoon-story.md ===`, cartoonStoryRefText]
+        : [``, `=== REFERENSI WAJIB: references/cartoon-story.md ===`, `CATATAN: Berkas references/cartoon-story.md belum termuat otomatis (${cartoonStoryRefErr}). Lampirkan manual bersama paket ini.`])
+      : [];
     const stickmanExtraSection = stickmanStarterExtra
       ? [``, `=== TEMPLATE STICKMAN DIRECTOR: assets/starter-stickman.html ===`, stickmanStarterExtra]
       : [];
     const paperDioramaExtraSection = paperDioramaStarterExtra
       ? [``, `=== TEMPLATE PAPER DIORAMA: assets/starter-paper-diorama.html ===`, paperDioramaStarterExtra]
       : [];
+    const cartoonStoryExtraSection = cartoonStoryStarterExtra
+      ? [``, `=== TEMPLATE CARTOON & 3D STORY: assets/starter-cartoon-story.html ===`, cartoonStoryStarterExtra]
+      : [];
     const captionsGsExtraSection = captionsGsStarterExtra
       ? [``, `=== TEMPLATE GREEN-SCREEN CAPTIONS: assets/starter-captions-greenscreen.html ===`, captionsGsStarterExtra]
       : [];
-    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
+    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    if (isCartoonStory && starter.id !== 'cartoon-story') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('cartoon-story'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
 
     const closingLines = spec.execMode === 'brief-first'
       ? [
@@ -1507,10 +1593,12 @@ BM.registerPage('brief', function () {
       `   - Timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir).`,
       `   - Gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih.`,
       `   - Pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
-      `7. Standar Global Gerak Mulus (Anti-Geter, Wajib Semua Starter 01-11):`,
+      `7. Standar Global Gerak Mulus (Anti-Geter, Wajib Semua Starter 01-12):`,
       `   - Gentle Camera Glide: perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau back.out/elastic pada #world dan lapisan latar).`,
       `   - Zero Filter Shimmer: dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya bergeser linear bersama kamera #world dengan will-change: transform.`,
       `   - Clean Scene Handover: sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
+      `8. Wajib Per Segmen SEG (Sutradara & Animator Profesional):`,
+      `   - Setiap SEG[i] WAJIB merinci: [Shot Framing & Posisi Karakter] (berganti dari segmen sebelumnya, anti-monoton tengah), [Akting Tubuh, Ekspresi Wajah & Secondary Motion] (Anticipation 0.12-0.18s & Follow-Through), [Latar Lingkungan 4 Lapis & Properti Interaktif], dan [Takarir Verbatim] + WCAG AA (>= 4.5:1).`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
       ...starterGuideLines,
@@ -1518,11 +1606,11 @@ BM.registerPage('brief', function () {
       `=== BAGIAN C: SPESIFIKASI PROYEK, ARAH GAYA, KONSEP & TIMING ===`,
       `- Topik / Produk: ${spec.topic}`,
       `- Format Cerita: ${ctx.storyModeObj.label}`,
-      ...(ctx.isEpisodic ? [
-        `- Nama Seri: ${ctx.seriesTitle || spec.topic}`,
-        `- Posisi Episode: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
-        `- Kunci Konsistensi Karakter, Latar #world & Memori Seri: ${ctx.seriesMemory || 'Belum ada catatan episode sebelumnya; kunci desain karakter, palet warna, dan struktur panggung #world sejak episode pembuka ini.'}`,
-        `- Arahan Kontinuitas Visual Seri: pertahankan proporsi karakter, palet warna, gaya garis, dan elemen latar #world agar seragam dari Episode 1 hingga Episode Final.`
+      ...(ctx.isMultiPart ? [
+        `- ${ctx.isLongform ? 'Judul Video Panjang' : 'Nama Seri'}: ${ctx.seriesTitle || spec.topic}`,
+        `- Posisi ${ctx.unitLabel}: ${ctx.episodeLabel} (${ctx.episodeStatusObj.label})`,
+        `- Kunci Konsistensi Karakter, Latar #world & Memori ${ctx.isLongform ? 'Antar-Babak' : 'Seri'}: ${ctx.seriesMemory || `Belum ada catatan ${ctx.unitLabel.toLowerCase()} sebelumnya; kunci desain karakter, palet warna, dan struktur panggung #world sejak bagian pembuka ini.`}`,
+        `- Arahan Kontinuitas Visual ${ctx.unitLabel}: pertahankan proporsi karakter, palet warna, gaya garis, dan elemen latar #world agar seragam dari ${ctx.unitLabel} 1 hingga bagian Final.`
       ] : []),
       `- Pemicu Interaksi Penutup (Trigger): ${ctx.effectiveTriggerLabel}`,
       `  Isyarat Visual 3 Detik Terakhir (SEG Penutup): ${ctx.visualTriggerCue}`,
@@ -1533,7 +1621,7 @@ BM.registerPage('brief', function () {
         `- Style-Lock Prompt: ${stStyle.promptLock}`,
         hasAiAssets
           ? `- Mode Hybrid AI Asset: window.STAGE_ASSETS (${assetsObj.bg ? '1 latar' : '0 latar'} + ${(assetsObj.sprites || []).length} sprite karakter AI) sudah disuntikkan langsung ke starter di bawah.`
-          : `- Mode Visual Stickman: pakai rig sendi vektor 21 gaya atau jalankan node scripts/generate-stickman-assets.mjs bila merakit aset AI secara lokal.`
+          : `- Mode Visual Stickman: pakai rig karakter berartikulasi penuh (${stStyle.id} + legacy 21 gaya) atau jalankan node scripts/generate-stickman-assets.mjs bila merakit aset AI secara lokal.`
       ] : []),
       ...(isPaperDiorama ? [
         `- Referensi Modul Paper Diorama: references/paper-diorama.md`,
@@ -1542,6 +1630,14 @@ BM.registerPage('brief', function () {
         `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}`,
         `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
         `- Style-Lock Visual ${pdStyle.id}: ${pdStyle.promptLock}`
+      ] : []),
+      ...(isCartoonStory ? [
+        `- Referensi Modul Cartoon & 3D Story: references/cartoon-story.md (dan assets/starter-cartoon-story.html)`,
+        `- Gaya Cartoon & 3D Story Terkunci (STYLE_ID): ${csStyle.id} (${csStyle.label})`,
+        `- Mode Material Aktif (materialMode): ${csStyle.materialMode}`,
+        `- Aturan Material Wajib Anti-Paper (renderRules ${csStyle.id}): ${csStyle.renderRules}`,
+        `- Spesifikasi Tampilan ${csStyle.id}: ${csStyle.visualSpec}`,
+        `- Style-Lock Visual ${csStyle.id}: ${csStyle.promptLock}`
       ] : []),
       ...(isCaptionsGs ? [
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
@@ -1566,7 +1662,7 @@ BM.registerPage('brief', function () {
       `- Arah Gaya Visual: ${styleDir.label}`,
       `  Resep Arah Gaya: ${styleDir.recipe}`,
       `- Konsep & Kerangka Adegan: ${concept.label}`,
-      `  Resep Kerangka Adegan: ${concept.id === 'paper-diorama' ? BM.getPaperDioramaConceptRecipe(pdStyle) : concept.recipe}`,
+      `  Resep Kerangka Adegan: ${concept.id === 'paper-diorama' ? BM.getPaperDioramaConceptRecipe(pdStyle) : (concept.id === 'cartoon-story' ? `Cartoon & 3D Character Story (${csStyle.id}): ${csStyle.renderRules}` : concept.recipe)}`,
       ...portraitLines,
       audioBlock,
       `- Poin Utama / Alur Cerita:`,
@@ -1595,6 +1691,8 @@ BM.registerPage('brief', function () {
       ...stickmanRefSection,
       ...paperDioramaExtraSection,
       ...paperDioramaRefSection,
+      ...cartoonStoryExtraSection,
+      ...cartoonStoryRefSection,
       ...captionsGsExtraSection,
       ...footerLines
     ].join('\n');
@@ -1606,6 +1704,8 @@ BM.registerPage('brief', function () {
       stickmanRefIncluded,
       isPaperDiorama,
       paperDioramaRefIncluded,
+      isCartoonStory,
+      cartoonStoryRefIncluded,
       isCaptionsGs,
       headerLines: headerLines.length + footerLines.length
     };
@@ -1744,6 +1844,7 @@ BM.registerPage('brief', function () {
     longformChapters = Array.isArray(p.longformChapters) ? p.longformChapters : [];
     activeChapterIndex = Math.max(0, parseInt(p.activeChapterIndex, 10) || 0);
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = BM.getStickmanStyle(p.stickmanStyle).id;
+    if (bfCartoonStoryStyleEl) bfCartoonStoryStyleEl.value = BM.getCartoonStoryStyle(p.cartoonStoryStyle).id;
     if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = BM.getPaperDioramaStyle(p.paperDioramaStyle).id;
     if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = BM.getCaptionsGsStyle(p.captionsGsStyle).id;
     if (bfCaptionStyleEl) bfCaptionStyleEl.value = BM.getCaptionDisplayStyle(p.captionStyle).id;
@@ -1828,7 +1929,7 @@ BM.registerPage('brief', function () {
   bfTopicEl.addEventListener('input', maybeAutoPortrait);
   bfPointsEl.addEventListener('input', maybeAutoPortrait);
   bfStyleEl.addEventListener('change', () => {
-    const portraitStarterIds = ['canvas', 'stickman', 'paper-diorama', 'captions-gs'];
+    const portraitStarterIds = ['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'];
     const isLongformMode = bfStoryModeEl && bfStoryModeEl.value === 'longform';
     if (!isLongformMode && portraitStarterIds.includes(bfStyleEl.value) && bfRatioEl.value !== '9:16') {
       bfRatioEl.value = '9:16';
@@ -1838,10 +1939,10 @@ BM.registerPage('brief', function () {
     updateStyleHint();
     buildAndShowPrompt(false);
   });
-  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl, bfPaperDioramaStyleEl, bfCaptionsGsStyleEl, bfCaptionStyleEl].forEach(el => {
+  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl, bfCartoonStoryStyleEl, bfPaperDioramaStyleEl, bfCaptionsGsStyleEl, bfCaptionStyleEl].forEach(el => {
     if (!el) return;
     el.addEventListener('change', () => {
-      const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs'];
+      const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'];
       const isLongformMode = bfStoryModeEl && bfStoryModeEl.value === 'longform';
       if (!isLongformMode && el === bfConceptEl && portraitConceptIds.includes(bfConceptEl.value) && bfRatioEl.value !== '9:16') {
         bfRatioEl.value = '9:16';
@@ -2166,7 +2267,8 @@ BM.registerPage('brief', function () {
         moodColor: bfMoodEl.value.trim(),
         styleDir: bfStyleDirEl.value,
         concept: bfConceptEl.value,
-        stickmanStyle: bfStickmanStyleEl ? bfStickmanStyleEl.value : 'B1',
+        stickmanStyle: bfStickmanStyleEl ? bfStickmanStyleEl.value : 'SD1',
+        cartoonStoryStyle: bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1',
         paperDioramaStyle: bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1',
         captionsGsStyle: bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1',
         captionStyle: bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop'
@@ -2206,7 +2308,8 @@ BM.registerPage('brief', function () {
     bfRatioEl.value = '16:9';
     bfStyleDirEl.value = 'auto';
     bfConceptEl.value = 'auto';
-    if (bfStickmanStyleEl) bfStickmanStyleEl.value = 'B1';
+    if (bfStickmanStyleEl) bfStickmanStyleEl.value = 'SD1';
+    if (bfCartoonStoryStyleEl) bfCartoonStoryStyleEl.value = 'CS1';
     if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = 'PD1';
     if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = 'GC1';
     if (bfCaptionStyleEl) bfCaptionStyleEl.value = 'compact-pop';
@@ -2257,7 +2360,8 @@ BM.registerPage('brief', function () {
       voiceStyle: 'auto',
       voiceCue: '',
       beatSheet: '',
-      stickmanStyle: 'B1',
+      stickmanStyle: 'SD1',
+      cartoonStoryStyle: 'CS1',
       paperDioramaStyle: 'PD1',
       captionsGsStyle: 'GC1',
       captionStyle: 'compact-pop',
@@ -2585,7 +2689,7 @@ BM.registerPage('brief', function () {
       const charStr = pkg.text.length.toLocaleString('id-ID');
       const kbStr = (new Blob([pkg.text]).size / 1024).toFixed(1);
       const copied = await tryCopyLargeText(pkg.text);
-      const bundleOk = pkg.starterIncluded && (!pkg.isStickman || pkg.stickmanRefIncluded) && (!pkg.isPaperDiorama || pkg.paperDioramaRefIncluded);
+      const bundleOk = pkg.starterIncluded && (!pkg.isStickman || pkg.stickmanRefIncluded) && (!pkg.isPaperDiorama || pkg.paperDioramaRefIncluded) && (!pkg.isCartoonStory || pkg.cartoonStoryRefIncluded);
       const refExtras = [pkg.starterRel];
       if (pkg.isStickman) {
         refExtras.unshift('references/stickman-director.md');
@@ -2594,6 +2698,10 @@ BM.registerPage('brief', function () {
       if (pkg.isPaperDiorama) {
         refExtras.unshift('references/paper-diorama.md');
         if (starter.id !== 'paper-diorama') refExtras.push('assets/starter-paper-diorama.html');
+      }
+      if (pkg.isCartoonStory) {
+        refExtras.unshift('references/cartoon-story.md');
+        if (starter.id !== 'cartoon-story') refExtras.push('assets/starter-cartoon-story.html');
       }
       if (pkg.isCaptionsGs && starter.id !== 'captions-gs') {
         refExtras.push('assets/starter-captions-greenscreen.html');

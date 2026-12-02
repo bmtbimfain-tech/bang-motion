@@ -91,9 +91,9 @@
       num: '09',
       name: 'Stickman Director',
       file: 'assets/starter-stickman.html',
-      engine: 'SVG/Sprite 21 Gaya',
+      engine: 'Rig Artikulasi SD1-SD4',
       refs: 'references/stickman-director.md, references/kartun-panggung.md, references/anti-ppt.md',
-      desc: 'Rig stickman 21 gaya (B1-B8, A1-A9, C1-C4) + ACTING_PRESETS & Hybrid AI Sprite, default 9:16.',
+      desc: 'Rig karakter berartikulasi penuh (SD1-SD4 + legacy B1-C4), 8 pose anticipation, 5 shot framing sinematik & 4 gaya caption, default 9:16.',
       supportsDemo: false
     },
     {
@@ -114,6 +114,16 @@
       engine: 'Chroma #00FF00',
       refs: 'references/architecture.md, references/anti-ppt.md',
       desc: 'Takarir kinetik Word-Synced di latar chroma-key #00FF00 (?bg=dark/transparent), default 9:16.',
+      supportsDemo: false
+    },
+    {
+      id: 'cartoon-story',
+      num: '12',
+      name: 'Cartoon & 3D Character Story',
+      file: 'assets/starter-cartoon-story.html',
+      engine: 'SVG 2.5D/3D Rig',
+      refs: 'references/cartoon-story.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Cerita karakter 2.5D/3D (CS1-CS4) 100% non-kertas dengan rotasi shot framing, lip-sync, dan lingkungan 4 lapis, default 9:16.',
       supportsDemo: false
     }
   ];
@@ -326,12 +336,12 @@
     },
     {
       id: 'stickman',
-      label: 'Stickman Director (21 Gaya + Hybrid Sprite)',
+      label: 'Stickman Director (SD1-SD4 Rig Artikulasi Penuh)',
       shortLabel: 'Stickman Director',
       prefersOpener: false,
       recommendedStarter: '09 Stickman Director (assets/starter-stickman.html)',
-      hint: 'Karakter stickman bersendi + ACTING_PRESETS & AI Sprite dalam 21 gaya (B1-B8, A1-A9, C1-C4), default 9:16 safe zone, gerak 100% deterministik live(t).',
-      recipe: 'Stickman Director (references/stickman-director.md): pilih 1 dari 21 gaya (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau rig sendi SVG manual J() dengan ACTING_PRESETS via act() + kontak properti, Word-Synced Caption WCAG AA, One-World Shotlist #world dengan Gentle Camera Glide (sine.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Zero Filter Shimmer, Clean Scene Handover (autoAlpha: 0 >= 0.25s sebelum SEG[i]), default 9:16 safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync, SFX ringan CC0, serta determinisme penuh di live(t).'
+      hint: 'Rig karakter berartikulasi penuh (SD1-SD4 + legacy B1-C4), 8 pose dengan anticipation/follow-through, rig wajah multi-lapis, 5 rotasi shot framing anti-monoton, & 4 gaya caption.',
+      recipe: 'Stickman Director (references/stickman-director.md): kunci gaya SD1-SD4 (atau legacy B1-C4), pakai rig berartikulasi penuh (kepala, leher, torso squash-stretch, lengan/tangan gestur jari, kaki/sepatu, #groundShadow, aksesori secondary motion), rig wajah multi-lapis (alis independen, pupil melirik properti aktif, kedip 2.8-3.6 dtk, mulut 4 bentuk sinkron kata), 8 pose kontras ber-Anticipation 0.12-0.18s & Follow-Through, rotasi 5 shot framing sinematik anti-monoton (rule-of-thirds-left, rule-of-thirds-right, dramatic-closeup, two-character-scene, wide-action-stage), 4 mode STYLE_CAP + CJK/RTL, serta Gentle Camera Glide, Zero Filter Shimmer, dan Clean Scene Handover.'
     },
     {
       id: 'paper-diorama',
@@ -350,6 +360,15 @@
       recommendedStarter: '11 Green-Screen Captions (assets/starter-captions-greenscreen.html)',
       hint: 'Takarir kinetik Word-Synced di latar hijau murni #00FF00 (?bg=dark / ?bg=transparent) dengan outline tegas anti-green-spill, terkunci di safe zone 9:16.',
       recipe: 'Green-Screen Captions: render takarir kinetik Word-Synced sinkron SEG dan PARA di live(t) dengan outline solid tegas bebas green-spill di atas latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent), terkunci di zona aman 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).'
+    },
+    {
+      id: 'cartoon-story',
+      label: 'Cartoon & 3D Character Story (CS1-CS4 Non-Kertas)',
+      shortLabel: 'Cartoon & 3D Story',
+      prefersOpener: false,
+      recommendedStarter: '12 Cartoon & 3D Character Story (assets/starter-cartoon-story.html)',
+      hint: 'Cerita karakter 2.5D/3D (CS1-CS4) 100% bebas kertas/diorama dengan rotasi shot framing, napas + kedip + lip-sync aktif di live(t), lingkungan 4 lapis DoF statis, & 4 mode STYLE_CAP.',
+      recipe: 'Cartoon & 3D Character Story (references/cartoon-story.md): kunci preset CS1-CS4 (100% BEBAS elemen kertas/diorama, paperEdge, dan feTurbulence), bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) dengan DoF statis bebas filter shimmer, putar rotasi 4 shot framing (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut), gerakkan napas + kedip + pupil + lip-sync 4 bentuk di live(t), Gentle Camera Glide, Clean Scene Handover, dan 4 mode STYLE_CAP + CJK/RTL.'
     }
   ];
 
@@ -713,32 +732,116 @@
   ];
 
   const STICKMAN_STYLES = [
-    { id: 'B1', group: 'Code Engine (B1-B8)', name: 'Minimal Line Art', label: 'B1 Minimal Line Art', promptLock: 'crisp black ink stickman on light #F8FAFC cream-paper studio, thin hand-drawn vector strokes, 2D flat editorial minimalism, clean silhouette, no text' },
-    { id: 'B2', group: 'Code Engine (B1-B8)', name: 'Colorful Hand-Drawn', label: 'B2 Colorful Hand-Drawn', promptLock: 'pastel paper craft stickman illustration, warm rounded brush lines, coral orange and sky teal accents on soft #FFFDF7 off-white background, no text' },
-    { id: 'B3', group: 'Code Engine (B1-B8)', name: 'Retro TV', label: 'B3 Retro TV', promptLock: '1970s retro television broadcast animation, slate charcoal stage #0F172A, vintage halftone glow, muted cyan and cream highlights, no text' },
-    { id: 'B4', group: 'Code Engine (B1-B8)', name: 'Survival Thriller', label: 'B4 Survival Thriller', promptLock: 'high-tension survival thriller stickman scene, deep charcoal #18181B fog backdrop, crimson warning rim light #DC2626, dramatic spotlight contrast, no text' },
-    { id: 'B5', group: 'Code Engine (B1-B8)', name: 'Avatar Explainer', label: 'B5 Avatar Explainer', promptLock: 'clean indigo vector explainer avatar character on #1E1B4B deep violet studio stage, crisp rim glow, flat shaded vector polish, no text' },
-    { id: 'B6', group: 'Code Engine (B1-B8)', name: 'Dynamic Meme', label: 'B6 Dynamic Meme', promptLock: 'expressive comic meme stickman art, stark #FFFFFF backdrop, bold ink outlines, energetic punchy pose, vibrant yellow comic burst accent, no text' },
-    { id: 'B7', group: 'Code Engine (B1-B8)', name: 'Pixel Theater', label: 'B7 Pixel Theater', promptLock: '16-bit retro pixel art theater sprite and stage, crisp blocky pixels on deep navy #0B1020 backdrop, neon mint highlights, zero blur, no text' },
-    { id: 'B8', group: 'Code Engine (B1-B8)', name: 'Greek Mythology', label: 'B8 Greek Mythology', promptLock: 'classical Greek amphora pottery illustration, marble parchment #F4EFE6 and terracotta sienna #B45309 palette, laurel geometric border motif, no text' },
-    { id: 'A1', group: 'Mode A Adaptasi (A1-A9)', name: 'Classic Black & White', label: 'A1 Classic Black & White', promptLock: 'classic ink-on-paper black stickman with expressive round eyes on crisp warm ivory #F6F5F0 backdrop, storybook linework, no text' },
-    { id: 'A2', group: 'Mode A Adaptasi (A1-A9)', name: 'Modern Pop (Red Beanie)', label: 'A2 Modern Pop', promptLock: 'modern pop 2D vector stickman wearing a bright crimson red knit beanie and golden yellow t-shirt on clean #F8FAFC studio backdrop, crisp outlines, no text' },
-    { id: 'A3', group: 'Mode A Adaptasi (A1-A9)', name: 'Prehistoric Cave', label: 'A3 Prehistoric Cave', promptLock: 'prehistoric dark-comedy cave painting aesthetic, rocky cave arch frame and flickering warm torch glow over sandstone #3A2518 wall, ochre ink strokes, no text' },
-    { id: 'A4', group: 'Mode A Adaptasi (A1-A9)', name: 'Cozy Storytelling', label: 'A4 Cozy Storytelling', promptLock: 'warm golden-hour cozy storybook stickman with tapered white torso in #231915 sepia dusk cafe lighting, soft paper texture, no text' },
-    { id: 'A5', group: 'Mode A Adaptasi (A1-A9)', name: 'Historical Cartoon', label: 'A5 Historical Cartoon', promptLock: 'historical educational cartoon character with short white neck, period tunic, and black mittens on warm archival parchment #EFE7D3 backdrop, no text' },
-    { id: 'A6', group: 'Mode A Adaptasi (A1-A9)', name: 'Amber Noir', label: 'A6 Amber Noir', promptLock: 'moody amber noir comic thriller scene, matte-black head stickman wearing a vibrant orange hoodie under an amber streetlamp cone in #0C0E14 night rain, no text' },
-    { id: 'A7', group: 'Mode A Adaptasi (A1-A9)', name: 'Rubber Hose 1930s', label: 'A7 Rubber Hose 1930s', promptLock: '1930s vintage rubber-hose cartoon character with bent noodle limbs, pie-cut eyes, and two curved head tufts on aged sepia #F5EEDB backdrop, no text' },
-    { id: 'A8', group: 'Mode A Adaptasi (A1-A9)', name: 'Studio Ghibli', label: 'A8 Studio Ghibli', promptLock: 'hand-painted Studio Ghibli gouache countryside scenery with expressive stickman wearing a flowing crimson red scarf, painterly brushwork, soft sky clouds, no text' },
-    { id: 'A9', group: 'Mode A Adaptasi (A1-A9)', name: 'Voxel Sandbox', label: 'A9 Voxel Sandbox', promptLock: 'isometric 3D voxel block sandbox world, blocky cube-headed stickman with square voxel limbs, emerald grass and cobalt #162238 twilight blocks, no text' },
-    { id: 'C1', group: 'Gaya Ekstra (C1-C4)', name: 'Whiteboard Marker', label: 'C1 Whiteboard Marker', promptLock: 'clean dry-erase whiteboard explainer drawing, glossy marker strokes in cobalt blue and red on crisp #FAFBFD whiteboard surface, minimal shadows, no text' },
-    { id: 'C2', group: 'Gaya Ekstra (C1-C4)', name: 'Chalkboard', label: 'C2 Chalkboard', promptLock: 'hand-drawn school chalkboard illustration on dusty dark slate #1D2D24 green board with crisp white and warm yellow chalk strokes, no text' },
-    { id: 'C3', group: 'Gaya Ekstra (C1-C4)', name: 'Kinetic Stick Fight', label: 'C3 Kinetic Stick Fight', promptLock: 'high-velocity kinetic stickman action silhouette with dynamic motion smear trails and crisp starburst impact arcs on #0B0D12 dark arena backdrop, no text' },
-    { id: 'C4', group: 'Gaya Ekstra (C1-C4)', name: 'Technical Blueprint', label: 'C4 Technical Blueprint', promptLock: 'engineering cyanotype CAD blueprint schematic on deep cobalt #0B2545 background, crisp white technical grid lines, wireframe stickman rig, no text' }
+    {
+      id: 'SD1',
+      group: 'Stickman Director Pro (SD1-SD4)',
+      name: 'Classic Studio Director',
+      label: 'SD1 Classic Studio Director (Default)',
+      visualSpec: 'Studio editorial hangat (#F6F2EA), setelan jas navy #243044, dasi merah #C83228 berayun, rig wajah multi-lapis, takarir kontras tinggi WCAG AA',
+      renderRules: 'Gunakan rig karakter berartikulasi penuh SD1 dengan jas navy, kemeja putih, dasi merah berayun (secondary motion), latar studio hangat 4 lapis, dan 5 rotasi shot framing.',
+      promptLock: 'articulated 2D vector studio director character wearing navy blazer, crisp white shirt, and swaying red tie on warm editorial #F6F2EA studio backdrop, rich facial expressions, no text'
+    },
+    {
+      id: 'SD2',
+      group: 'Stickman Director Pro (SD1-SD4)',
+      name: 'Midnight Noir Detective',
+      label: 'SD2 Midnight Noir Detective',
+      visualSpec: 'Kantor malam indigo gelap (#0E1422), trench coat #2B364B, topi fedora berayun berlis emas #F4B23E, kontras noir dramatis',
+      renderRules: 'Gunakan rig karakter berartikulasi penuh SD2 bergaya detektif noir malam dengan trench coat dan topi fedora berayun sebagai secondary motion di panggung gelap indigo.',
+      promptLock: 'articulated midnight noir detective character in charcoal trench coat and swaying amber-banded fedora hat on deep indigo #0E1422 atmospheric stage, rim lighting, no text'
+    },
+    {
+      id: 'SD3',
+      group: 'Stickman Director Pro (SD1-SD4)',
+      name: 'Warm Whiteboard Explainer',
+      label: 'SD3 Warm Whiteboard Explainer',
+      visualSpec: 'Studio papan tulis krem cerah (#FCFBF7), rompi biru #1E3A8A, syal merah #C82828 berayun, garis bersih mudah dibaca',
+      renderRules: 'Gunakan rig karakter berartikulasi penuh SD3 bergaya explainer hangat dengan rompi biru, syal merah berayun, serta latar papan tulis 4 lapis bersih.',
+      promptLock: 'clean warm ivory #FCFBF7 whiteboard explainer studio character wearing cobalt knit vest and swaying crimson scarf, crisp studio contours, expressive hands, no text'
+    },
+    {
+      id: 'SD4',
+      group: 'Stickman Director Pro (SD1-SD4)',
+      name: 'Vibrant Comic Pop',
+      label: 'SD4 Vibrant Comic Pop',
+      visualSpec: 'Panggung komik krem (#FFF5DC) bertekstur halftone statis, jaket biru #2563EB, topi comic pop merah-kuning berayun, energi ekspresif tinggi',
+      renderRules: 'Gunakan rig karakter berartikulasi penuh SD4 bergaya pop komik dengan jaket biru cerah, topi comic berayun, dan pola halftone statis di latar.',
+      promptLock: 'vibrant comic pop articulated character wearing royal blue jacket and swaying red-gold baseball cap on warm #FFF5DC halftone comic backdrop, energetic poses, no text'
+    },
+    { id: 'B1', group: 'Code Engine Legacy (B1-B8)', name: 'Minimal Line Art', label: 'B1 Minimal Line Art', promptLock: 'crisp black ink stickman on light #F8FAFC cream-paper studio, thin hand-drawn vector strokes, 2D flat editorial minimalism, clean silhouette, no text' },
+    { id: 'B2', group: 'Code Engine Legacy (B1-B8)', name: 'Colorful Hand-Drawn', label: 'B2 Colorful Hand-Drawn', promptLock: 'pastel paper craft stickman illustration, warm rounded brush lines, coral orange and sky teal accents on soft #FFFDF7 off-white background, no text' },
+    { id: 'B3', group: 'Code Engine Legacy (B1-B8)', name: 'Retro TV', label: 'B3 Retro TV', promptLock: '1970s retro television broadcast animation, slate charcoal stage #0F172A, vintage halftone glow, muted cyan and cream highlights, no text' },
+    { id: 'B4', group: 'Code Engine Legacy (B1-B8)', name: 'Survival Thriller', label: 'B4 Survival Thriller', promptLock: 'high-tension survival thriller stickman scene, deep charcoal #18181B fog backdrop, crimson warning rim light #DC2626, dramatic spotlight contrast, no text' },
+    { id: 'B5', group: 'Code Engine Legacy (B1-B8)', name: 'Avatar Explainer', label: 'B5 Avatar Explainer', promptLock: 'clean indigo vector explainer avatar character on #1E1B4B deep violet studio stage, crisp rim glow, flat shaded vector polish, no text' },
+    { id: 'B6', group: 'Code Engine Legacy (B1-B8)', name: 'Dynamic Meme', label: 'B6 Dynamic Meme', promptLock: 'expressive comic meme stickman art, stark #FFFFFF backdrop, bold ink outlines, energetic punchy pose, vibrant yellow comic burst accent, no text' },
+    { id: 'B7', group: 'Code Engine Legacy (B1-B8)', name: 'Pixel Theater', label: 'B7 Pixel Theater', promptLock: '16-bit retro pixel art theater sprite and stage, crisp blocky pixels on deep navy #0B1020 backdrop, neon mint highlights, zero blur, no text' },
+    { id: 'B8', group: 'Code Engine Legacy (B1-B8)', name: 'Greek Mythology', label: 'B8 Greek Mythology', promptLock: 'classical Greek amphora pottery illustration, marble parchment #F4EFE6 and terracotta sienna #B45309 palette, laurel geometric border motif, no text' },
+    { id: 'A1', group: 'Mode A Legacy (A1-A9)', name: 'Classic Black & White', label: 'A1 Classic Black & White', promptLock: 'classic ink-on-paper black stickman with expressive round eyes on crisp warm ivory #F6F5F0 backdrop, storybook linework, no text' },
+    { id: 'A2', group: 'Mode A Legacy (A1-A9)', name: 'Modern Pop (Red Beanie)', label: 'A2 Modern Pop', promptLock: 'modern pop 2D vector stickman wearing a bright crimson red knit beanie and golden yellow t-shirt on clean #F8FAFC studio backdrop, crisp outlines, no text' },
+    { id: 'A3', group: 'Mode A Legacy (A1-A9)', name: 'Prehistoric Cave', label: 'A3 Prehistoric Cave', promptLock: 'prehistoric dark-comedy cave painting aesthetic, rocky cave arch frame and flickering warm torch glow over sandstone #3A2518 wall, ochre ink strokes, no text' },
+    { id: 'A4', group: 'Mode A Legacy (A1-A9)', name: 'Cozy Storytelling', label: 'A4 Cozy Storytelling', promptLock: 'warm golden-hour cozy storybook stickman with tapered white torso in #231915 sepia dusk cafe lighting, soft paper texture, no text' },
+    { id: 'A5', group: 'Mode A Legacy (A1-A9)', name: 'Historical Cartoon', label: 'A5 Historical Cartoon', promptLock: 'historical educational cartoon character with short white neck, period tunic, and black mittens on warm archival parchment #EFE7D3 backdrop, no text' },
+    { id: 'A6', group: 'Mode A Legacy (A1-A9)', name: 'Amber Noir', label: 'A6 Amber Noir', promptLock: 'moody amber noir comic thriller scene, matte-black head stickman wearing a vibrant orange hoodie under an amber streetlamp cone in #0C0E14 night rain, no text' },
+    { id: 'A7', group: 'Mode A Legacy (A1-A9)', name: 'Rubber Hose 1930s', label: 'A7 Rubber Hose 1930s', promptLock: '1930s vintage rubber-hose cartoon character with bent noodle limbs, pie-cut eyes, and two curved head tufts on aged sepia #F5EEDB backdrop, no text' },
+    { id: 'A8', group: 'Mode A Legacy (A1-A9)', name: 'Studio Ghibli', label: 'A8 Studio Ghibli', promptLock: 'hand-painted Studio Ghibli gouache countryside scenery with expressive stickman wearing a flowing crimson red scarf, painterly brushwork, soft sky clouds, no text' },
+    { id: 'A9', group: 'Mode A Legacy (A1-A9)', name: 'Voxel Sandbox', label: 'A9 Voxel Sandbox', promptLock: 'isometric 3D voxel block sandbox world, blocky cube-headed stickman with square voxel limbs, emerald grass and cobalt #162238 twilight blocks, no text' },
+    { id: 'C1', group: 'Gaya Ekstra Legacy (C1-C4)', name: 'Whiteboard Marker', label: 'C1 Whiteboard Marker', promptLock: 'clean dry-erase whiteboard explainer drawing, glossy marker strokes in cobalt blue and red on crisp #FAFBFD whiteboard surface, minimal shadows, no text' },
+    { id: 'C2', group: 'Gaya Ekstra Legacy (C1-C4)', name: 'Chalkboard', label: 'C2 Chalkboard', promptLock: 'hand-drawn school chalkboard illustration on dusty dark slate #1D2D24 green board with crisp white and warm yellow chalk strokes, no text' },
+    { id: 'C3', group: 'Gaya Ekstra Legacy (C1-C4)', name: 'Kinetic Stick Fight', label: 'C3 Kinetic Stick Fight', promptLock: 'high-velocity kinetic stickman action silhouette with dynamic motion smear trails and crisp starburst impact arcs on #0B0D12 dark arena backdrop, no text' },
+    { id: 'C4', group: 'Gaya Ekstra Legacy (C1-C4)', name: 'Technical Blueprint', label: 'C4 Technical Blueprint', promptLock: 'engineering cyanotype CAD blueprint schematic on deep cobalt #0B2545 background, crisp white technical grid lines, wireframe stickman rig, no text' }
   ];
 
   function getStickmanStyle(id) {
     const clean = String(id || '').trim().toUpperCase();
     return STICKMAN_STYLES.find(s => s.id === clean) || STICKMAN_STYLES[0];
+  }
+
+  const CARTOON_STORY_STYLES = [
+    {
+      id: 'CS1',
+      group: 'Gaya Non-Kertas Cartoon & 3D (CS1-CS4)',
+      name: 'Stylized 2.5D Cartoon',
+      label: 'CS1 Stylized 2.5D Cartoon',
+      materialMode: 'cartoon-25d',
+      visualSpec: 'Karakter kartun 2.5D ber-cel shading rapi, highlight specular, outline berwarna #1E293B (4.5px), lingkungan studio biru hangat 4 lapis ber-DoF statis',
+      renderRules: '100% BEBAS KERTAS & DIORAMA: Dilarang keras memakai paperEdge, lipatan karton, atau feTurbulence. Bangun karakter dan ruangan 2.5D cel-shaded bersih dengan outline #1E293B, pernapasan + kedip + lip-sync 4 bentuk di live(t), dan rotasi 4 shot framing.',
+      promptLock: 'stylized 2.5D cartoon character story scene, crisp colored cel-shading outlines (#1E293B), rim highlights, 4-layer indoor room with static depth of field, STRICTLY NO paper cutouts, NO cardboard, NO feTurbulence paper grain, no text'
+    },
+    {
+      id: 'CS2',
+      group: 'Gaya Non-Kertas Cartoon & 3D (CS1-CS4)',
+      name: 'Blocky 3D Avatar',
+      label: 'CS2 Blocky 3D Avatar',
+      materialMode: 'blocky-3d',
+      visualSpec: 'Avatar & lingkungan 3D balok kubus rektilinear bersudut tajam (shape-rendering="crispEdges"), pencahayaan 3 sisi atas-kiri-kanan, bebas kurva kertas',
+      renderRules: '100% BEBAS KERTAS & DIORAMA: Wajib bangun seluruh avatar dan lingkungan 4 lapis dari balok kubus rektilinear bersudut tajam (shape-rendering="crispEdges", grup [data-shape="blocky"]), bebas elemen kertas atau kurva organik.',
+      promptLock: 'rectilinear blocky 3D voxel avatar world built strictly from sharp-edged cubes (shape-rendering crispEdges), stepped 3-plane lighting, 4-layer cubic room, STRICTLY NO paper layers, NO cardboard, no text'
+    },
+    {
+      id: 'CS3',
+      group: 'Gaya Non-Kertas Cartoon & 3D (CS1-CS4)',
+      name: 'Soft Clay 3D',
+      label: 'CS3 Soft Clay 3D',
+      materialMode: 'soft-clay-3d',
+      visualSpec: 'Miniatur karakter & ruangan tanah liat 3D membulat lembut, gradasi studio radial (#clayLightG), NOL garis outline tinta hitam, bayangan AO lebar statis',
+      renderRules: '100% BEBAS KERTAS & DIORAMA, NOL OUTLINE HITAM: Dilarang keras menggambar paperEdge, serat kertas feTurbulence, atau stroke outline tinta hitam (stroke: none). Gunakan bentuk membulat tanah liat 3D dengan highlight studio dan bayangan AO statis.',
+      promptLock: 'tactile 3D soft-clay miniature character and room sculpture, smooth rounded shapes, soft studio radial specular gradients, wide ambient occlusion shadows, STRICTLY NO black ink outlines, NO paper cutouts, NO paper grain, no text'
+    },
+    {
+      id: 'CS4',
+      group: 'Gaya Non-Kertas Cartoon & 3D (CS1-CS4)',
+      name: 'Ink-Painted Anime',
+      label: 'CS4 Ink-Painted Anime',
+      materialMode: 'ink-anime',
+      visualSpec: 'Karakter & latar anime lukis cat air berlapis (langit senja #2C4B8E -> #FAD2A6), garis tinta kuas stroke-linecap="round" (#1E1629), mata anime ekspresif',
+      renderRules: '100% BEBAS KERTAS & DIORAMA: Dilarang keras memakai paperEdge atau serat kertas feTurbulence. Gunakan gradasi cat air multi-stop, garis tinta kuas round-cap (#1E1629), latar lingkungan 4 lapis DoF statis, dan animasi wajah anime ekspresif.',
+      promptLock: 'hand-painted anime character story with layered twilight watercolor washes (#2C4B8E to #FAD2A6), expressive round-capped brush ink linework (#1E1629), glossy anime eyes, 4-layer room DoF, STRICTLY NO paper cutouts, NO cardboard, NO feTurbulence, no text'
+    }
+  ];
+
+  function getCartoonStoryStyle(id) {
+    const clean = String(id || '').trim().toUpperCase();
+    return CARTOON_STORY_STYLES.find(s => s.id === clean) || CARTOON_STORY_STYLES[0];
   }
 
   const PAPER_DIORAMA_STYLES = [
@@ -1046,9 +1149,10 @@
     activeChapterIndex: 0,
     engagementTrigger: 'auto',
     beatSheet: '',
-    stickmanStyle: 'B1',
+    stickmanStyle: 'SD1',
     paperDioramaStyle: 'PD1',
     captionsGsStyle: 'GC1',
+    cartoonStoryStyle: 'CS1',
     captionStyle: 'compact-pop',
     stickmanAssetsMeta: null,
     points: '',
@@ -1957,6 +2061,7 @@
     const cleanScript = String(scriptText || '').replace(/\u2014/g, ', ').trim();
     if (!cleanScript) return '';
     const { selected, baseStyle } = resolveEffectiveVoiceStyle(options);
+    const ctx = getSeriesContext(options);
     const langSel = getOutputLanguage(options.outputLang);
     const langObj = resolveOutputLanguage(options.outputLang, cleanScript);
     const styleIdentity = selected.id === 'auto'
@@ -1969,10 +2074,11 @@
       : `- Bahasa & Pelafalan Penutur Asli: Sesuai bahasa naskah (${langObj.nativeName}, ${langObj.code}). Gunakan native accent, authentic cadence, natural breathing pauses, dan local conversational inflection secara alami layaknya penutur asli.`;
 
     return [
-      `Instruksi pengarah vokal (HANYA sebagai arahan akting, DILARANG KERAS dibacakan ke dalam audio):`,
+      `Instruksi pengarah vokal profesional (HANYA sebagai arahan akting, DILARANG KERAS dibacakan ke dalam audio):`,
       nativeLangLine,
       `- Gaya pengucapan aktif: ${styleIdentity}`,
       `- Arahan akting & intonasi: ${actingCue}`,
+      `- Penyutradaraan vokal 4 babak: (1) Hook pembuka bertenaga dan tajam pada kalimat pertama; (2) Eskalasi rasa penasaran secara bertahap di tengah cerita; (3) Jeda mikro dramatis (0.25-0.40 detik) tepat sebelum fakta pembalik/twist; (4) Intonasi penutup presisi selaras pemicu interaksi (${ctx.effectiveTriggerLabel}).`,
       `- Dinamika napas: beri jeda singkat di koma, jeda napas jelas (>= 0.8 detik) di setiap baris kosong antar paragraf, dan ubah tekanan suara mengikuti emosi kalimat tanpa terdengar seperti mesin atau terjemahan.`,
       `- Aturan mutlak: HANYA ucapkan teks di bawah label "NASKAH:" kata demi kata persis dalam bahasa naskah tersebut tanpa menerjemahkan, tanpa menambah, tanpa mengurangi, dan DILARANG KERAS membacakan satu kata pun dari instruksi pengarah vokal di atas ke dalam audio.`,
       ``,
@@ -2536,7 +2642,7 @@
     const starter = getStarter(src.starterId);
     const ratio = src.ratio === '9:16'
       ? '9:16'
-      : (src.ratio === '16:9' ? '16:9' : (['canvas', 'stickman', 'paper-diorama', 'captions-gs'].includes(starter.id) ? '9:16' : '16:9'));
+      : (src.ratio === '16:9' ? '16:9' : (['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'].includes(starter.id) ? '9:16' : '16:9'));
     const moodRaw = src.moodColor !== undefined ? src.moodColor : (src.mood || '');
     return {
       id: String(src.id || `sp_${idx + 1}`),
@@ -2549,6 +2655,7 @@
       stickmanStyle: getStickmanStyle(src.stickmanStyle).id,
       paperDioramaStyle: getPaperDioramaStyle(src.paperDioramaStyle).id,
       captionsGsStyle: getCaptionsGsStyle(src.captionsGsStyle).id,
+      cartoonStoryStyle: getCartoonStoryStyle(src.cartoonStoryStyle).id,
       captionStyle: getCaptionDisplayStyle(src.captionStyle).id
     };
   }
@@ -2587,6 +2694,7 @@
       stickmanStyle: config.stickmanStyle || curState.stickmanStyle,
       paperDioramaStyle: config.paperDioramaStyle || curState.paperDioramaStyle,
       captionsGsStyle: config.captionsGsStyle || curState.captionsGsStyle,
+      cartoonStoryStyle: config.cartoonStoryStyle || curState.cartoonStoryStyle,
       captionStyle: config.captionStyle || curState.captionStyle
     };
     const existingIdx = list.findIndex(item => item.name.toLowerCase() === cleanName.toLowerCase());
@@ -2613,6 +2721,7 @@
       stickmanStyle: preset.stickmanStyle,
       paperDioramaStyle: preset.paperDioramaStyle,
       captionsGsStyle: preset.captionsGsStyle,
+      cartoonStoryStyle: preset.cartoonStoryStyle,
       captionStyle: preset.captionStyle
     });
 
@@ -2624,6 +2733,7 @@
     const bfStickmanStyle = $('#bfStickmanStyle');
     const bfPaperDioramaStyle = $('#bfPaperDioramaStyle');
     const bfCaptionsGsStyle = $('#bfCaptionsGsStyle');
+    const bfCartoonStoryStyle = $('#bfCartoonStoryStyle');
     const bfCaptionStyle = $('#bfCaptionStyle');
     if (bfStyle) bfStyle.value = preset.starterId;
     if (bfRatio) bfRatio.value = preset.ratio;
@@ -2633,6 +2743,7 @@
     if (bfStickmanStyle && preset.stickmanStyle) bfStickmanStyle.value = preset.stickmanStyle;
     if (bfPaperDioramaStyle && preset.paperDioramaStyle) bfPaperDioramaStyle.value = preset.paperDioramaStyle;
     if (bfCaptionsGsStyle && preset.captionsGsStyle) bfCaptionsGsStyle.value = preset.captionsGsStyle;
+    if (bfCartoonStoryStyle && preset.cartoonStoryStyle) bfCartoonStoryStyle.value = preset.cartoonStoryStyle;
     if (bfCaptionStyle && preset.captionStyle) bfCaptionStyle.value = preset.captionStyle;
 
     const starter = getStarter(preset.starterId);
@@ -3476,7 +3587,7 @@
       `   DILARANG keras memakai penutup klise (seperti "Jangan lupa like, komen, dan subscribe", "Don't forget to like and subscribe", "What do you think?", atau terjemahannya di bahasa mana pun). Kalimat penutup WAJIB menyatu alami dengan isi cerita dan langsung memicu aksi sesuai pilihan pemicu interaksi dalam ${langObj.nativeName}.`,
       ``,
       `Aturan pemisahan topik & larangan kebocoran teknis (WAJIB DIPATUHI):`,
-      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah atau label teknis seperti "Hook", "Open Loop", "Eskalasi", "Re-Hook", "Mid-Video Re-Hook", "Twist", "Plot Twist", "Klimaks", "Cliffhanger", "Seamless Loop", "Engagement Trigger", "Comment Debate", "Debat Kubu", "Relatable", "Tag Teman", "Correction Gap", "Save & Share Utility", "Open-Question", "Pinned Comment", "Beat Sheet", sutradara tongkat, rig sendi, preset pose, kode gaya visual (B1-C4, PD1-PD8, GC1-GC4), nama starter/template, nama pola naskah, atau elemen antarmuka tertulis di dalam teks narasi VO yang diucapkan.`,
+      `- Tulis murni narasi cerita atau edukasi sesuai topik yang diberikan user. Dilarang keras menyebut istilah atau label teknis seperti "Hook", "Open Loop", "Eskalasi", "Re-Hook", "Mid-Video Re-Hook", "Twist", "Plot Twist", "Klimaks", "Cliffhanger", "Seamless Loop", "Engagement Trigger", "Comment Debate", "Debat Kubu", "Relatable", "Tag Teman", "Correction Gap", "Save & Share Utility", "Open-Question", "Pinned Comment", "Beat Sheet", sutradara tongkat, rig sendi, preset pose, kode gaya visual (SD1-SD4, CS1-CS4, B1-C4, PD1-PD8, GC1-GC4), nama starter/template, nama pola naskah, atau elemen antarmuka tertulis di dalam teks narasi VO yang diucapkan.`,
       ``,
       `Aturan gaya bahasa & durasi (WAJIB DIPATUHI):`,
       ...styleLanguageRules,
@@ -3872,25 +3983,59 @@
     const conceptId = getSceneConcept(spec.concept).id;
     const isStickman = starterObj.id === 'stickman' || conceptId === 'stickman';
     const isDiorama = starterObj.id === 'paper-diorama' || conceptId === 'paper-diorama';
+    const isCartoonStory = starterObj.id === 'cartoon-story' || conceptId === 'cartoon-story';
     const isCaptionsGs = starterObj.id === 'captions-gs' || conceptId === 'captions-gs';
+    const stStyle = getStickmanStyle(spec.stickmanStyle);
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const pdModeMeta = getPaperDioramaModeMeta(pdStyle);
+    const csStyle = getCartoonStoryStyle(spec.cartoonStoryStyle);
 
     const stopWords = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kamu', 'kita', 'mereka', 'tidak', 'bukan', 'tapi', 'padahal', 'ada', 'lagi', 'aja', 'udah', 'lebih', 'paling', 'sangat', 'hanya', 'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'they', 'have', 'your', 'just']);
-    const pickPreset = (text, idx, total) => {
+    const pickStickmanPose = (text, idx, total) => {
       const low = text.toLowerCase();
-      if (/\b(kaget|ternyata|tiba|kejut|aneh|twist|wah|shock|surprise|sudden)\b|[驚まさか]|충격|şaşır|صدمة|مفاجأة/.test(low)) return 'shock';
-      if (/\b(kenapa|mengapa|pikir|bingung|tanya|misteri|coba|why|think|wonder|mystery)\b|[なぜ考]|왜|neden|لماذا/.test(low)) return 'think';
-      if (/\b(panik|bahaya|darurat|rusak|lari|cepat|kacau|panic|danger|run|rush)\b|[危逃]|위험|tehlike|خطر/.test(low)) return 'panic';
-      if (/\b(gagal|salah|malu|repot|tepok|keliru|rugi|fail|mistake|wrong)\b|[失敗]|실패|hata|فشل/.test(low)) return 'facepalm';
-      if (/\b(berhasil|menang|hebat|sukses|selamat|juara|lega|success|win|great|finally)\b|[成功勝]|성공|başar|نجاح/.test(low)) return 'celebrate';
-      if (/\b(tuas|tarik|nyalakan|tekan|klik|aktifkan|mulai|pull|press|click|start)\b|[押引]|누르|bas|اضغط/.test(low)) return 'pull_lever';
-      if (/\b(jalan|pindah|lanjut|pergi|menuju|melangkah|walk|move|next|step)\b|[歩進]|걷|yürü|امش/.test(low)) return 'walk';
-      if (/\b(lihat|tunjuk|bukti|fakta|angka|data|grafik|look|proof|fact|data|chart)\b|[見数字]|보|bak|انظر/.test(low)) return 'point';
-      if (idx === 0) return 'talk';
-      if (idx === total - 1) return ctx.mustCliffhanger ? 'shock' : 'celebrate';
-      const fallbackCycle = ['talk', 'point', 'think', 'walk', 'shock', 'pull_lever', 'celebrate'];
-      return fallbackCycle[idx % fallbackCycle.length];
+      if (/\b(kaget|ternyata|tiba|kejut|aneh|twist|wah|shock|surprise|sudden|bahaya|panik)\b|[驚まさか危]|충격|şaşır|صدمة|مفاجأة/.test(low)) return 'shocked-lean-back';
+      if (/\b(kenapa|mengapa|pikir|bingung|tanya|misteri|coba|why|think|wonder|mystery)\b|[なぜ考]|왜|neden|لماذا/.test(low)) return 'thinking-chin';
+      if (/\b(gagal|salah|malu|repot|tepok|keliru|rugi|fail|mistake|wrong)\b|[失敗]|실패|hata|فشل/.test(low)) return 'facepalm-slump';
+      if (/\b(berhasil|menang|hebat|sukses|selamat|juara|lega|melampaui|success|win|great|finally)\b|[成功勝]|성공|başar|نجاح/.test(low)) return 'excited-leap';
+      if (/\b(rahasia|bisik|diam|sembunyi|secret|whisper|quiet|clue)\b|[秘密]|비밀|gizli|سر/.test(low)) return 'secret-whisper';
+      if (/\b(jalan|pindah|lanjut|pergi|menuju|melangkah|walk|move|next|step)\b|[歩進]|걷|yürü|امش/.test(low)) return 'walk-stride';
+      if (/\b(lihat|tunjuk|bukti|fakta|angka|data|grafik|look|proof|fact|data|chart)\b|[見数字]|보|bak|انظر/.test(low)) return 'confident-point';
+      if (idx === 0) return 'presenting-board';
+      if (idx === total - 1) return ctx.mustCliffhanger ? 'shocked-lean-back' : 'excited-leap';
+      const poseCycle = ['presenting-board', 'confident-point', 'secret-whisper', 'thinking-chin', 'shocked-lean-back', 'facepalm-slump', 'walk-stride', 'excited-leap'];
+      return poseCycle[idx % poseCycle.length];
+    };
+
+    const pickShotFraming = (idx, total, prevFraming) => {
+      let pool = [
+        'rule-of-thirds-left (karakter di 30% kiri, papan/properti di 70% kanan)',
+        'dramatic-closeup (pembesaran dekat wajah/bahu untuk hook atau twist emosi)',
+        'two-character-scene (dua karakter berhadapan saling sahut di sepertiga berlawanan)',
+        'rule-of-thirds-right (karakter di 70% kanan, grafik/properti di 30% kiri)',
+        'wide-action-stage (panggung perspektif penuh, kolom latar & bingkai depan)'
+      ];
+      if (isCartoonStory) {
+        pool = [
+          'medium-shot (pinggang ke atas di sepertiga kiri menghadap properti aktif)',
+          'dramatic-closeup (sorot dekat ekspresi wajah, kedipan & lip-sync)',
+          'over-the-shoulder-two-shot (bahu lawan bicara di tepi kiri membingkai subjek utama)',
+          'reaction-cut (komposisi aksi asimetris dengan gestur puncak)'
+        ];
+      } else if (!isStickman) {
+        pool = [
+          'establishing-third-left (subjek utama di 30% kiri + Gentle Glide #world <= 48px)',
+          'detail-closeup (push-in halus 1.05x ke properti & tipografi kunci)',
+          'split-counter-right (subjek bergeser ke 70% kanan untuk pembanding kontras)',
+          'wide-pullback (pull-back 1.01x memperlihatkan kedalaman ruang lengkap)'
+        ];
+      }
+      if (idx === total - 1 && pool.length >= 4) {
+        const lastPick = isStickman ? pool[4] : pool[3];
+        if (lastPick !== prevFraming) return lastPick;
+      }
+      let cand = pool[idx % pool.length];
+      if (cand === prevFraming) cand = pool[(idx + 1) % pool.length];
+      return cand;
     };
 
     const lines = [];
@@ -3898,6 +4043,12 @@
       lines.push(
         `[Bahasa Output: ${langObj.label} (${langObj.code})${langObj.rtl ? ' | Arah Teks: RTL (dir="rtl")' : ''}${langObj.noSpaces ? ' | Pemisah Karakter CJK Tanpa Spasi' : ''}]`
       );
+    }
+    if (isStickman) {
+      lines.push(`[Gaya Stickman Director: ${stStyle.id} ${stStyle.name} | Rig Berartikulasi Penuh + Rotasi 5 Shot Framing Anti-Monoton]`);
+    }
+    if (isCartoonStory) {
+      lines.push(`[Gaya Cartoon & 3D Story: ${csStyle.id} ${csStyle.name} | 100% Anti-Paper + Lingkungan 4 Lapis DoF Statis]`);
     }
     if (isDiorama) {
       lines.push(`[Material Diorama Aktif: ${pdStyle.id} ${pdStyle.name} | materialMode: ${pdStyle.materialMode}]`);
@@ -3912,71 +4063,71 @@
       lines.push(`[Pemicu Penutup: ${ctx.effectiveTriggerLabel}]`);
     }
 
+    let prevFraming = '';
     for (let i = 0; i < beatCount; i++) {
       const t0 = segs[i] ? Number(segs[i][0]) : (totalDur * i) / beatCount;
       const t1 = segs[i] ? Number(segs[i][1]) : (totalDur * (i + 1)) / beatCount;
       const rawLine = chunks[i % chunks.length] || topic;
       const zoneNum = i + 1;
+      const framingLabel = pickShotFraming(i, beatCount, prevFraming);
+      prevFraming = framingLabel;
 
-      let camCue;
-      if (i === 0) {
-        camCue = `Gentle Glide #world ke Zona 1 (sine.inOut 1.1s, skala 1.00 -> 1.03, geser <= 40px, paralel say)`;
-      } else if (i === beatCount - 1) {
-        camCue = `Gentle Pull-Back #world ke Zona ${zoneNum} (sine.inOut 1.1s, skala 1.01, handover autoAlpha:0 0.25s sebelum SEG)`;
-      } else if (i === beatCount - 2 && beatCount >= 4) {
-        camCue = `Gentle Push-In #world ke Zona ${zoneNum} (sine.inOut 1.0s, skala 1.06, geser <= 48px, handover bersih 0.25s)`;
-      } else if (i % 2 === 1) {
-        camCue = `Gentle Pan #world ke Zona ${zoneNum} (sine.inOut 1.1s, geser <= 50px, skala 1.05, handover bersih 0.25s)`;
-      } else {
-        camCue = `Gentle Glide #world Zona ${zoneNum} (sine.inOut 1.0s, skala 1.04, geser <= 45px, handover bersih 0.25s)`;
-      }
+      const camGlide = i === 0
+        ? `Gentle Glide #world Zona 1 (sine.inOut 1.1s, skala 1.00->1.04, geser <= 40px)`
+        : `Gentle Glide #world Zona ${zoneNum} (sine.inOut 1.05s, skala 1.01->1.06, geser <= 50px, handover autoAlpha:0 >= 0.25s sebelum SEG)`;
+      const shotFramingField = `${framingLabel} | ${camGlide}`;
 
       const dirTag = langObj.rtl ? ', dir="rtl"' : '';
-      const cjkTag = langObj.noSpaces ? ' (chunk karakter CJK 2-4 aksara)' : '';
-      let poseCue;
+      const cjkTag = langObj.noSpaces ? ', pemecah karakter CJK' : '';
+      let actingField;
       if (isStickman) {
-        const preset = pickPreset(rawLine, i, beatCount);
-        poseCue = `act('${preset}', ${t0.toFixed(2)}, ${t1.toFixed(2)}, t) + ekspresi wajah sinkron${dirTag}${cjkTag}, properti lama autoAlpha:0 0.25s sebelum SEG`;
+        const pose = pickStickmanPose(rawLine, i, beatCount);
+        actingField = `Pose '${pose}' (Anticipation 0.15s + Follow-Through kepala & aksesori berayun), alis ekspresif, pupil melirik ke properti aktif, kedip 2.8-3.6s, mulut 4 bentuk sinkron kata${dirTag}${cjkTag}`;
+      } else if (isCartoonStory) {
+        actingField = `Rig 2.5D/3D '${csStyle.id}' (bebas kertas), pernapasan torso squash-stretch + kedip alami + pupil melirik + lip-sync 4 bentuk aktif di live(t)${dirTag}${cjkTag}`;
       } else if (isDiorama) {
-        poseCue = i === 0
-          ? `${pdModeMeta.beatLayerCue}${dirTag}${cjkTag}`
-          : (i === beatCount - 1
-            ? `Handover objek segmen sebelumnya selesai 0.25s lebih awal, panggung final (material ${pdStyle.materialMode}) masuk mulus + partikel tanpa filter di live(t)${dirTag}`
-            : `Handover autoAlpha:0 0.25s sebelum segmen baru, paralaks linear #world (material ${pdStyle.materialMode}) + subjek masuk halus${dirTag}`);
+        actingField = i === 0
+          ? `Masuk subjek halus + ${pdModeMeta.beatLayerCue}${dirTag}${cjkTag}`
+          : `Handover objek lama autoAlpha:0 >= 0.25s sebelum SEG, paralaks linear #world (${pdStyle.materialMode}) + gerak di grup tanpa filter${dirTag}`;
       } else if (isCaptionsGs) {
-        poseCue = i === 0
-          ? `Takarir Word-Synced pop masuk${cjkTag}${dirTag} + sorot kata kunci (#FFDD2E / #B91C1C)`
-          : `Ganti ${langObj.noSpaces ? 'chunk 2-4 karakter CJK' : 'chunk 2-3 kata'} sinkron SEG${dirTag} + skala pop aktif di live(t)`;
+        actingField = `Takarir Word-Synced pop 5-frame${cjkTag}${dirTag} + sorot kata aktif (#FFD21F) bebas green-spill`;
       } else {
-        poseCue = `Handover objek sebelumnya autoAlpha:0 0.25s sebelum SEG + masuk subjek stagger 60ms di live(t)${dirTag}`;
+        actingField = `Masuk subjek berstagger 60ms, aksen mikro lokal + gerak periodik murni di live(t)${dirTag}${cjkTag}`;
       }
       if (i === 0 && ctx.isMultiPart) {
-        poseCue += ` + pertahankan desain karakter, palet & latar #world ${ctx.unitLabel.toLowerCase()}`;
+        actingField += ` + kunci konsistensi karakter & palet ${ctx.unitLabel.toLowerCase()}`;
       }
       if (i === beatCount - 1) {
-        poseCue += ` + Isyarat Visual 3 Detik Terakhir (${ctx.effectiveTriggerLabel}): ${ctx.visualTriggerCue}`;
+        actingField += ` + Isyarat 3 Detik Terakhir (${ctx.effectiveTriggerLabel}): ${ctx.visualTriggerCue}`;
       }
 
       const keywords = extractKeywordsMultilingual(rawLine, stopWords, langObj);
-      let propCue = isCaptionsGs
-        ? `Overlay outline tebal #0B0D12 di atas latar #00FF00 (${keywords.join(', ') || topic || 'teks'}${dirTag})`
-        : (isDiorama
-          ? `${pdModeMeta.propPrefix} ${keywords.join(' & ') || topic || 'cerita'} (${pdStyle.materialMode})`
-          : (keywords.length ? `Ilustrasi/ikon ${keywords.join(' & ')} berbayangan kontak` : `Properti visual utama ${topic || 'cerita'}`));
+      let envPropField;
+      if (isCaptionsGs) {
+        envPropField = `Latar chroma #00FF00 murni tanpa spill (${keywords.join(', ') || topic || 'teks'}${dirTag})`;
+      } else if (isCartoonStory) {
+        envPropField = `Lingkungan ruangan 4 lapis (#envBg DoF statis, #envMid, #envStage, #envFg) + properti interaktif ${keywords.join(' & ') || topic || 'cerita'} (${csStyle.materialMode}, bebas kertas)`;
+      } else if (isDiorama) {
+        envPropField = `${pdModeMeta.stageDesc} + ${pdModeMeta.propPrefix} ${keywords.join(' & ') || topic || 'cerita'} (${pdStyle.materialMode}, Zero Filter Shimmer)`;
+      } else {
+        envPropField = `Latar studio 4 lapis (#layerFar..#layerFg, Zero Filter Shimmer) + properti interaktif ${keywords.join(' & ') || topic || 'cerita'} + #groundShadow dinamis`;
+      }
       if (i === beatCount - 1 && !isCaptionsGs) {
-        propCue += ` + ${ctx.triggerObj.propCue}`;
+        envPropField += ` + ${ctx.triggerObj.propCue}`;
       }
 
-      const screenWords = extractScreenWordsMultilingual(rawLine, langObj);
+      const verbatimLine = rawScript
+        ? rawLine
+        : extractScreenWordsMultilingual(rawLine, langObj);
       const numLabel = String(i + 1).padStart(2, '0');
       lines.push(
-        `Beat ${numLabel} (${t0.toFixed(2)}s - ${t1.toFixed(2)}s): [Kamera #world: ${camCue}] + [Pose/Aksi: ${poseCue}] + [Properti: ${propCue}] + [Teks Layar: "${screenWords}"]`
+        `Beat ${numLabel} (${t0.toFixed(2)}s - ${t1.toFixed(2)}s): [Shot Framing & Posisi Karakter: ${shotFramingField}] + [Akting Tubuh, Ekspresi Wajah & Secondary Motion: ${actingField}] + [Latar Lingkungan 4 Lapis & Properti Interaktif: ${envPropField}] + [Takarir Verbatim: "${verbatimLine}"]`
       );
     }
     return lines.join('\n');
   }
 
-  function getStarterPromptGuide(starter, stickmanStyle = 'B1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop') {
+  function getStarterPromptGuide(starter, stickmanStyle = 'SD1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop', cartoonStoryStyle = 'CS1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -3999,8 +4150,10 @@
       ];
     }
     if (id === 'stickman') {
+      const st = getStickmanStyle(stickmanStyle);
+      const cap = getCaptionDisplayStyle(captionStyle);
       return [
-        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): pilih 1 dari 21 gaya (${getStickmanStyle(stickmanStyle).id} = ${getStickmanStyle(stickmanStyle).label} di grup B1-B8 Code Engine, A1-A9 adaptasi Mode A, atau C1-C4 ekstra), dukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) atau putar rig sendi stickman HANYA lewat proxy manual J(), gunakan kamus ACTING_PRESETS via act(presetName, t0, t1, t) + kontak properti panggung, terapkan Word-Synced Caption deterministik WCAG AA pada say(), patuhi Gentle Camera Glide pada #world/lapisan latar (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06 tanpa back.out/elastic), Zero Filter Shimmer (nol osilasi Math.sin dan nol filter blur pada node berfilter SVG / #world, gunakan will-change: transform), dan Clean Scene Handover (properti/panggung lama selesai autoAlpha: 0 minimal 0.25s sebelum SEG[i]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), Audio-First Sync + SFX CC0 ringan (assets/sfx/), dan gerak 100% deterministik lewat live(t).`
+        `- Mesin 09 Stickman Director (references/stickman-director.md, assets/starter-stickman.html): kunci gaya ${st.id} (${st.label}), hapus total stickman lidi kaku dan komposisi diam di CX; gunakan rig karakter berartikulasi penuh (kepala, leher, torso squash-stretch, lengan/tangan gestur jari, kaki/sepatu, #groundShadow dinamis, aksesori berayun secondary motion) lewat proxy J(), rig wajah multi-lapis (alis independen, pupil melirik properti aktif, kedip 2.8-3.6s, mulut 4 bentuk sinkron kata), 8 pose POSE_LIBRARY ber-Anticipation 0.12-0.18s & Follow-Through, rotasi 5 Shot Framing anti-monoton (rule-of-thirds-left, rule-of-thirds-right, dramatic-closeup, two-character-scene, wide-action-stage), 4 mode STYLE_CAP (${cap.id}) + pembobotan kata & tanda baca verbatim + CJK/RTL, Gentle Camera Glide, Zero Filter Shimmer, Clean Scene Handover, serta Hybrid AI Sprite window.STAGE_ASSETS & SFX CC0 deterministik di live(t).`
       ];
     }
     if (id === 'paper-diorama') {
@@ -4015,6 +4168,13 @@
       const gs = getCaptionsGsStyle(captionsGsStyle);
       return [
         `- Mesin 11 Green-Screen Captions (assets/starter-captions-greenscreen.html): kunci gaya takarir terpilih ${gs.id} (${gs.label}: ${gs.visualSpec}), render takarir kinetik Word-Synced 2-3 kata aman dari glue word + pop 5-frame sinkron SEG dan PARA di live(t), latar hijau chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+      ];
+    }
+    if (id === 'cartoon-story') {
+      const cs = getCartoonStoryStyle(cartoonStoryStyle);
+      const cap = getCaptionDisplayStyle(captionStyle);
+      return [
+        `- Mesin 12 Cartoon & 3D Character Story (references/cartoon-story.md, assets/starter-cartoon-story.html): kunci gaya terpilih ${cs.id} (${cs.label} | materialMode: ${cs.materialMode}), 100% BEBAS elemen kertas/diorama (${cs.renderRules}), bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) dengan depth-of-field statis bebas filter shimmer, rotasi 4 shot framing anti-monoton (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut), gerakkan napas + kedip + pupil + lip-sync 4 bentuk aktif di live(t), Gentle Camera Glide, Clean Scene Handover, dan kunci STYLE_CAP = '${cap.id}' + CJK/RTL WCAG AA (>= 4.5:1) di safe zone 9:16.`
       ];
     }
     return [
@@ -4035,6 +4195,7 @@
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
+    const csStyle = getCartoonStoryStyle(spec.cartoonStoryStyle);
     const capStyle = getCaptionDisplayStyle(spec.captionStyle);
     const hasScript = String(scriptText || '').trim();
     const langSel = getOutputLanguage(spec.outputLang);
@@ -4042,31 +4203,35 @@
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
+    const isCartoonStory = starter.id === 'cartoon-story' || concept.id === 'cartoon-story';
     const refParts = String(starter.refs || '').split(',').map(s => s.trim()).filter(Boolean);
     if (isStickman && !refParts.includes('references/stickman-director.md')) refParts.unshift('references/stickman-director.md');
     if (isPaperDiorama && !refParts.includes('references/paper-diorama.md')) refParts.unshift('references/paper-diorama.md');
+    if (isCartoonStory && !refParts.includes('references/cartoon-story.md')) refParts.unshift('references/cartoon-story.md');
     if (!refParts.includes('references/architecture.md')) refParts.push('references/architecture.md');
     const refList = refParts.join(', ');
 
-    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id));
+    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    if (isCartoonStory && starter.id !== 'cartoon-story') starterGuides.push(...getStarterPromptGuide(getStarter('cartoon-story'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
 
     const extraStarterLines = [];
     if (isStickman && starter.id !== 'stickman') extraStarterLines.push('- Starter Referensi Stickman: assets/starter-stickman.html');
     if (isPaperDiorama && starter.id !== 'paper-diorama') extraStarterLines.push('- Starter Referensi Paper Diorama: assets/starter-paper-diorama.html');
     if (isCaptionsGs && starter.id !== 'captions-gs') extraStarterLines.push('- Starter Referensi Green-Screen Captions: assets/starter-captions-greenscreen.html');
+    if (isCartoonStory && starter.id !== 'cartoon-story') extraStarterLines.push('- Starter Referensi Cartoon & 3D Story: assets/starter-cartoon-story.html');
 
     const safeTopicCmd = String(spec.topic || 'topik video').replace(/["`$\r\n]/g, ' ').trim() || 'topik video';
     const hasAiAssets = Boolean(stickmanAssets && (stickmanAssets.bg || (Array.isArray(stickmanAssets.sprites) && stickmanAssets.sprites.length)));
     const stickmanExtraLines = [
       ...(isStickman ? [
-        `- Gaya Stickman Wajib: ${stStyle.id} (${stStyle.label})`,
+        `- Gaya Stickman Director Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})`,
         `- Style-Lock Prompt Gaya ${stStyle.id}: ${stStyle.promptLock}`,
         hasAiAssets
           ? `- Mode Hybrid AI Asset Aktif: window.STAGE_ASSETS berisi ${stickmanAssets.bg ? '1 latar panggung AI' : 'latar vektor'} dan ${(stickmanAssets.sprites || []).length} sprite karakter AI sudah disuntikkan otomatis ke HTML starter/akhir.`
-          : `- Alur Aset Lokal Antigravity/Termux (jika pakai Gemini Image API): jalankan node scripts/generate-stickman-assets.mjs --kind bg --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/bg.png dan node scripts/generate-stickman-assets.mjs --kind sprite --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/sprite.png sebelum menyuntikkan window.STAGE_ASSETS ke index.html final (atau gunakan mode fallback vektor 21 gaya).`
+          : `- Alur Aset Lokal Antigravity/Termux (jika pakai Gemini Image API): jalankan node scripts/generate-stickman-assets.mjs --kind bg --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/bg.png dan node scripts/generate-stickman-assets.mjs --kind sprite --style ${stStyle.id} --topic "${safeTopicCmd}" --ratio ${ratio} --output scratch/sprite.png sebelum menyuntikkan window.STAGE_ASSETS ke index.html final (atau gunakan mode fallback rig vektor berartikulasi penuh).`
       ] : []),
       ...(isPaperDiorama ? [
         `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})`,
@@ -4074,6 +4239,13 @@
         `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}`,
         `- Spesifikasi Tampilan ${pdStyle.id}: ${pdStyle.visualSpec}`,
         `- Style-Lock Visual ${pdStyle.id}: ${pdStyle.promptLock}`
+      ] : []),
+      ...(isCartoonStory ? [
+        `- Gaya Cartoon & 3D Story Terkunci (STYLE_ID): ${csStyle.id} (${csStyle.label})`,
+        `- Mode Material Aktif (materialMode): ${csStyle.materialMode}`,
+        `- Aturan Material Wajib Anti-Paper (renderRules ${csStyle.id}): ${csStyle.renderRules}`,
+        `- Spesifikasi Tampilan ${csStyle.id}: ${csStyle.visualSpec}`,
+        `- Style-Lock Visual ${csStyle.id}: ${csStyle.promptLock}`
       ] : []),
       ...(isCaptionsGs ? [
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
@@ -4119,23 +4291,28 @@
 
     const conceptRecipe = concept.id === 'paper-diorama'
       ? getPaperDioramaConceptRecipe(pdStyle)
-      : concept.recipe;
+      : (concept.id === 'cartoon-story'
+        ? `Cartoon & 3D Character Story (references/cartoon-story.md, preset ${csStyle.id} ${csStyle.name}): ${csStyle.renderRules}`
+        : concept.recipe);
 
     const workflowStep = spec.execMode === 'brief-first'
-      ? 'Ikuti alur SKILL.md: tampilkan Style Brief + rundown detik absolut terlebih dahulu untuk saya setujui sebelum menulis kode.'
+      ? 'Ikuti alur SKILL.md: tampilkan Style Brief + rundown penyutradaraan per segmen SEG terlebih dahulu untuk saya setujui sebelum menulis kode.'
       : 'Susun Style Brief ringkas di awal pesan, lalu langsung bangun output sebagai satu berkas index.html mandiri.';
 
     return [
-      `Gunakan skill bang-motion (SKILL.md) dan patuhi AGENTS.md untuk membuat motion graphic web.`,
+      `Bertindaklah sebagai Sutradara & Animator Profesional menggunakan skill bang-motion (SKILL.md) dan patuhi AGENTS.md untuk membuat motion graphic web.`,
       ``,
-      `=== BAGIAN A: KONTRAK INTI & STANDAR MOTION DESIGNER PROFESIONAL ===`,
-      `- Audio-First Sync & Kunci Verbatim 100%: bila scriptText tersedia, potong teks naskah secara 100% VERBATIM kata demi kata ke dalam elemen caption say(i, ...) sesuai urutan kalimat/segmen SEG (dilarang keras meringkas, menerjemahkan ulang, atau mengganti satu kata pun dari scriptText); teks dan aksi utama muncul di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai), gerak kamera berjalan paralel (tidak menunda say()), puncak aksi tepat pada kata kunci, lalu teks keluar ~0.30 dtk sebelum SEG[i+1].`,
-      `- Pembobotan Waktu Kata & Tanda Baca (live(t)): hitung durasi sorot tiap kata di say()/live(t) berdasarkan panjang karakter efektif (kata panjang lebih lama dari kata 2-3 huruf) ditambah bobot jeda mikro tanda baca (koma/titik koma +1.8, titik/tanda tanya/seru +3.0, elipsis +3.2) alih-alih pembagian waktu rata linear.`,
-      `- Video Bukan Slide PPT: dilarang memakai <section> statis atau fade antar-kartu; wajib ada gerak kamera aktif (#world) dan kedalaman minimal 3 lapis (latar bergradien/bertekstur hidup, subjek utama multi-lapis berbayangan dan pencahayaan konsisten, serta elemen latar depan).`,
-      `- Fisika Keyframe & Zero Dead Frame (live(t)): gunakan kurva akselerasi alami (power3.out, expo.out, atau back.out khusus aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; setiap detik wajib punya gerak hidup mikro yang dihitung murni dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), atau Date.now()).`,
-      `- Gentle Camera Glide (Wajib Semua Starter 01-11): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) dengan kurva easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
-      `- Zero Filter Shimmer (Wajib Semua Starter 01-11): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
-      `- Clean Scene Handover (Wajib Semua Starter 01-11): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
+      `=== BAGIAN A: KONTRAK INTI & STANDAR PENYUTRADARAAN PROFESIONAL ===`,
+      `- Wajib Per Segmen SEG (Sutradara & Animator Profesional): setiap segmen SEG[i] WAJIB merinci keempat unsur berikut secara nyata di adegan:`,
+      `  1. [Shot Framing & Posisi Karakter]: wajib berganti dari segmen sebelumnya (anti-monoton terkunci diam di tengah layar); gunakan rotasi rule-of-thirds-left/right, dramatic-closeup, two-character-scene / over-the-shoulder, dan wide-action-stage.`,
+      `  2. [Akting Tubuh, Ekspresi Wajah & Secondary Motion]: gunakan rig berartikulasi penuh (kepala, leher, torso squash-stretch, lengan/tangan gestur jari, kaki/sepatu, #groundShadow dinamis, aksesori berayun secondary motion) dengan Anticipation (0.12-0.18s) & Follow-Through, alis independen, pupil melirik properti aktif, kedip 2.8-3.6s, dan mulut 4 bentuk sinkron kata.`,
+      `  3. [Latar Lingkungan 4 Lapis & Properti Interaktif]: bangun kedalaman 4 lapis hidup + properti interaktif kontekstual di panggung (atau 100% bebas kertas/diorama untuk gaya non-kertas).`,
+      `  4. [Takarir Verbatim]: bila scriptText tersedia, potong naskah 100% VERBATIM kata demi kata ke dalam say(i, ...) sesuai urutan SEG tanpa meringkas atau mengganti satu kata pun.`,
+      `- Pembobotan Waktu Kata & Tanda Baca (live(t)): hitung durasi sorot tiap kata di say()/live(t) berdasarkan panjang karakter efektif ditambah bobot jeda mikro tanda baca (koma/titik koma +1.8, titik/tanda tanya/seru +3.0, elipsis +3.2), bukan pembagian waktu rata linear; munculkan teks di SEG[i] + 0.12 dan keluarkan ~0.30 dtk sebelum SEG[i+1].`,
+      `- Kontras WCAG AA (>= 4.5:1) & Fisika Keyframe (live(t)): seluruh teks & takarir wajib memenuhi kontras WCAG AA >= 4.5:1; pakai power3.out / expo.out (back.out hanya aksen mikro lokal) + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (nol repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
+      `- Gentle Camera Glide (Wajib Semua Starter 01-12): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) dengan kurva easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
+      `- Zero Filter Shimmer (Wajib Semua Starter 01-12): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
+      `- Clean Scene Handover (Wajib Semua Starter 01-12): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
       portraitNotes,
       `- Anti-Kartu Kaku & Anti-Label Klise: bangun visual konkret dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
       `- Kontrak Durasi Panjang (> 60 Detik): timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir); gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski memuat 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
@@ -4450,6 +4627,10 @@
     return patchStyleIdInHtml(html, styleId, getCaptionsGsStyle);
   }
 
+  function patchCartoonStoryStyleInHtml(html, styleId) {
+    return patchStyleIdInHtml(html, styleId, getCartoonStoryStyle);
+  }
+
   function patchCaptionStyleInHtml(html, capStyleId) {
     const resolved = getCaptionDisplayStyle(capStyleId).id;
     return String(html || '').replace(/(\b(?:const|let|var)\s+STYLE_CAP\s*=\s*['"])[^'"]*(['"])/, `$1${resolved}$2`);
@@ -4485,7 +4666,7 @@
     if (!hasBg && !sprites.length && !props.length) return out;
     const safeObj = {
       mode: assetsPayload.mode || 'hybrid-ai',
-      styleId: assetsPayload.styleId ? getStickmanStyle(assetsPayload.styleId).id : 'B1',
+      styleId: assetsPayload.styleId ? getStickmanStyle(assetsPayload.styleId).id : 'SD1',
       bg: assetsPayload.bg || '',
       sprites,
       props
@@ -4512,10 +4693,12 @@
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
+    const csStyle = getCartoonStoryStyle(spec.cartoonStoryStyle);
     const capStyle = getCaptionDisplayStyle(spec.captionStyle);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
+    const isCartoonStory = starter.id === 'cartoon-story' || concept.id === 'cartoon-story';
     const langSel = getOutputLanguage(spec.outputLang);
     const langObj = resolveOutputLanguage(spec.outputLang, scriptText || spec.points || spec.topic);
     const beatSheet = String(spec.beatSheet || '').trim();
@@ -4524,8 +4707,12 @@
     const templateCode = await loadStarterTemplate(starter);
     const stickmanRefDoc = isStickman ? await loadLocalTextFile('references/stickman-director.md', 80000) : '';
     const paperDioramaRefDoc = isPaperDiorama ? await loadLocalTextFile('references/paper-diorama.md', 60000) : '';
+    const cartoonStoryRefDoc = isCartoonStory ? await loadLocalTextFile('references/cartoon-story.md', 60000) : '';
     const stickmanStarterDoc = (isStickman && starter.id !== 'stickman')
       ? await loadLocalTextFile('assets/starter-stickman.html', 120000)
+      : '';
+    const cartoonStoryStarterDoc = (isCartoonStory && starter.id !== 'cartoon-story')
+      ? await loadLocalTextFile('assets/starter-cartoon-story.html', 120000)
       : '';
 
     const canvasRules = starter.id === 'canvas'
@@ -4538,12 +4725,13 @@
       ].join('\n')
       : (isStickman
         ? [
-          `Aturan Khusus Stickman Director (21 Gaya + Hybrid AI Sprite, references/stickman-director.md):`,
-          `- Kunci const STYLE_ID = '${stStyle.id}'; (${stStyle.label}) dan pertahankan tema, bobot garis, serta kontras caption WCAG AA (>= 4.5:1).`,
-          `- Putar seluruh sendi rig stickman SVG HANYA lewat proxy manual J() (dilarang memakai transformOrigin/rotation GSAP pada sendi), manfaatkan kamus ACTING_PRESETS lewat act(presetName, t0, t1, t), dan lengkapi kontak properti panggung serta prinsip One-World Shotlist (#world) memakai Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Zero Filter Shimmer (nol osilasi Math.sin dan nol filter blur pada node berfilter SVG / #world, will-change: transform), serta Clean Scene Handover (properti/panggung lama selesai autoAlpha: 0 minimal 0.25s sebelum SEG[i]).`,
-          `- Terapkan Word-Synced Caption deterministik pada say() dan dukung window.STAGE_ASSETS = { bg, sprites, props } untuk mode Hybrid AI Sprite dengan fallback otomatis ke rig vektor SVG 21 gaya.`,
-          hasAiAssets ? `- Aset AI Stickman (${stStyle.id}) sudah disiapkan di proyek dan akan disuntikkan otomatis ke window.STAGE_ASSETS pada HTML hasil.` : '',
-          `- Terapkan Audio-First Sync (say di SEG[i]+0.12, puncak aksi di [SEG[i], SEG[i+1]], unsay selesai 0.30 dtk sebelum SEG[i+1]), minimal 3 lapis kedalaman, default 9:16 safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px), deterministik murni di live(t), serta panel #dbg di luar #stage dengan kontrol >= 48px.`
+          `Aturan Khusus Stickman Director (SD1-SD4 + Legacy B1-C4 & Hybrid AI Sprite, references/stickman-director.md):`,
+          `- Kunci const STYLE_ID = '${stStyle.id}'; (${stStyle.label}), hapus total gaya stickman lidi kaku dan komposisi terkunci di CX.`,
+          `- Gunakan rig karakter berartikulasi penuh (kepala, leher, torso squash-stretch, lengan/tangan gestur jari, kaki/sepatu, #groundShadow dinamis, aksesori berayun secondary motion) lewat proxy manual J() tanpa transformOrigin/rotation GSAP.`,
+          `- Terapkan rig wajah multi-lapis (alis independen, pupil melirik properti aktif, kedipan alami 2.8-3.6 dtk, mulut 4 bentuk sinkron kata), 8 pose POSE_LIBRARY ber-Anticipation 0.12-0.18s & Follow-Through, dan rotasi 5 Shot Framing anti-monoton.`,
+          `- Kunci const STYLE_CAP = '${capStyle.id}'; (${capStyle.label}: ${capStyle.renderRules}) + pembobotan kata & jeda tanda baca + CJK/RTL + kontras WCAG AA (>= 4.5:1) di safe zone 9:16.`,
+          `- Dukung window.STAGE_ASSETS = { bg, sprites, props } untuk Hybrid AI Sprite, Gentle Camera Glide, Zero Filter Shimmer, Clean Scene Handover, SFX CC0, serta panel #dbg (>= 48px).`,
+          hasAiAssets ? `- Aset AI Stickman (${stStyle.id}) sudah disiapkan di proyek dan akan disuntikkan otomatis ke window.STAGE_ASSETS pada HTML hasil.` : ''
         ].filter(Boolean).join('\n')
         : (isPaperDiorama
           ? [
@@ -4556,22 +4744,33 @@
             `- Kunci const STYLE_CAP = '${capStyle.id}'; (${capStyle.label}: ${capStyle.renderRules}) beserta dukungan ?capStyle=${capStyle.id} dan window.OPENER.setCapStyle().`,
             `- Terapkan Zero Filter Shimmer (grup berfilter SVG wajib statis atau hanya ikut bergeser linear bersama #world memakai will-change: transform tanpa osilasi Math.sin; taruh gerak lokal di grup saudara tanpa filter dan pastikan nol artefak bilah vertikal gelap di tengah panggung), gerakkan kamera paralaks linear #world deterministik di live(t) dengan Gentle Camera Glide (sine.inOut/power1.inOut 0.9s-1.2s, maks 60px X/Y, skala 1.00-1.06), Clean Scene Handover (autoAlpha: 0 minimal 0.25s sebelum SEG[i]), dan tampilkan Word-Synced Caption VERBATIM berbobot panjang karakter + jeda tanda baca WCAG AA (>= 4.5:1) di zona aman 9:16 (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
           ].join('\n')
-          : (isCaptionsGs
+          : (isCartoonStory
             ? [
-              `Aturan Khusus Green-Screen Captions (4 Gaya GC1-GC4, Chroma #00FF00):`,
-              `- Kunci const STYLE_ID = '${gsStyle.id}'; (${gsStyle.label}: ${gsStyle.visualSpec}).`,
-              `- Style-Lock ${gsStyle.id}: ${gsStyle.promptLock}`,
-              `- Render takarir kinetik Word-Synced 2-3 kata bebas glue word + pop 5-frame sinkron deterministik dengan SEG dan PARA di live(t), mendukung ?style=GC1..GC4, window.OPENER.setStyle(), serta #dStyle (min-height: 48px).`,
-              `- Gunakan latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+              `Aturan Khusus Starter 12 Cartoon & 3D Character Story (CS1-CS4 Non-Kertas, references/cartoon-story.md):`,
+              `- Kunci const STYLE_ID = '${csStyle.id}'; (${csStyle.label} | materialMode: ${csStyle.materialMode}).`,
+              `- ATURAN ANTI-PAPER MUTLAK ${csStyle.id}: ${csStyle.renderRules}`,
+              `- Spesifikasi Tampilan ${csStyle.id}: ${csStyle.visualSpec}`,
+              `- Bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) dengan depth-of-field statis bebas filter shimmer, rotasi 4 shot framing anti-monoton (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut), napas + kedip + pupil + lip-sync 4 bentuk aktif di live(t).`,
+              `- Kunci const STYLE_CAP = '${capStyle.id}'; (${capStyle.label}: ${capStyle.renderRules}), Gentle Camera Glide, Clean Scene Handover, dan WCAG AA >= 4.5:1 di safe zone 9:16.`
             ].join('\n')
-            : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`)));
+            : (isCaptionsGs
+              ? [
+                `Aturan Khusus Green-Screen Captions (4 Gaya GC1-GC4, Chroma #00FF00):`,
+                `- Kunci const STYLE_ID = '${gsStyle.id}'; (${gsStyle.label}: ${gsStyle.visualSpec}).`,
+                `- Style-Lock ${gsStyle.id}: ${gsStyle.promptLock}`,
+                `- Render takarir kinetik Word-Synced 2-3 kata bebas glue word + pop 5-frame sinkron deterministik dengan SEG dan PARA di live(t), mendukung ?style=GC1..GC4, window.OPENER.setStyle(), serta #dStyle (min-height: 48px).`,
+                `- Gunakan latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
+              ].join('\n')
+              : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`))));
 
     const conceptRecipe = concept.id === 'paper-diorama'
       ? getPaperDioramaConceptRecipe(pdStyle)
-      : concept.recipe;
+      : (concept.id === 'cartoon-story'
+        ? `Cartoon & 3D Character Story (references/cartoon-story.md, preset ${csStyle.id} ${csStyle.name}): ${csStyle.renderRules}`
+        : concept.recipe);
 
     const prompt = [
-      `Buat SATU berkas HTML5 mandiri (index.html lengkap, siap dibuka langsung lewat file://) untuk video motion graphics profesional.`,
+      `Bertindaklah sebagai Sutradara & Animator Profesional untuk membuat SATU berkas HTML5 mandiri (index.html lengkap, siap dibuka langsung lewat file://) video motion graphics sinematik.`,
       ``,
       `Spesifikasi Produksi:`,
       `- Topik / Produk: ${spec.topic}`,
@@ -4582,10 +4781,12 @@
       `- Pemicu Interaksi Penutup (Trigger): ${ctx.effectiveTriggerLabel}`,
       `- Isyarat Visual 3 Detik Terakhir (SEG Penutup): ${ctx.visualTriggerCue}`,
       `- Starter Rujukan: ${starter.file} (${starter.name})`,
-      isStickman ? `- Gaya Stickman Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})` : '',
+      isStickman ? `- Gaya Stickman Director Terkunci (STYLE_ID): ${stStyle.id} (${stStyle.label})` : '',
       isPaperDiorama ? `- Gaya Paper Diorama Terkunci (STYLE_ID): ${pdStyle.id} (${pdStyle.label})` : '',
       isPaperDiorama ? `- Mode Material Aktif (materialMode): ${pdStyle.materialMode}` : '',
       isPaperDiorama ? `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}` : '',
+      isCartoonStory ? `- Gaya Cartoon & 3D Story Terkunci (STYLE_ID): ${csStyle.id} (${csStyle.label})` : '',
+      isCartoonStory ? `- Aturan Material Anti-Paper (renderRules ${csStyle.id}): ${csStyle.renderRules}` : '',
       isCaptionsGs ? `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})` : '',
       !isCaptionsGs && starter.id !== 'panggung' ? `- Gaya Bentuk Caption Terkunci (STYLE_CAP): ${capStyle.id} (${capStyle.label} | ${capStyle.renderRules})` : '',
       `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}`,
@@ -4604,21 +4805,23 @@
       scriptText ? `- Naskah VO (WAJIB 100% VERBATIM kata demi kata pada caption say(i, ...) sesuai urutan SEG; DILARANG meringkas, menerjemahkan ulang, atau mengubah satu kata pun):\n${scriptText}` : '- Mode tanpa narasi teks VO.',
       voMeta && voMeta.snippet ? `- Konstanta Timing Audio VO (WAJIB dipakai agar visual mengikuti jeda napas):\n${voMeta.snippet}` : '',
       ``,
-      `Persyaratan Arsitektur & Standar Motion Designer Profesional (WAJIB):`,
-      `1. Audio-First Sync & Verbatim 100%: potong naskah VO secara 100% VERBATIM kata demi kata ke dalam say(i, ...) sesuai urutan SEG (dilarang mengganti/meringkas satu kata pun); bobot durasi sorot tiap kata di live(t) dihitung dari panjang karakter efektif + bobot jeda tanda baca (koma/titik koma +1.8, titik/tanda tanya/seru +3.0, elipsis +3.2), bukan rata linear; munculkan teks di SEG[i] + 0.12 dan keluarkan ~0.30 dtk sebelum SEG[i+1].`,
-      `2. Video bukan slide & kedalaman 3 lapis: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 3 lapis (latar hidup bergradien/bertekstur, subjek multi-lapis berbayangan, serta elemen latar depan).`,
+      `Persyaratan Arsitektur & Standar Penyutradaraan Profesional (WAJIB):`,
+      `1. Wajib Per Segmen SEG: setiap SEG[i] wajib menerapkan [Shot Framing & Posisi Karakter] yang berganti dari segmen sebelumnya (anti-monoton tengah), [Akting Tubuh, Ekspresi Wajah & Secondary Motion] ber-Anticipation 0.12-0.18s + Follow-Through, [Latar Lingkungan 4 Lapis & Properti Interaktif], serta [Takarir Verbatim] 100% kata demi kata pada say(i, ...) dengan bobot karakter + tanda baca (,;:+1.8, .!?+3.0, ...+3.2).`,
+      `2. Kontras WCAG AA (>= 4.5:1) & Video Bukan Slide: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 4 lapis kedalaman dengan kontras teks >= 4.5:1.`,
       `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / expo.out (back.out hanya untuk aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
       `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
       `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol/input/select >= 48px + Export Video).`,
       `6. Kontrak Durasi Panjang (> 60 Detik): timeline dan animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> ditulis tuntas.`,
-      `7. Gentle Camera Glide (Wajib Semua Starter 01-11): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
-      `8. Zero Filter Shimmer (Wajib Semua Starter 01-11): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
-      `9. Clean Scene Handover (Wajib Semua Starter 01-11): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
+      `7. Gentle Camera Glide (Wajib Semua Starter 01-12): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
+      `8. Zero Filter Shimmer (Wajib Semua Starter 01-12): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
+      `9. Clean Scene Handover (Wajib Semua Starter 01-12): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
       canvasRules,
       stickmanRefDoc ? `\nReferensi Wajib Stickman Director (references/stickman-director.md):\n${stickmanRefDoc}` : '',
       paperDioramaRefDoc ? `\nReferensi Wajib Paper Diorama (references/paper-diorama.md):\n${paperDioramaRefDoc}` : '',
+      cartoonStoryRefDoc ? `\nReferensi Wajib Cartoon & 3D Story (references/cartoon-story.md):\n${cartoonStoryRefDoc}` : '',
       templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
       stickmanStarterDoc ? `\nReferensi Template Stickman Director (assets/starter-stickman.html):\n${stickmanStarterDoc}` : '',
+      cartoonStoryStarterDoc ? `\nReferensi Template Cartoon & 3D Story (assets/starter-cartoon-story.html):\n${cartoonStoryStarterDoc}` : '',
       ``,
       `Keluarannya WAJIB HANYA berupa kode HTML utuh mulai dari <!doctype html> sampai </html> tanpa teks pengantar atau penutup di luar kode.`
     ].filter(Boolean).join('\n');
@@ -4647,6 +4850,8 @@
       if (hasAiAssets) {
         cleanHtml = injectStageAssets(cleanHtml, savedAssets);
       }
+    } else if (starter.id === 'cartoon-story' || (isCartoonStory && !isPaperDiorama && !isCaptionsGs)) {
+      cleanHtml = patchCartoonStoryStyleInHtml(cleanHtml, csStyle.id);
     } else if (starter.id === 'paper-diorama' || (isPaperDiorama && !isCaptionsGs)) {
       cleanHtml = patchPaperDioramaStyleInHtml(cleanHtml, pdStyle.id);
     } else if (starter.id === 'captions-gs' || isCaptionsGs) {
@@ -6514,6 +6719,7 @@
     VOICE_DELIVERY_STYLES,
     OUTPUT_LANGUAGES,
     STICKMAN_STYLES,
+    CARTOON_STORY_STYLES,
     PAPER_DIORAMA_STYLES,
     CAPTIONS_GS_STYLES,
     CAPTION_DISPLAY_STYLES,
@@ -6546,6 +6752,7 @@
     buildDefaultVoiceCue,
     buildVoiceDeliveryPrompt,
     getStickmanStyle,
+    getCartoonStoryStyle,
     getPaperDioramaStyle,
     getPaperDioramaModeMeta,
     getPaperDioramaStageDesc,
@@ -6615,6 +6822,7 @@
     extractHtmlCode,
     injectVoDataUrl,
     patchStickmanStyleInHtml,
+    patchCartoonStoryStyleInHtml,
     patchPaperDioramaStyleInHtml,
     patchCaptionsGsStyleInHtml,
     patchCaptionStyleInHtml,

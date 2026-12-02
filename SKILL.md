@@ -152,9 +152,18 @@ dengan akhiran mode/gaya (`-kartun`, `-jurnalisme`, `-katalog`, `-sketsa` = kola
 tanpa akhiran = aksi kontinu; `-panggung` = kartun panggung);
 `starter-canvas-shorts.html` (Paket C) untuk video vertikal/landscape multi-scene
 berbasis HTML5 Canvas 2D `(ctx, s)`; `starter-stickman.html` (Stickman Director)
-untuk animasi karakter stickman 21 gaya (`B1`-`B8` Code Engine, `A1`-`A9` Mode A, `C1`-`C4` ekstra) dengan `ACTING_PRESETS` (`act()`), Word-Synced Caption, One-World Camera (`#world`), Hybrid AI Sprite & rig sendi `J()`; `starter-paper-diorama.html` untuk panggung karton 3D berlapis; serta `starter-captions-greenscreen.html` untuk overlay takarir chroma-key `#00FF00`. Kartun panggung adalah mode explainer (gaya 6),
-bukan kategori sendiri: tujuannya tetap menjelaskan dengan VO, yang berbeda hanya
-cara produksinya.
+untuk animasi karakter berartikulasi penuh 4 preset utama (`SD1`-`SD4`) plus
+kompatibilitas 21 tema legacy (`B1`-`C4`), 8 pose Anticipation/Follow-Through,
+rotasi 5 shot framing anti-monoton, 4 mode `STYLE_CAP`, Word-Synced Caption
+berbobot tanda baca + CJK/RTL, One-World Camera (`#world`), Hybrid AI Sprite
+& rig sendi `J()`; `starter-paper-diorama.html` untuk panggung 3D berlapis
+(`PD1`, `PD5`-`PD8` kertas vs `PD2`-`PD4` non-kertas);
+`starter-captions-greenscreen.html` untuk overlay takarir chroma-key `#00FF00`;
+serta `starter-cartoon-story.html` (Starter #12 Cartoon & 3D Character Story)
+untuk cerita karakter 2.5D/3D (`CS1`-`CS4`) 100% bebas kertas dengan lingkungan
+4 lapis DoF statis. Kartun panggung adalah mode explainer (gaya 6), bukan
+kategori sendiri: tujuannya tetap menjelaskan dengan VO, yang berbeda hanya cara
+produksinya.
 
 | Jenis | Durasi lazim | Ciri | Resep |
 |---|---|---|---|
@@ -165,9 +174,10 @@ cara produksinya.
 | Title / lower third / bumper segmen | 2–6 dtk | elemen kecil di atas footage, masuk-keluar bersih, latar transparan | `techniques.md` |
 | Explainer / video penjelasan | 30–90 dtk | fakta bersumber, entitas tampil, sudut pandang berganti, lima gaya | `references/explainer.md` + starter per gaya |
 | Shorts / klip geometri Canvas 2D | 5–30 dtk | grafis kanvas 2D cepat, audio synth prosedural tanpa aset eksternal, subtitle kata-per-kata, default 9:16 | `assets/starter-canvas-shorts.html` (Paket C di bawah) |
-| Stickman Director (21 Gaya) | 10–60 dtk | 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), `ACTING_PRESETS` (`act()`), Word-Synced Caption, One-World Camera (`#world`), Hybrid AI Sprite (`window.STAGE_ASSETS`) + rig sendi `J()`, SFX CC0 (`assets/sfx/`), default 9:16 | `references/stickman-director.md` + `assets/starter-stickman.html` |
-| Paper Diorama (Karton 3D) | 10–60 dtk | panggung karton 3D >= 4 lapis kedalaman, `feDropShadow` bertingkat, `feTurbulence` serat kertas, paralaks `#world` deterministik, Word-Synced Caption di safe zone 9:16 | `references/paper-diorama.md` + `assets/starter-paper-diorama.html` |
+| Stickman Director (SD1-SD4 + Legacy) | 10–60 dtk | `SD1`-`SD4` + legacy `B1`-`C4`, rig artikulasi penuh `J()` & rig wajah multi-lapis, 8 pose Anticipation/Follow-Through, rotasi 5 shot framing anti-monoton, 4 `STYLE_CAP` + CJK/RTL, One-World `#world`, Hybrid AI Sprite (`window.STAGE_ASSETS`), SFX CC0 (`assets/sfx/`), default 9:16 | `references/stickman-director.md` + `assets/starter-stickman.html` |
+| Paper Diorama (Multi-Material) | 10–60 dtk | `PD1`/`PD5`-`PD8` kertas karton (`paperEdge`, `feTurbulence`, `feDropShadow`) vs `PD2`-`PD4` non-kertas (cat air, clay 3D, voxel `crispEdges`), >= 4 lapis kedalaman, paralaks `#world` deterministik, 4 `STYLE_CAP` + CJK/RTL, default 9:16 | `references/paper-diorama.md` + `assets/starter-paper-diorama.html` |
 | Green-Screen Captions (Chroma #00FF00) | 10–70 dtk | latar chroma `#00FF00` (+ `?bg=dark`/`transparent`), Word-Synced Caption kinetik kontras tinggi anti-spill, terkunci dalam safe zone 9:16 | `assets/starter-captions-greenscreen.html` |
+| Cartoon & 3D Character Story (`CS1`-`CS4`) | 10–180+ dtk | preset `CS1` 2.5D, `CS2` Blocky 3D, `CS3` Soft Clay 3D, `CS4` Ink-Painted Anime; 100% bebas kertas/diorama; lingkungan 4 lapis DoF statis; rotasi 4 shot framing; napas + kedip + pupil + lip-sync 4 bentuk di `live(t)`; 4 `STYLE_CAP` + CJK/RTL | `references/cartoon-story.md` + `assets/starter-cartoon-story.html` |
 
 ## Explainer dan karakter: baca sebelum menentukan shot
 
@@ -271,9 +281,9 @@ adalah fungsi murni `t = tl.time()` (waktu timeline GSAP) di `onUpdate`:
   tinggi), dan objek mengalir (tween JARAK, bukan akumulasi kecepatan per frame)
   menjamin scrub dan render MP4 per frame selalu identik.
 
-## Standar Global Gerak Mulus (Anti-Geter untuk Seluruh 11 Starter)
+## Standar Global Gerak Mulus & Penyutradaraan (Seluruh 12 Starter)
 
-Aturan wajib berikut berlaku untuk seluruh video yang dihasilkan dari starter `01` sampai `11`:
+Aturan wajib berikut berlaku untuk seluruh video yang dihasilkan dari starter `01` sampai `12`:
 
 1. **Gentle Camera Glide:** Perpindahan kamera `#world` antar-segmen `SEG[i]` dibatasi
    maksimal `60px` pada sumbu X/Y dan perubahan skala maksimal `0.06` (`1.00` ke `1.06`)
@@ -289,6 +299,9 @@ Aturan wajib berikut berlaku untuk seluruh video yang dihasilkan dari starter `0
    masuk pada `SEG[i]`, objek adegan sebelumnya wajib sudah selesai keluar (`autoAlpha: 0`)
    minimal `0.25s` sebelum `SEG[i]` dimulai agar tidak pernah ada dua objek adegan
    bertumpuk di layar.
+4. **Standar Penyutradaraan Profesional Per Segmen `SEG`:**
+   - Setiap `SEG[i]` wajib merinci keempat unsur nyata: `[Shot Framing & Posisi Karakter]` (wajib berganti dari segmen sebelumnya, anti-monoton tengah), `[Akting Tubuh, Ekspresi Wajah & Secondary Motion]` (rig berartikulasi/2.5D/3D + Anticipation 0.12-0.18s & Follow-Through + napas/kedip/pupil/lip-sync 4 bentuk di `live(t)`), `[Latar Lingkungan 4 Lapis & Properti Interaktif]` (mematuhi pemisahan Kertas vs Non-Kertas), serta `[Takarir Verbatim]` (potongan 100% kata demi kata naskah aktif berbobot panjang huruf & tanda baca dalam 4 mode `STYLE_CAP` + CJK/RTL WCAG AA >= 4.5:1).
+   - Untuk produksi ber-VO & proyek panjang: gunakan `buildVoiceDeliveryPrompt()` 4 babak + pelafalan asli bahasa target (`OUTPUT_LANGUAGES`) serta mode **Longform Multi-Babak 16:9** saat membuat chapter panjang (`studio.js` + `brief.html`).
 
 ## Hukum #3: Gaya lahir dari tema, bukan dari starter, bukan dari referensi
 
@@ -470,9 +483,10 @@ bagian 1 dan 1b. Ringkasnya:
    tanpa GSAP menyentuh sendi langsung, >= 10 elemen panggung hidup lewat `live(t)`, nol caption overlay,
    teks diegetik), `starter-canvas-shorts.html` (Canvas 2D deterministik bergradasi cahaya berlapis,
    bayangan lembut, transisi mulus ~0.35s antar-adegan, dan Web Audio `SFX` sinkron),
-   `starter-stickman.html` (`references/stickman-director.md`: 21 gaya `B1`-`B8`, `A1`-`A9`, `C1`-`C4`, `ACTING_PRESETS` via `act()`, Word-Synced Caption, One-World Camera `#world`, mode Hybrid AI Sprite via `window.STAGE_ASSETS` atau rig sendi manual `J()`, 6 SFX CC0 ringan di `assets/sfx/`, default `9:16`),
-   `starter-paper-diorama.html` (`references/paper-diorama.md`: panggung karton 3D >= 4 lapis kedalaman dengan `feDropShadow` bertingkat, `feTurbulence`, paralaks `#world` deterministik, Word-Synced Caption, default `9:16`), atau
-   `starter-captions-greenscreen.html` (overlay takarir kinetik Word-Synced berlatar chroma `#00FF00` + `?bg=dark`/`transparent`, default `9:16`).
+   `starter-stickman.html` (`references/stickman-director.md`: `SD1`-`SD4` + legacy `B1`-`C4`, rig artikulasi penuh & wajah multi-lapis via `J()`, 8 pose Anticipation/Follow-Through, rotasi 5 shot framing anti-monoton, 4 mode `STYLE_CAP`, Word-Synced Caption berbobot tanda baca + CJK/RTL, `window.STAGE_ASSETS`, SFX CC0 `assets/sfx/`, default `9:16`),
+   `starter-paper-diorama.html` (`references/paper-diorama.md`: pemisahan tegas `PD1`/`PD5`-`PD8` kertas karton vs `PD2`-`PD4` non-kertas, >= 4 lapis kedalaman, `feDropShadow`, paralaks `#world` deterministik, 4 `STYLE_CAP`, default `9:16`),
+   `starter-captions-greenscreen.html` (overlay takarir kinetik Word-Synced berlatar chroma `#00FF00` + `?bg=dark`/`transparent`, default `9:16`), atau
+   `starter-cartoon-story.html` (`references/cartoon-story.md`: Starter #12 `CS1`-`CS4` 100% bebas kertas/diorama, lingkungan ruangan 4 lapis DoF statis, rotasi 4 shot framing, napas + kedip + pupil + lip-sync 4 bentuk di `live(t)`, 4 `STYLE_CAP` + CJK/RTL, default `9:16`).
    Jika format `9:16`, pastikan seluruh adegan, posisi kamera `(CX, CY)`, dan
    bungkus teks di-reflow vertikal di dalam safe zone (`atas >= 190px`, `bawah >= 260px`, `sisi >= 72px`).
    Semua sudah autoplay + loop tanpa player (`?debug=1` untuk kontrol sentuh HP). Struktur multi-file dan
@@ -580,12 +594,17 @@ bagian 1 dan 1b. Ringkasnya:
       (`power3.out`, `back.out` khusus aksen elemen lokal, `expo.out`) dan stagger 50-90ms; setiap detik
       berisi gerak mikro deterministik di `live(t)` pada `onUpdate`; label
       layar di luar rig, tidak terpotong zoom
-- [ ] **Standar Global Gerak Mulus (Anti-Geter):** perpindahan kamera `#world`
+- [ ] **Standar Global Gerak Mulus (Anti-Geter 12 Starter):** perpindahan kamera `#world`
       antar-segmen `SEG[i]` maks `60px` X/Y dan delta skala maks `0.06` (`1.00`-`1.06`)
       dengan `sine.inOut` atau `power1.inOut` (`0.9s`-`1.2s`) tanpa `back.out`/`elastic`
       di `#world`/latar; nol osilasi `Math.sin` pada node SVG beratribut `filter="url(#...)"`
       (`will-change: transform`); serta objek adegan sebelumnya selesai keluar `autoAlpha: 0`
       minimal `0.25s` sebelum `SEG[i]` dimulai
+- [ ] **Standar Penyutradaraan Profesional:** setiap `SEG[i]` memutar shot framing
+      sinematik tanpa duplikat berurutan, karakter bergerak hidup di `live(t)` (rig
+      artikulasi/2.5D/3D, napas, kedip, pupil, lip-sync), patuh aturan anti-paper
+      pada gaya non-kertas (`CS1`-`CS4`, `PD2`-`PD4`), dan memakai takarir verbatim +
+      4 mode `STYLE_CAP` + CJK/RTL + kontras WCAG AA `>= 4.5:1`
 - [ ] Motion blur berarah pada semua teks masuk/keluar
 - [ ] Latar lahir dari tema (tidak otomatis gelap; terang bisa gradien,
       warna lembut, blok warna, kertas), punya kedalaman (bukan satu warna
@@ -689,14 +708,16 @@ dan buat layer dari belakang ke depan. Build 10 panggung ≈ 1 jam, 0 kredit.
 | `assets/starter-explainer-jurnalisme.html` | EXPLAINER jurnalisme visual: hitam + grain, stiker `#F3EEDD` + tag sumber, Barlow Condensed + Plex Mono, highlighter kuning/merah, `live(t)`, Audio-First Sync |
 | `assets/starter-explainer-katalog.html` | EXPLAINER katalog putih: grid samar, stiker `#F3EEDD` + `.tape`, `live(t)`, Audio-First Sync, Archivo Black + Caveat + Inter |
 | `assets/starter-explainer-sketsa.html` | EXPLAINER sketsa vintage: kertas sepia (tekstur CSS), stiker SVG `#F3EEDD` multiply + `.tape`, Playfair + Garamond + Cinzel, `live(t)`, Audio-First Sync |
-| `references/stickman-director.md` | STICKMAN DIRECTOR: 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), `ACTING_PRESETS` (`act()`), Word-Synced Caption WCAG AA, One-World Shotlist (`#world`), Hybrid AI Sprite (`window.STAGE_ASSETS`), CLI `scripts/generate-stickman-assets.mjs`, rig sendi `J()`, 6 SFX CC0 `assets/sfx/`, `live(t)`, default `9:16` safe zone |
-| `assets/starter-stickman.html` | STICKMAN DIRECTOR: starter HTML mandiri 21 gaya (`B1`-`B8`, `A1`-`A9`, `C1`-`C4`), helper `act(presetName, t0, t1, t)` (10 preset baku), Word-Synced Caption deterministik, Hybrid AI Sprite + rig sendi `J()`, `SFX_CUES` CC0, `window.OPENER` (`setStyle`, `setAssets`, `ACTING_PRESETS`, `act`), panel `?debug=1` (`min-height: 48px` + Export Video) |
-| `references/paper-diorama.md` | PAPER DIORAMA: panduan 8 gaya turunan (`PD1`-`PD4` terkalibrasi dari `cartoon-3d-short` + `PD5`-`PD8` suasana), >= 4 depth layers SVG/voxel, `feDropShadow`, `feTurbulence`, paralaks `#world`, Word-Synced Caption WCAG AA safe zone `9:16`, `window.OPENER` (`setStyle`, `STYLES`) |
-| `assets/starter-paper-diorama.html` | PAPER DIORAMA: starter #10 HTML mandiri 8 gaya (`PD1`-`PD8` via `?style=PD1..PD8`, `applyTheme()`, `setStyle`, `#dStyle`), 5 depth layers + mode `[data-mode="voxel"]` `crispEdges`, `feDropShadow` + `feTurbulence`, paralaks `live(t)`, Word-Synced Caption WCAG AA `9:16`, `?debug=1` (`min-height: 48px` + Export Video) |
+| `references/stickman-director.md` | STICKMAN DIRECTOR: 4 preset pro (`SD1`-`SD4`) + 21 gaya legacy (`B1`-`C4`), rig karakter berartikulasi penuh & wajah multi-lapis `J()`, 8 pose Anticipation/Follow-Through, rotasi 5 shot framing anti-monoton, 4 mode `STYLE_CAP` + CJK/RTL WCAG AA, Hybrid AI Sprite (`window.STAGE_ASSETS`), 6 SFX CC0, `live(t)`, default `9:16` safe zone |
+| `assets/starter-stickman.html` | STICKMAN DIRECTOR: starter #09 HTML mandiri `SD1`-`SD4` + legacy `B1`-`C4`, rig artikulasi + wajah ekspresif, 8 pose `POSE_LIBRARY`, rotasi 5 shot framing, Word-Synced Caption berbobot tanda baca (`STYLE_CAP` 4 mode), Hybrid AI Sprite, `SFX_CUES` CC0, `window.OPENER` (`setStyle`, `setCapStyle`, `setAssets`, `ACTING_PRESETS`, `act`), panel `?debug=1` (`min-height: 48px` + Export Video) |
+| `references/paper-diorama.md` | PAPER DIORAMA: panduan 8 gaya (`PD1`/`PD5`-`PD8` kertas karton vs `PD2`-`PD4` non-kertas: cat air, clay 3D, voxel), >= 4 depth layers SVG/voxel, `feDropShadow`, paralaks `#world`, 4 mode `STYLE_CAP` + CJK/RTL WCAG AA safe zone `9:16`, `window.OPENER` |
+| `assets/starter-paper-diorama.html` | PAPER DIORAMA: starter #10 HTML mandiri 8 gaya (`PD1`-`PD8` via `?style=PD1..PD8`, `applyTheme()`, `setStyle`, `setCapStyle`, `#dStyle`), 5 depth layers + mode `[data-mode="voxel"]` `crispEdges`, paralaks `live(t)`, Word-Synced Caption 4 `STYLE_CAP` WCAG AA `9:16`, `?debug=1` (`min-height: 48px` + Export Video) |
 | `assets/starter-captions-greenscreen.html` | GREEN-SCREEN CAPTIONS: starter #11 HTML mandiri 4 gaya takarir terkalibrasi `skills/captions/` (`GC1`-`GC4` via `?style=GC1..GC4`, `setStyle`, `#dStyle`), latar chroma `#00FF00` (+ `?bg=dark`/`transparent`, `#dBg`, `setBg`), chunking anti-glue-word + pop 5-frame, outline bebas green-spill di safe zone `9:16`, `?debug=1` (`min-height: 48px` + Export Video) |
+| `references/cartoon-story.md` | CARTOON & 3D STORY: panduan starter #12 (`CS1`-`CS4`: 2.5D, Blocky 3D, Clay 3D, Anime) 100% bebas kertas/diorama, lingkungan 4 lapis DoF statis, rotasi 4 shot framing, rig hidup `live(t)`, 4 `STYLE_CAP` + CJK/RTL WCAG AA |
+| `assets/starter-cartoon-story.html` | CARTOON & 3D STORY: starter #12 HTML mandiri `CS1`-`CS4` (?style/?capStyle), 100% anti-paper, 4 lapis ruangan DoF statis, rotasi 4 shot framing tanpa duplikat berurutan, napas + kedip + pupil + lip-sync 4 bentuk di `live(t)`, `?debug=1` (`min-height: 48px` + Export Video), `window.OPENER` lengkap |
 | `assets/sfx/` | 6 berkas efek suara CC0 ringan (< 150 KB: `boing.mp3`, `lever.wav`, `paper.wav`, `pop.mp3`, `shutter.wav`, `swish.wav`) untuk `SFX_CUES` Stickman Director |
 | `assets/starter-canvas-shorts.html` | PAKET C (Canvas 2D Shorts): multi-scene deterministik `(ctx, s)` gradasi pencahayaan berlapis, bayangan lembut, transisi mulus ~0.35s antar-adegan, dual-rasio `9:16` & `16:9`, PRNG `s.rand`, Web Audio `s.sfx` sinkron, `s.caption`, ekspor kanvas langsung |
-| `scripts/generate-stickman-assets.mjs` | TERMUX HELPER: generator CLI latar panggung & sprite Stickman via Gemini API (`gemini-2.5-flash-image` / `imagen-3.0-generate-002`) sesuai style-lock 21 gaya |
+| `scripts/generate-stickman-assets.mjs` | TERMUX HELPER: generator CLI latar panggung & sprite Stickman via Gemini API (`gemini-2.5-flash-image` / `imagen-3.0-generate-002`) sesuai style-lock `SD1`-`SD4` dan legacy `B1`-`C4` |
 | `scripts/serve.py` | dev server no-cache (opsional, butuh Python; hanya bila memakai module lokal) |
 | `scripts/snap.mjs` | VERIFIKASI: potret detik kunci + Numeric Safe-Zone Gate `9:16` (`y >= 190`, `y + height <= 1660`) dengan status `PASS/WARN` non-blokir `16:9` (opsional, butuh Node + puppeteer) |
 | `scripts/vo-pauses.html` | deteksi jeda VO di browser (pengganti ffmpeg silencedetect, tanpa instal) |

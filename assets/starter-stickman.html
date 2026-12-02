@@ -1,114 +1,181 @@
 <!doctype html>
 <html lang="id">
-<!-- Made with the Bang Motion skill v1.19.0 by Bang Tutorial (https://youtube.com/bangtutorial) - MIT - https://github.com/bangtutorial/bang-motion -->
+<!-- Made with the Bang Motion skill v1.20.0 by Bang Tutorial (https://youtube.com/bangtutorial) - MIT - https://github.com/bangtutorial/bang-motion -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starter Stickman Director: 21 Gaya (B1-B8, A1-A9, C1-C4) &amp; Hybrid Sprite</title>
+<title>Starter Stickman Director: Rig Artikulasi Penuh (SD1-SD4 &amp; B1-C4) &amp; Rotasi Shot Sinematik</title>
 <!--
-  Modul Stickman Director Hybrid (references/stickman-director.md):
-    - Mendukung 21 gaya lengkap (B1-B8 Code Engine, A1-A9 adaptasi Mode A, C1-C4 gaya ekstra) via STYLE_ID, ?style=..., dan #dStyle.
-    - Mendukung Hybrid AI Sprite (window.STAGE_ASSETS = { bg, sprites, props }) dengan preload sebelum OPENER.ready = true,
-      atau cadangan rig vektor berlapis 21 tema saat aset gambar kosong.
-    - Kanvas default 9:16 (1080x1920) dengan zona aman .safe (atas >= 190px, bawah >= 260px, sisi >= 72px); dukung ?ratio=16:9.
-    - Audio-First Sync: say() di SEG[i]+0.12, kamera paralel, puncak aksi di [SEG[i], SEG[i+1]], unsay() selesai 0.30 dtk sebelum SEG[i+1].
-    - Determinisme murni di live(t) (nol repeat: -1, Math.random(), Date.now(), atau performance.now()) + SFX_CUES deterministik.
+  Modul Stickman Director Pro (references/stickman-director.md):
+    - Seluruh 25 gaya (SD1-SD4 utama + B1-B8, A1-A9, C1-C4 legacy) memakai rig berartikulasi penuh
+      (kepala ekspresif, leher, torso squash & stretch, lengan bersendi + gestur jari, kaki + sepatu,
+      #groundShadow dinamis, dan aksesori secondary motion), BUKAN stickman lidi kaku.
+    - Rig wajah multi-lapis: alis independen, pupil melirik ke properti/partner aktif, kedip alami
+      2.8-3.6 dtk di live(t), serta mulut 4 bentuk artikulasi sinkron aktivitas kata segmen aktif.
+    - Pustaka 8 pose kontras (POSE_LIBRARY) dengan Anticipation (0.12s-0.18s) & Follow-Through.
+    - Rotasi 5 Shot Framing Sinematik antar-segmen tanpa pengulangan berturut-turut & bebas empty void
+      (lingkungan 4 lapis hidup di setiap shot).
+    - Mendukung 4 gaya caption STYLE_CAP, bobot waktu kata + jeda tanda baca verbatim, Hybrid AI Sprite
+      (window.STAGE_ASSETS), CJK/RTL, Gentle Camera Glide, Zero Filter Shimmer, dan Clean Scene Handover.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@700&family=Cinzel:wght@700&family=IBM+Plex+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --w:1080px;--h:1920px;--stage-bg:#FDFDFC;--ink:#1A1D24;--accent:#C62828;--cap-kw:#B91C1C;
-    --cap-bg:#FDFDFC;--cap-fg:#1A1D24;--cap-border:#1A1D24;--cap-act-bg:#B91C1C;--cap-act-fg:#FFFFFF;--cap-font:"Plus Jakarta Sans",system-ui,sans-serif;
+    --w:1080px;--h:1920px;--stage-bg:#F6F2EA;--ink:#1A1D24;--accent:#C83228;
+    --cap-bg:#181C24;--cap-fg:#F4F6FA;--cap-spoken:#FFFFFF;--cap-border:#FFD15C;
+    --cap-act-bg:#FFD15C;--cap-act-fg:#141820;--cap-kw:#FFD15C;--cap-clean-act:#FFD15C;
+    --cap-outline:#0B0E14;
+    --cap-font:"Plus Jakarta Sans","Noto Sans JP","Noto Sans KR","Noto Sans SC","Noto Sans Arabic",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#0F1218;overflow:hidden}
-  #stage{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;background:var(--stage-bg);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink)}
+  #stage{
+    position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);overflow:hidden;
+    background:var(--stage-bg);font-family:var(--cap-font);color:var(--ink);
+  }
   #world{position:absolute;inset:0;will-change:transform}
-  #scene g[data-name]{will-change:transform}
-  #s2Seg3Props{opacity:0;visibility:hidden}
+  #layerFar,#layerMid,#layerAction,#layerFg{will-change:transform}
+  #shot1,#shot2,#shot3,#shot4{opacity:0;visibility:hidden}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
   #filters{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
   .safe{position:absolute;inset:64px 120px 72px;pointer-events:none}
   [data-ratio="9:16"] .safe{inset:190px 72px 260px}
-  #crtOverlay{
-    position:absolute;inset:0;pointer-events:none;display:none;
-    background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0px,rgba(255,255,255,0) 3px,rgba(0,0,0,.24) 4px);
-    box-shadow:inset 0 0 110px rgba(0,0,0,.55);
+  .vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 110px rgba(10,14,22,.16)}
+  #captionLayer{
+    position:absolute;left:0;right:0;bottom:14px;min-height:118px;
+    display:flex;justify-content:center;align-items:flex-end;pointer-events:none;
   }
-  #pipWrap{
-    position:absolute;right:8px;bottom:148px;width:210px;height:210px;display:none;
-    border-radius:20px;background:#FFF8ED;border:5px solid #1C1A18;box-shadow:0 10px 24px rgba(28,26,24,.18);overflow:hidden;
-  }
-  [data-ratio="16:9"] #pipWrap{right:18px;bottom:126px;width:196px;height:196px}
-  #pipSvg{width:100%;height:100%;display:block}
-  #captionLayer{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;align-items:flex-end;min-height:112px}
   .cap-line{
-    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
-    max-width:min(94%,880px);padding:16px 28px;border-radius:14px;
+    position:absolute;left:50%;bottom:0;transform:translate3d(-50%,0,0);
+    width:max-content;max-width:min(92%,880px);
+    padding:16px 26px;border-radius:16px;
     background:var(--cap-bg);color:var(--cap-fg);border:3px solid var(--cap-border);
-    font-family:var(--cap-font);font-weight:800;font-size:44px;line-height:1.18;text-align:center;
-    letter-spacing:-.01em;opacity:0;box-shadow:0 10px 26px rgba(0,0,0,.16);
+    box-shadow:0 14px 28px rgba(7,10,16,.34);
+    font-family:var(--cap-font);font-weight:800;font-size:44px;line-height:1.24;
+    text-align:center;letter-spacing:-.01em;opacity:0;visibility:hidden;
   }
-  [data-ratio="9:16"] .cap-line{font-size:42px;max-width:96%;padding:14px 24px}
-  .cap-line .w{display:inline-block;white-space:nowrap;margin:0 .1em;padding:2px 8px;border-radius:8px;opacity:0;will-change:transform,opacity}
-  .cap-line .kw{color:var(--cap-kw);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:4px}
-  .cap-line .w.is-active{background:var(--cap-act-bg);color:var(--cap-act-fg);box-shadow:0 3px 0 rgba(0,0,0,.22)}
-  .cap-line .w.is-active .kw{color:inherit;text-decoration:none}
-  #stage[data-style="B6"] .cap-line{
-    background:var(--cap-bg);border-color:var(--cap-border);
-    text-shadow:0 3px 0 #171319;letter-spacing:.01em;
+  .cap-line[dir="rtl"]{direction:rtl;unicode-bidi:isolate;letter-spacing:0}
+  .cap-line[dir="rtl"] .w{letter-spacing:0}
+  .cap-line[data-cjk="1"] .w{margin:2px .02em;padding:2px 4px;letter-spacing:0}
+  [data-ratio="9:16"] .cap-line{font-size:40px;max-width:96%;padding:14px 22px}
+  .cap-line .w{
+    display:inline-block;white-space:nowrap;margin:2px .1em;padding:2px 8px;border-radius:10px;
+    transition:none;
   }
-  #stage[data-style="B7"] .cap-line{border-radius:4px;font-size:36px;letter-spacing:.04em;max-width:65%}
-  #stage[data-style="C4"] .cap-line{border-radius:4px;font-family:"IBM Plex Mono",monospace;letter-spacing:.02em}
+  .cap-line .kw{color:var(--cap-kw);font-weight:800}
+  .cap-line .w.is-spoken{color:var(--cap-spoken)}
+  .cap-line .w.is-active{
+    background:var(--cap-act-bg);color:var(--cap-act-fg);
+    box-shadow:0 4px 0 rgba(8,12,20,.34);transform:translateY(-2px) scale(1.05);
+  }
+  .cap-line .w.is-active .kw{color:var(--cap-act-fg)}
+
+  #stage[data-cap-style="compact-pop"] .cap-line{
+    background:transparent;border:0;box-shadow:none;border-radius:0;
+    padding:6px 12px;max-width:min(88%,820px);font-size:50px;color:#FFFFFF;
+    text-shadow:-3px -3px 0 var(--cap-outline),3px -3px 0 var(--cap-outline),-3px 3px 0 var(--cap-outline),3px 3px 0 var(--cap-outline),0 -3px 0 var(--cap-outline),0 3px 0 var(--cap-outline),-3px 0 0 var(--cap-outline),3px 0 0 var(--cap-outline),0 8px 18px rgba(7,10,16,.65);
+  }
+  [data-ratio="9:16"] #stage[data-cap-style="compact-pop"] .cap-line{font-size:46px;max-width:94%;padding:6px 10px}
+  #stage[data-cap-style="compact-pop"] .cap-line .w{margin:3px .12em;padding:4px 12px;border-radius:12px}
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-hidden-chunk{display:none}
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-spoken{color:#FFFFFF}
+  #stage[data-cap-style="compact-pop"] .cap-line .kw{color:var(--cap-clean-act)}
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-active{
+    background:var(--cap-act-bg);color:var(--cap-act-fg);text-shadow:none;
+    box-shadow:0 6px 0 rgba(8,12,20,.44);
+  }
+  #stage[data-cap-style="compact-pop"] .cap-line .w.is-active .kw{color:var(--cap-act-fg)}
+
+  #stage[data-cap-style="floating-pill"] .cap-line{
+    width:fit-content;max-width:min(76%,720px);padding:12px 24px;border-radius:28px;
+    border-width:2.5px;box-shadow:0 12px 24px rgba(7,10,16,.38);font-size:40px;
+  }
+  [data-ratio="9:16"] #stage[data-cap-style="floating-pill"] .cap-line{font-size:38px;max-width:86%;padding:11px 20px}
+  #stage[data-cap-style="floating-pill"] .cap-line .w.is-hidden-chunk{display:none}
+
+  #stage[data-cap-style="karaoke-clean"] .cap-line{
+    background:transparent;border:0;box-shadow:none;border-radius:0;
+    padding:6px 12px;max-width:min(92%,880px);font-size:46px;color:#FFFFFF;
+    text-shadow:-3px -3px 0 var(--cap-outline),3px -3px 0 var(--cap-outline),-3px 3px 0 var(--cap-outline),3px 3px 0 var(--cap-outline),0 -3px 0 var(--cap-outline),0 3px 0 var(--cap-outline),-3px 0 0 var(--cap-outline),3px 0 0 var(--cap-outline),0 8px 18px rgba(7,10,16,.62);
+  }
+  [data-ratio="9:16"] #stage[data-cap-style="karaoke-clean"] .cap-line{font-size:42px;max-width:96%;padding:6px 10px}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w{margin:2px .1em;padding:2px 6px}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w.is-spoken{color:#FFFFFF}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .kw{color:var(--cap-clean-act)}
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w.is-active{
+    background:transparent;box-shadow:none;color:var(--cap-clean-act);
+    transform:translateY(-3px) scale(1.12);
+  }
+  #stage[data-cap-style="karaoke-clean"] .cap-line .w.is-active .kw{color:var(--cap-clean-act)}
+
+  #stage[data-style="SD4"] .cap-line,#stage[data-style="B6"] .cap-line,#stage[data-style="C3"] .cap-line{
+    font-family:"Archivo Black","Plus Jakarta Sans",sans-serif;letter-spacing:.01em;
+  }
+
   #dbg,#dbg *{box-sizing:border-box}
   #dbg{
     position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);
-    width:min(94vw,840px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
+    width:min(94vw,960px);display:none;flex-wrap:wrap;gap:10px;align-items:center;
     padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.18);
-    color:#F2F4F8;font:600 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;z-index:50;touch-action:manipulation;user-select:none;
+    color:#F2F4F8;font:600 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;z-index:50;
+    touch-action:manipulation;user-select:none;
   }
   #dbg button,#dbg select{
-    min-height:48px;min-width:74px;padding:0 14px;background:#282E3B;color:#fff;
-    border:1px solid rgba(255,255,255,.16);border-radius:10px;font:inherit;cursor:pointer;
+    min-height:48px;min-width:74px;padding:0 14px;background:#282E3B;color:#FFFFFF;
+    border:1px solid rgba(255,255,255,.18);border-radius:10px;font:inherit;cursor:pointer;
     transition:transform .1s,background .15s,opacity .15s;
   }
   #dbg select{min-width:190px;padding-right:10px}
   #dbg button:not(:disabled):hover,#dbg select:not(:disabled):hover{background:#343C4D}
   #dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
   #dbg button:disabled,#dbg select:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
-  #dbg button:focus-visible,#dbg select:focus-visible,#dScrub:focus-visible{outline:2px solid #6B8BFF;outline-offset:2px}
-  #dbg #dExport{min-width:138px;background:#1E3A5F;border-color:rgba(140,185,255,.35);font-variant-numeric:tabular-nums}
+  #dbg button:focus-visible,#dbg select:focus-visible,#dScrub:focus-visible{outline:2px solid #FFD15C;outline-offset:2px}
+  #dbg #dExport{
+    min-width:142px;background:#1E3A5F;border-color:rgba(140,185,255,.35);
+    font-variant-numeric:tabular-nums;
+  }
   #dbg #dExport:not(:disabled):hover{background:#264A78}
-  #dbg #dExport:not(:disabled):active{transform:scale(.96);background:#2E588F}
-  #dbg #dExport[data-rec="1"]{opacity:1;cursor:wait;background:linear-gradient(90deg,#2B5B9E var(--p,0%),#182940 var(--p,0%));border-color:#5C9CE6}
+  #dbg #dExport[data-rec="1"]{
+    opacity:1;cursor:wait;
+    background:linear-gradient(90deg,#2B5B9E var(--p,0%),#182940 var(--p,0%));
+    border-color:#5C9CE6;
+  }
   #dbg #dExport[data-err="1"]{opacity:1;background:#6E2323;border-color:#E07A7A}
-  #dScrub{flex:1 1 180px;min-width:0;height:48px;min-height:48px;margin:0;background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
+  #dScrub{
+    flex:1 1 180px;min-width:0;height:48px;min-height:48px;margin:0;
+    background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none;
+  }
   #dScrub::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.24)}
-  #dScrub::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#6B8BFF;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  #dScrub::-webkit-slider-thumb{
+    -webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;
+    background:#FFD15C;border:2px solid #141820;box-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
   #dScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.24)}
-  #dScrub::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#6B8BFF;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  #dScrub::-moz-range-thumb{
+    width:26px;height:26px;border-radius:50%;
+    background:#FFD15C;border:2px solid #141820;box-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
   #dClock{font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right;font-size:14px;color:#DCE1EC}
-  @media(max-width:600px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}#dbg select{flex:1 1 160px}}
+  @media(max-width:640px){#dbg{padding:10px 12px;gap:8px}#dScrub{order:-1;flex-basis:100%}#dClock{margin-left:auto}#dbg select{flex:1 1 160px}}
   @media(max-width:420px){#dbg #dExport{flex:1 1 100%;order:2}}
 </style>
 </head>
 <body>
-<div id="stage" data-style="B1">
+<div id="stage" data-style="SD1" data-cap-style="compact-pop">
   <svg id="filters"><defs></defs></svg>
   <div id="world">
     <svg id="scene" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
   </div>
-  <div id="crtOverlay" aria-hidden="true"></div>
+  <div class="vignette" id="vignetteEl" aria-hidden="true"></div>
   <div class="safe">
-    <div id="pipWrap" aria-hidden="true">
-      <svg id="pipSvg" viewBox="0 0 210 210"></svg>
-    </div>
     <div id="captionLayer">
-      <div class="say cap-line" id="cap1">Satu ide <span class="kw">sederhana</span> memicu gerak</div>
-      <div class="say cap-line" id="cap2">Tarik tuas dan <span class="kw">mesin</span> bekerja</div>
-      <div class="say cap-line" id="cap3">Target meluncur <span class="kw">tepat</span> waktu</div>
+      <div class="say cap-line" id="cap1">Satu gagasan tajam langsung <span class="kw">mengubah</span> arah cerita</div>
+      <div class="say cap-line" id="cap2">Tetapi angka sebenarnya justru <span class="kw">mengejutkan</span> semua orang</div>
+      <div class="say cap-line" id="cap3">Dua sudut pandang saling <span class="kw">menguji</span> fakta nyata</div>
+      <div class="say cap-line" id="cap4">Bandingkan hasil uji dari <span class="kw">sisi</span> berbeda</div>
+      <div class="say cap-line" id="cap5">Akhirnya keputusan tepat melesat <span class="kw">melampaui</span> target</div>
     </div>
   </div>
 </div>
@@ -116,8 +183,14 @@
 <div id="dbg" role="region" aria-label="Kontrol timeline Stickman Director">
   <button id="dPlay" type="button">Pause</button>
   <button id="dReset" type="button">Reset</button>
-  <select id="dStyle" aria-label="Pilih gaya Stickman B1 sampai C4">
-    <optgroup label="Code Engine (B1-B8)">
+  <select id="dStyle" aria-label="Pilih gaya Stickman Director">
+    <optgroup label="Director Presets (SD1-SD4)">
+      <option value="SD1">SD1 Classic Studio Director</option>
+      <option value="SD2">SD2 Midnight Noir Detective</option>
+      <option value="SD3">SD3 Warm Whiteboard Explainer</option>
+      <option value="SD4">SD4 Vibrant Comic Pop</option>
+    </optgroup>
+    <optgroup label="Code Engine Unified (B1-B8)">
       <option value="B1">B1 Minimal Line Art</option>
       <option value="B2">B2 Colorful Hand-Drawn</option>
       <option value="B3">B3 Retro TV</option>
@@ -127,23 +200,29 @@
       <option value="B7">B7 Pixel Theater</option>
       <option value="B8">B8 Greek Mythology</option>
     </optgroup>
-    <optgroup label="Adaptasi Mode A (A1-A9)">
+    <optgroup label="Adaptasi Mode A Unified (A1-A9)">
       <option value="A1">A1 Classic Black &amp; White</option>
-      <option value="A2">A2 Modern Pop (Kupluk Merah)</option>
-      <option value="A3">A3 Prehistoric Cave (Obor)</option>
+      <option value="A2">A2 Modern Pop</option>
+      <option value="A3">A3 Prehistoric Cave</option>
       <option value="A4">A4 Cozy Storytelling</option>
       <option value="A5">A5 Historical Cartoon</option>
-      <option value="A6">A6 Amber Noir (Hoodie Oranye)</option>
+      <option value="A6">A6 Amber Noir</option>
       <option value="A7">A7 Rubber Hose 1930s</option>
-      <option value="A8">A8 Studio Ghibli (Syal Angin)</option>
-      <option value="A9">A9 Voxel Sandbox (Isometrik)</option>
+      <option value="A8">A8 Studio Ghibli</option>
+      <option value="A9">A9 Voxel Sandbox</option>
     </optgroup>
-    <optgroup label="Gaya Ekstra (C1-C4)">
+    <optgroup label="Gaya Ekstra Unified (C1-C4)">
       <option value="C1">C1 Whiteboard Marker</option>
-      <option value="C2">C2 Chalkboard (Kapur)</option>
+      <option value="C2">C2 Chalkboard</option>
       <option value="C3">C3 Kinetic Stick Fight</option>
       <option value="C4">C4 Technical Blueprint</option>
     </optgroup>
+  </select>
+  <select id="dCapStyle" aria-label="Pilih bentuk caption">
+    <option value="compact-pop">Compact Pop (2-3 Kata)</option>
+    <option value="floating-pill">Floating Pill (Kapsul)</option>
+    <option value="karaoke-clean">Karaoke Clean (Tanpa Kotak)</option>
+    <option value="diorama-card">Diorama Card (Kartu Penuh)</option>
   </select>
   <input id="dScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
   <span id="dClock">0.00s</span>
@@ -157,255 +236,253 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
 
-/* ---------- KONFIGURASI HYBRID ASSET, RASIO, 21 GAYA & AUDIO-FIRST ---------- */
 window.STAGE_ASSETS = window.STAGE_ASSETS || { bg: '', sprites: [], props: [] };
-const ASPECT = '9:16'; /* Default 9:16 (1080x1920); ubah ke '16:9' atau uji via ?ratio=16:9 */
-const STYLE_ID = 'B1'; /* Kunci tema gaya bawaan (B1-B8, A1-A9, C1-C4); dapat dioverride via ?style= */
+const ASPECT = '9:16';
+const STYLE_ID = 'SD1';
+const STYLE_CAP = 'compact-pop';
+const CAP_STYLES = ['compact-pop', 'floating-pill', 'karaoke-clean', 'diorama-card'];
+const SHOT_FRAMINGS = [
+  'rule-of-thirds-left',
+  'dramatic-closeup',
+  'two-character-scene',
+  'rule-of-thirds-right',
+  'wide-action-stage'
+];
 const RATIO = q.get('ratio') === '16:9' ? '16:9' : (q.get('ratio') === '9:16' ? '9:16' : ASPECT);
 const PORTRAIT = RATIO === '9:16';
 const W = PORTRAIT ? 1080 : 1920;
 const H = PORTRAIT ? 1920 : 1080;
 const CX = W / 2;
 const CY = H / 2;
-const SEG = [0, 5.2, 10.6];
-const PARA = [0, 5.2, 10.6];
-const DUR = 16;
+const SEG = [0, 3.6, 7.2, 10.8, 14.4];
+const PARA = [0, 3.6, 7.2, 10.8, 14.4];
+const DUR = 18.0;
 
-const THEMES = {
-  B1: {
-    code: 'B1', name: 'Minimal Line Art',
-    stageBg: '#FDFDFC', skyTop: '#FDFDFC', skyBot: '#F7F8FA', hill: '#ECEFF3',
-    floor: '#F2F4F7', floorEdge: '#23395B', ink: '#1A1D24', strokeW: 5,
-    headFill: '#FDFDFC', headStroke: '#1A1D24', limbColor: '#1A1D24', limbFar: '#525B6B',
-    accent: '#D94136', accent2: '#F4C430', accent3: '#2F9E66',
-    panelBg: '#FFFFFF', panelStroke: '#1A1D24', shadowCol: '#1A1D24',
-    capBg: '#FDFDFC', capFg: '#1A1D24', capKw: '#B91C1C', capBorder: '#1A1D24',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    grid: true
+/* Token caption terverifikasi WCAG AA >= 4.5:1 */
+const CAP_PRESETS = {
+  darkStudio: {
+    capBg: '#181C24', capFg: '#F4F6FA', capSpoken: '#FFFFFF', capBorder: '#FFD15C',
+    capActBg: '#FFD15C', capActFg: '#141820', capKw: '#FFD15C', capCleanAct: '#FFD15C', capOutline: '#0B0E14'
   },
-  B2: {
-    code: 'B2', name: 'Colorful Hand-Drawn',
-    stageBg: '#F6EFE2', skyTop: '#F8F2E7', skyBot: '#EDE2CE', hill: '#DDD0B7',
-    floor: '#DFAA4B', floorEdge: '#221D19', ink: '#221D19', strokeW: 6,
-    headFill: '#FFFDF8', headStroke: '#221D19', limbColor: '#221D19', limbFar: '#5A4E44',
-    accent: '#D46A4C', accent2: '#6E9475', accent3: '#547C99',
-    panelBg: '#FFF9EC', panelStroke: '#221D19', shadowCol: '#3A2E23',
-    capBg: '#FFF9EC', capFg: '#1E1A16', capKw: '#A8381E', capBorder: '#221D19',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif'
+  noirSlate: {
+    capBg: '#0D1320', capFg: '#EEF3FA', capSpoken: '#FFFFFF', capBorder: '#FFC857',
+    capActBg: '#FFC857', capActFg: '#0E1420', capKw: '#FFC857', capCleanAct: '#FFC857', capOutline: '#090D16'
   },
-  B3: {
-    code: 'B3', name: 'Retro TV',
-    stageBg: '#0F1218', skyTop: '#0F1218', skyBot: '#181E29', hill: '#1F2633',
-    floor: '#232B38', floorEdge: '#9AA3B2', ink: '#F2F4F8', strokeW: 9,
-    headFill: '#F2F4F8', headStroke: '#F2F4F8', limbColor: '#F2F4F8', limbFar: '#9AA3B2',
-    accent: '#E04F45', accent2: '#F0A830', accent3: '#6B8BFF',
-    panelBg: '#19202C', panelStroke: '#9AA3B2', shadowCol: '#05070A',
-    capBg: '#141821', capFg: '#F7F9FC', capKw: '#FF8A80', capBorder: '#9AA3B2',
-    fontHead: '"IBM Plex Mono",monospace', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    crt: true, blankHead: true
+  warmLight: {
+    capBg: '#FFFDF8', capFg: '#161B26', capSpoken: '#0F131C', capBorder: '#1D4ED8',
+    capActBg: '#1D4ED8', capActFg: '#FFFFFF', capKw: '#B42318', capCleanAct: '#FDE047', capOutline: '#0B0E14'
   },
-  B4: {
-    code: 'B4', name: 'Survival Thriller',
-    stageBg: '#141E2B', skyTop: '#121B28', skyBot: '#213145', hill: '#293B52',
-    floor: '#31465C', floorEdge: '#F0B938', ink: '#F8F9FA', strokeW: 10,
-    headFill: '#F8F9FA', headStroke: '#0D131C', limbColor: '#0E141D', limbFar: '#1D2938',
-    accent: '#CF3B32', accent2: '#F0B938', accent3: '#6CA2C9',
-    panelBg: '#1B2838', panelStroke: '#0D131C', shadowCol: '#070B11',
-    capBg: '#121B28', capFg: '#FFF9F0', capKw: '#FCD34D', capBorder: '#F0B938',
-    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    whiteGloves: true
-  },
-  B5: {
-    code: 'B5', name: 'Avatar Explainer',
-    stageBg: '#F5EFE4', skyTop: '#F8F3EA', skyBot: '#EAE1D0', hill: '#DCD1BC',
-    floor: '#E3D5BC', floorEdge: '#1C1A18', ink: '#1C1A18', strokeW: 7,
-    headFill: '#FFFDF7', headStroke: '#1C1A18', limbColor: '#1C1A18', limbFar: '#574F47',
-    accent: '#D1382E', accent2: '#E39A2D', accent3: '#2C728F',
-    panelBg: '#FFF8ED', panelStroke: '#1C1A18', shadowCol: '#2A231C',
-    capBg: '#FFF8ED', capFg: '#1A1816', capKw: '#B91C1C', capBorder: '#1C1A18',
-    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    presenterPip: true
-  },
-  B6: {
-    code: 'B6', name: 'Dynamic Meme',
-    stageBg: '#F2E5CE', skyTop: '#F5EAD6', skyBot: '#E5D3B4', hill: '#D6BE97',
-    floor: '#C9AE82', floorEdge: '#1E171C', ink: '#1E171C', strokeW: 13,
-    headFill: '#FFFDF7', headStroke: '#1E171C', limbColor: '#1E171C', limbFar: '#4B3E47',
-    accent: '#D6453A', accent2: '#E89B3C', accent3: '#3A7D8C',
-    panelBg: '#FFF9EE', panelStroke: '#1E171C', shadowCol: '#241B21',
-    capBg: '#171319', capFg: '#FFFFFF', capKw: '#FBBF24', capBorder: '#FFFFFF',
-    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Archivo Black","Plus Jakarta Sans",sans-serif'
-  },
-  B7: {
-    code: 'B7', name: 'Pixel Theater',
-    stageBg: '#141926', skyTop: '#141926', skyBot: '#1D2538', hill: '#232D44',
-    floor: '#263044', floorEdge: '#71C4C0', ink: '#FFF0CC', strokeW: 8,
-    headFill: '#F4F6FA', headStroke: '#0C101C', limbColor: '#F4F6FA', limbFar: '#C7CBD2',
-    accent: '#71C4C0', accent2: '#F2B84B', accent3: '#E06C62',
-    panelBg: '#1C2436', panelStroke: '#71C4C0', shadowCol: '#080C14',
-    capBg: '#111622', capFg: '#FFF0CC', capKw: '#71C4C0', capBorder: '#71C4C0',
-    fontHead: '"IBM Plex Mono",monospace', fontCap: '"IBM Plex Mono",monospace',
-    pixelMode: true
-  },
-  B8: {
-    code: 'B8', name: 'Greek Mythology',
-    stageBg: '#E7EEF5', skyTop: '#2A5C8A', skyBot: '#E6D6BC', hill: '#C9B491',
-    floor: '#F2E6D0', floorEdge: '#2B1D14', ink: '#2B1D14', strokeW: 8,
-    headFill: '#FFF3DF', headStroke: '#2B1D14', limbColor: '#2B1D14', limbFar: '#5E4230',
-    accent: '#E5AD3B', accent2: '#B84A32', accent3: '#2A5C8A',
-    panelBg: '#FAF0DD', panelStroke: '#2B1D14', shadowCol: '#2B1D14',
-    capBg: '#241812', capFg: '#FFF6E0', capKw: '#FCD34D', capBorder: '#E5AD3B',
-    fontHead: '"Cinzel",Georgia,serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    greekMode: true
-  },
-  A1: {
-    code: 'A1', name: 'Classic Black & White',
-    stageBg: '#FFFFFF', skyTop: '#FFFFFF', skyBot: '#FFFFFF', hill: '#FFFFFF',
-    floor: '#FFFFFF', floorEdge: '#111111', ink: '#111111', strokeW: 6,
-    headFill: '#FFFFFF', headStroke: '#111111', limbColor: '#111111', limbFar: '#444444',
-    accent: '#E11D48', accent2: '#EAB308', accent3: '#2563EB',
-    panelBg: '#FFFFFF', panelStroke: '#111111', shadowCol: '#111111',
-    capBg: '#FFFFFF', capFg: '#111111', capKw: '#BE123C', capBorder: '#111111',
-    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    hollowClean: true
-  },
-  A2: {
-    code: 'A2', name: 'Modern Pop',
-    stageBg: '#F8FAFC', skyTop: '#FFFFFF', skyBot: '#F1F5F9', hill: '#E2E8F0',
-    floor: '#F1F5F9', floorEdge: '#06B6D4', ink: '#141820', strokeW: 7,
-    headFill: '#FFFFFF', headStroke: '#141820', limbColor: '#141820', limbFar: '#475569',
-    accent: '#06B6D4', accent2: '#FACC15', accent3: '#E11D48',
-    panelBg: '#FFFFFF', panelStroke: '#0E7490', shadowCol: '#0F172A',
-    capBg: '#F8FAFC', capFg: '#141820', capKw: '#0E7490', capBorder: '#0E7490',
-    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    perspGrid: true, modeA2: true
-  },
-  A3: {
-    code: 'A3', name: 'Prehistoric Cave',
-    stageBg: '#593E2B', skyTop: '#4A3121', skyBot: '#7A5438', hill: '#65452D',
-    floor: '#8C6441', floorEdge: '#2B1B12', ink: '#FFF7E8', strokeW: 8,
-    headFill: '#FFFDF7', headStroke: '#1C140E', limbColor: '#1C140E', limbFar: '#3B281B',
-    accent: '#E86A28', accent2: '#F6B83B', accent3: '#8B5E34',
-    panelBg: '#F5E7CE', panelStroke: '#2B1B12', shadowCol: '#1C120B',
-    capBg: '#2B1B12', capFg: '#FFF7E8', capKw: '#FCD34D', capBorder: '#E86A28',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    modeA3: true
-  },
-  A4: {
-    code: 'A4', name: 'Cozy Storytelling',
-    stageBg: '#FDE8D7', skyTop: '#FFE9D6', skyBot: '#F7C9AA', hill: '#E4B093',
-    floor: '#D99E7D', floorEdge: '#3D2C24', ink: '#241E1A', strokeW: 6,
-    headFill: '#FFFFFF', headStroke: '#241E1A', limbColor: '#241E1A', limbFar: '#52433B',
-    accent: '#D96B43', accent2: '#F2B84B', accent3: '#5C9EAD',
-    panelBg: '#FFF8EE', panelStroke: '#241E1A', shadowCol: '#3D2C24',
-    capBg: '#FFF8EE', capFg: '#241E1A', capKw: '#B8431E', capBorder: '#241E1A',
-    fontHead: '"Plus Jakarta Sans",system-ui,sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    modeA4: true
-  },
-  A5: {
-    code: 'A5', name: 'Historical Cartoon',
-    stageBg: '#CFE6F2', skyTop: '#7DB5D8', skyBot: '#E8E2CE', hill: '#8CA876',
-    floor: '#D7C096', floorEdge: '#261C15', ink: '#261C15', strokeW: 7,
-    headFill: '#FFFDF8', headStroke: '#261C15', limbColor: '#1F1813', limbFar: '#4F3E32',
-    accent: '#B93829', accent2: '#DDA43F', accent3: '#3B6E8C',
-    panelBg: '#FFF7E6', panelStroke: '#261C15', shadowCol: '#261C15',
-    capBg: '#261C15', capFg: '#FFF9EC', capKw: '#FACC15', capBorder: '#DDA43F',
-    fontHead: '"Cinzel",Georgia,serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    modeA5: true, blackMittens: true
-  },
-  A6: {
-    code: 'A6', name: 'Amber Noir',
-    stageBg: '#160E1A', skyTop: '#160E1A', skyBot: '#29172E', hill: '#211226',
-    floor: '#2F1D34', floorEdge: '#F59E0B', ink: '#FFF4DC', strokeW: 8,
-    headFill: '#0F0A12', headStroke: '#FFF4DC', limbColor: '#0F0A12', limbFar: '#322238',
-    accent: '#E85D2A', accent2: '#F59E0B', accent3: '#A855F7',
-    panelBg: '#231629', panelStroke: '#F59E0B', shadowCol: '#09050B',
-    capBg: '#160E1A', capFg: '#FFF4DC', capKw: '#FBBF24', capBorder: '#F59E0B',
-    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    modeA6: true
-  },
-  A7: {
-    code: 'A7', name: 'Rubber Hose 1930s',
-    stageBg: '#E6E2D5', skyTop: '#EAE4D3', skyBot: '#CFD3C8', hill: '#B6BEB1',
-    floor: '#A8B1A3', floorEdge: '#22211E', ink: '#1C1B18', strokeW: 7,
-    headFill: '#FBF8EF', headStroke: '#1C1B18', limbColor: '#1C1B18', limbFar: '#46443D',
-    accent: '#A94438', accent2: '#C79C48', accent3: '#5A7670',
-    panelBg: '#F4EFE4', panelStroke: '#1C1B18', shadowCol: '#2A2924',
-    capBg: '#F4EFE4', capFg: '#1C1B18', capKw: '#992D22', capBorder: '#1C1B18',
-    fontHead: '"Cinzel",Georgia,serif', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    modeA7: true, rubberHose: true, pieEyes: true
-  },
-  A8: {
-    code: 'A8', name: 'Studio Ghibli',
-    stageBg: '#63B3ED', skyTop: '#5EA8E6', skyBot: '#DCEEF8', hill: '#68A357',
-    floor: '#7EB767', floorEdge: '#2E5936', ink: '#1D2922', strokeW: 6,
-    headFill: '#FFF8E7', headStroke: '#2C2623', limbColor: '#2C2623', limbFar: '#594E48',
-    accent: '#D6453A', accent2: '#F2B84B', accent3: '#3B82A6',
-    panelBg: '#F7F5EA', panelStroke: '#2E5936', shadowCol: '#244028',
-    capBg: '#F7F5EA', capFg: '#1D2922', capKw: '#B91C1C', capBorder: '#2E5936',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    modeA8: true
-  },
-  A9: {
-    code: 'A9', name: 'Voxel Sandbox',
-    stageBg: '#84C7F2', skyTop: '#7EC2EE', skyBot: '#D6EEFB', hill: '#5A9E4B',
-    floor: '#7D5A3B', floorEdge: '#5A9E4B', ink: '#1B2518', strokeW: 10,
-    headFill: '#FFFFFF', headStroke: '#1B2518', limbColor: '#1B2518', limbFar: '#3B4837',
-    accent: '#3B82F6', accent2: '#F59E0B', accent3: '#4D8E3E',
-    panelBg: '#F0F7EC', panelStroke: '#1B2518', shadowCol: '#1B2518',
-    capBg: '#1B2518', capFg: '#FFFDF5', capKw: '#93C5FD', capBorder: '#5A9E4B',
-    fontHead: '"IBM Plex Mono",monospace', fontCap: '"IBM Plex Mono",monospace',
-    modeA9: true, voxelMode: true
-  },
-  C1: {
-    code: 'C1', name: 'Whiteboard Marker',
-    stageBg: '#FFFFFF', skyTop: '#FFFFFF', skyBot: '#F8FAFC', hill: '#F1F5F9',
-    floor: '#F1F5F9', floorEdge: '#161B22', ink: '#161B22', strokeW: 6,
-    headFill: '#FFFFFF', headStroke: '#161B22', limbColor: '#161B22', limbFar: '#475569',
-    accent: '#DC2626', accent2: '#2563EB', accent3: '#16A34A',
-    panelBg: '#FFFFFF', panelStroke: '#161B22', shadowCol: '#334155',
-    capBg: '#FFFFFF', capFg: '#161B22', capKw: '#B91C1C', capBorder: '#161B22',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    whiteboard: true, drawReveal: true
-  },
-  C2: {
-    code: 'C2', name: 'Chalkboard',
-    stageBg: '#1E382B', skyTop: '#1B3327', skyBot: '#244334', hill: '#294D3B',
-    floor: '#294D3B', floorEdge: '#E8E4C9', ink: '#FAF8F0', strokeW: 7,
-    headFill: '#1E382B', headStroke: '#F4F1DE', limbColor: '#F4F1DE', limbFar: '#C9C6B3',
-    accent: '#F2CC8F', accent2: '#E07A5F', accent3: '#81B29A',
-    panelBg: '#244032', panelStroke: '#F4F1DE', shadowCol: '#0F1F17',
-    capBg: '#192E24', capFg: '#FAF8F0', capKw: '#FDE68A', capBorder: '#8D5B34',
-    fontHead: '"Caveat","Plus Jakarta Sans",cursive', fontCap: '"Plus Jakarta Sans",system-ui,sans-serif',
-    chalkboard: true
-  },
-  C3: {
-    code: 'C3', name: 'Kinetic Stick Fight',
-    stageBg: '#ECEFF4', skyTop: '#E5E9F0', skyBot: '#D8DEE9', hill: '#CBD5E1',
-    floor: '#CBD5E1', floorEdge: '#111318', ink: '#111318', strokeW: 11,
-    headFill: '#111318', headStroke: '#111318', limbColor: '#111318', limbFar: '#3B4252',
-    accent: '#E11D48', accent2: '#F59E0B', accent3: '#2563EB',
-    panelBg: '#FFFFFF', panelStroke: '#111318', shadowCol: '#0F172A',
-    capBg: '#121216', capFg: '#FFFFFF', capKw: '#FBBF24', capBorder: '#E11D48',
-    fontHead: '"Archivo Black","Plus Jakarta Sans",sans-serif', fontCap: '"Archivo Black","Plus Jakarta Sans",sans-serif',
-    fightMode: true
-  },
-  C4: {
-    code: 'C4', name: 'Technical Blueprint',
-    stageBg: '#0E3460', skyTop: '#0B2B52', skyBot: '#113E73', hill: '#154A8A',
-    floor: '#123D70', floorEdge: '#64DFDF', ink: '#F0F7FF', strokeW: 5,
-    headFill: '#0E3460', headStroke: '#E8F3FF', limbColor: '#E8F3FF', limbFar: '#93C5FD',
-    accent: '#64DFDF', accent2: '#FDE047', accent3: '#38BDF8',
-    panelBg: '#0B2545', panelStroke: '#64DFDF', shadowCol: '#061529',
-    capBg: '#0B2545', capFg: '#F0F7FF', capKw: '#64DFDF', capBorder: '#64DFDF',
-    fontHead: '"IBM Plex Mono",monospace', fontCap: '"IBM Plex Mono",monospace',
-    blueprint: true
+  comicPop: {
+    capBg: '#14131A', capFg: '#FFF9EC', capSpoken: '#FFFFFF', capBorder: '#FFDE3B',
+    capActBg: '#FFDE3B', capActFg: '#14131A', capKw: '#FFDE3B', capCleanAct: '#FFDE3B', capOutline: '#0B0A10'
   }
 };
 
-const rawStyle = (q.get('style') || STYLE_ID || 'B1').toUpperCase();
-let ACTIVE_STYLE = THEMES[rawStyle] ? rawStyle : 'B1';
-let CUR_THEME = THEMES[ACTIVE_STYLE];
+function makeTheme(id, name, cfg) {
+  const cap = CAP_PRESETS[cfg.cap || 'darkStudio'];
+  return {
+    id, name,
+    stageBg: cfg.stageBg,
+    vignette: cfg.dark ? 'inset 0 0 150px rgba(3,6,14,.62)' : 'inset 0 0 110px rgba(20,24,36,.15)',
+    skyTop: cfg.skyTop,
+    skyBot: cfg.skyBot,
+    wallArch: cfg.wallArch,
+    hillCol: cfg.hillCol,
+    floor: cfg.floor,
+    floorEdge: cfg.floorEdge,
+    gridOpacity: cfg.gridOpacity ?? 0.25,
+    halftoneOpacity: cfg.halftoneOpacity ?? 0,
+    crisp: Boolean(cfg.crisp),
+    ink: cfg.ink,
+    skin: cfg.skin || '#FFFDF9',
+    shirt: cfg.shirt || '#FFFFFF',
+    jacket: cfg.jacket,
+    jacketShade: cfg.jacketShade,
+    pants: cfg.pants || '#1E2430',
+    shoe: cfg.shoe || '#141820',
+    sole: cfg.sole || '#E8DFCF',
+    hair: cfg.hair || '#1E222B',
+    accent: cfg.accent,
+    accent2: cfg.accent2,
+    accent3: cfg.accent3,
+    panelBg: cfg.panelBg,
+    panelStroke: cfg.panelStroke,
+    shadowCol: cfg.shadowCol || '#141820',
+    accessory: cfg.accessory || 'tie',
+    ...cap
+  };
+}
+
+/* Seluruh 25 gaya (SD1-SD4 + B1-B8 + A1-A9 + C1-C4) berjalan di rig artikulasi penuh & 5 shot framing */
+const THEMES = {
+  SD1: makeTheme('SD1', 'Classic Studio Director', {
+    cap: 'darkStudio', stageBg: '#F6F2EA', skyTop: '#FBF9F4', skyBot: '#EAE3D5', wallArch: '#E2D9C8', hillCol: '#D6CCBA',
+    floor: '#D8CEBC', floorEdge: '#2A2F3A', gridOpacity: 0.35, ink: '#1A1D24',
+    jacket: '#243044', jacketShade: '#1A2333', accent: '#C83228', accent2: '#F5B82E', accent3: '#2B5B84',
+    panelBg: '#FFFFFF', panelStroke: '#1E2430', accessory: 'tie'
+  }),
+  SD2: makeTheme('SD2', 'Midnight Noir Detective', {
+    dark: true, cap: 'noirSlate', stageBg: '#0E1422', skyTop: '#0C1220', skyBot: '#1B263B', wallArch: '#172133', hillCol: '#131C2D',
+    floor: '#1F2B40', floorEdge: '#F4B23E', gridOpacity: 0.14, ink: '#EEF3FA', skin: '#F6F2EA', shirt: '#D8E1EE',
+    jacket: '#2B364B', jacketShade: '#1C2536', pants: '#141B29', shoe: '#0D121B', sole: '#64748B',
+    accent: '#F4B23E', accent2: '#DC3E36', accent3: '#60A5FA', panelBg: '#172133', panelStroke: '#F4B23E',
+    shadowCol: '#04070E', accessory: 'fedora'
+  }),
+  SD3: makeTheme('SD3', 'Warm Whiteboard Explainer', {
+    cap: 'warmLight', stageBg: '#FCFBF7', skyTop: '#FFFFFF', skyBot: '#F3F0E6', wallArch: '#EAE5D8', hillCol: '#E1DACB',
+    floor: '#E6E0D2', floorEdge: '#1D4ED8', gridOpacity: 0.55, ink: '#161B26', skin: '#FFFFFF', shirt: '#EFF6FF',
+    jacket: '#1E3A8A', jacketShade: '#172554', pants: '#1E293B', shoe: '#0F172A', sole: '#DBEAFE',
+    accent: '#C82828', accent2: '#1D4ED8', accent3: '#15803D', panelBg: '#FFFFFF', panelStroke: '#1E293B', accessory: 'scarf'
+  }),
+  SD4: makeTheme('SD4', 'Vibrant Comic Pop', {
+    cap: 'comicPop', stageBg: '#FFF5DC', skyTop: '#FFF9E8', skyBot: '#F7E3B5', wallArch: '#EFD08E', hillCol: '#E7C170',
+    floor: '#E6BD6A', floorEdge: '#16141A', gridOpacity: 0, halftoneOpacity: 0.24, ink: '#16141A', skin: '#FFFDF7', shirt: '#FFF9EC',
+    jacket: '#2563EB', jacketShade: '#1D4ED8', pants: '#16141A', shoe: '#E03A2E', sole: '#FFF9EC',
+    accent: '#E03A2E', accent2: '#F5B800', accent3: '#0EA5E9', panelBg: '#FFFDF7', panelStroke: '#16141A', accessory: 'cap'
+  }),
+  B1: makeTheme('B1', 'Minimal Line Art', {
+    cap: 'warmLight', stageBg: '#F9FAF8', skyTop: '#FDFDFC', skyBot: '#EEF1F5', wallArch: '#E6EAEF', hillCol: '#DCE2E9',
+    floor: '#E8ECF2', floorEdge: '#23395B', gridOpacity: 0.45, ink: '#1A1D24',
+    jacket: '#23395B', jacketShade: '#182842', accent: '#D94136', accent2: '#F4C430', accent3: '#2F9E66',
+    panelBg: '#FFFFFF', panelStroke: '#1A1D24', accessory: 'tie'
+  }),
+  B2: makeTheme('B2', 'Colorful Hand-Drawn', {
+    cap: 'darkStudio', stageBg: '#F6EFE2', skyTop: '#F8F2E7', skyBot: '#EDE2CE', wallArch: '#E4D5B8', hillCol: '#D6C4A1',
+    floor: '#DFAA4B', floorEdge: '#221D19', gridOpacity: 0.16, ink: '#221D19',
+    jacket: '#D46A4C', jacketShade: '#A94D33', accent: '#547C99', accent2: '#F4C430', accent3: '#6E9475',
+    panelBg: '#FFF9EC', panelStroke: '#221D19', accessory: 'scarf'
+  }),
+  B3: makeTheme('B3', 'Retro TV', {
+    dark: true, cap: 'noirSlate', stageBg: '#0F1218', skyTop: '#0F1218', skyBot: '#181E29', wallArch: '#222A39', hillCol: '#1A212E',
+    floor: '#232B38', floorEdge: '#9AA3B2', gridOpacity: 0.12, halftoneOpacity: 0.16, ink: '#F2F4F8', shirt: '#E2E8F0',
+    jacket: '#334155', jacketShade: '#1E293B', accent: '#E04F45', accent2: '#F0A830', accent3: '#6B8BFF',
+    panelBg: '#19202C', panelStroke: '#9AA3B2', shadowCol: '#05070A', accessory: 'tie'
+  }),
+  B4: makeTheme('B4', 'Survival Thriller', {
+    dark: true, cap: 'noirSlate', stageBg: '#141E2B', skyTop: '#121B28', skyBot: '#213145', wallArch: '#293B52', hillCol: '#1C293A',
+    floor: '#31465C', floorEdge: '#F0B938', gridOpacity: 0.10, ink: '#F8F9FA', shirt: '#CBD5E1',
+    jacket: '#1E293B', jacketShade: '#0F172A', accent: '#CF3B32', accent2: '#F0B938', accent3: '#6CA2C9',
+    panelBg: '#1B2838', panelStroke: '#F0B938', shadowCol: '#070B11', accessory: 'fedora'
+  }),
+  B5: makeTheme('B5', 'Avatar Explainer', {
+    cap: 'darkStudio', stageBg: '#F5EFE4', skyTop: '#F8F3EA', skyBot: '#EAE1D0', wallArch: '#E0D3BC', hillCol: '#D4C5AA',
+    floor: '#E3D5BC', floorEdge: '#1C1A18', gridOpacity: 0.24, ink: '#1C1A18',
+    jacket: '#2C728F', jacketShade: '#1E5268', accent: '#D1382E', accent2: '#E39A2D', accent3: '#3F8E65',
+    panelBg: '#FFF8ED', panelStroke: '#1C1A18', accessory: 'tie'
+  }),
+  B6: makeTheme('B6', 'Dynamic Meme', {
+    cap: 'comicPop', stageBg: '#F2E5CE', skyTop: '#F5EAD6', skyBot: '#E5D3B4', wallArch: '#DFC59A', hillCol: '#D2B380',
+    floor: '#C9AE82', floorEdge: '#1E171C', gridOpacity: 0, halftoneOpacity: 0.22, ink: '#1E171C',
+    jacket: '#D6453A', jacketShade: '#A93228', accent: '#E89B3C', accent2: '#FFDE3B', accent3: '#3A7D8C',
+    panelBg: '#FFF9EE', panelStroke: '#1E171C', accessory: 'cap'
+  }),
+  B7: makeTheme('B7', 'Pixel Theater', {
+    dark: true, cap: 'noirSlate', crisp: true, stageBg: '#141926', skyTop: '#141926', skyBot: '#1D2538', wallArch: '#232D44', hillCol: '#192133',
+    floor: '#263044', floorEdge: '#71C4C0', gridOpacity: 0.24, ink: '#FFF0CC', shirt: '#E2E8F0',
+    jacket: '#2D6A68', jacketShade: '#1E4C4A', accent: '#71C4C0', accent2: '#F2B84B', accent3: '#E06C62',
+    panelBg: '#1C2436', panelStroke: '#71C4C0', shadowCol: '#080C14', accessory: 'cap'
+  }),
+  B8: makeTheme('B8', 'Greek Mythology', {
+    cap: 'darkStudio', stageBg: '#E7EEF5', skyTop: '#3B6EA5', skyBot: '#E6D6BC', wallArch: '#DFCEAF', hillCol: '#C9B491',
+    floor: '#F2E6D0', floorEdge: '#2B1D14', gridOpacity: 0, ink: '#2B1D14', skin: '#FFF3DF', shirt: '#FFF8EE',
+    jacket: '#B84A32', jacketShade: '#8E3522', accent: '#E5AD3B', accent2: '#2A5C8A', accent3: '#8B6D43',
+    panelBg: '#FAF0DD', panelStroke: '#2B1D14', accessory: 'scarf'
+  }),
+  A1: makeTheme('A1', 'Classic Black & White', {
+    cap: 'warmLight', stageBg: '#F4F4F2', skyTop: '#FFFFFF', skyBot: '#ECECE8', wallArch: '#E2E2DC', hillCol: '#D4D4CC',
+    floor: '#E5E5DF', floorEdge: '#111111', gridOpacity: 0.25, ink: '#111111',
+    jacket: '#1C1E22', jacketShade: '#0E1014', accent: '#E11D48', accent2: '#EAB308', accent3: '#2563EB',
+    panelBg: '#FFFFFF', panelStroke: '#111111', accessory: 'tie'
+  }),
+  A2: makeTheme('A2', 'Modern Pop', {
+    cap: 'warmLight', stageBg: '#F8FAFC', skyTop: '#FFFFFF', skyBot: '#EFF6FF', wallArch: '#E2E8F0', hillCol: '#CBD5E1',
+    floor: '#E2E8F0', floorEdge: '#06B6D4', gridOpacity: 0.35, ink: '#141820',
+    jacket: '#FACC15', jacketShade: '#EAB308', accent: '#E11D48', accent2: '#06B6D4', accent3: '#2563EB',
+    panelBg: '#FFFFFF', panelStroke: '#0E7490', accessory: 'cap'
+  }),
+  A3: makeTheme('A3', 'Prehistoric Cave', {
+    dark: true, cap: 'comicPop', stageBg: '#593E2B', skyTop: '#4A3121', skyBot: '#7A5438', wallArch: '#65452D', hillCol: '#503521',
+    floor: '#8C6441', floorEdge: '#2B1B12', gridOpacity: 0, ink: '#FFF7E8',
+    jacket: '#B46936', jacketShade: '#8B4D24', accent: '#E86A28', accent2: '#F6B83B', accent3: '#8B5E34',
+    panelBg: '#F5E7CE', panelStroke: '#2B1B12', shadowCol: '#1C120B', accessory: 'scarf'
+  }),
+  A4: makeTheme('A4', 'Cozy Storytelling', {
+    cap: 'darkStudio', stageBg: '#FDE8D7', skyTop: '#FFE9D6', skyBot: '#F7C9AA', wallArch: '#ECC0A2', hillCol: '#DFA683',
+    floor: '#D99E7D', floorEdge: '#3D2C24', gridOpacity: 0.14, ink: '#241E1A',
+    jacket: '#5C9EAD', jacketShade: '#3E7B89', accent: '#D96B43', accent2: '#F2B84B', accent3: '#6C8F6A',
+    panelBg: '#FFF8EE', panelStroke: '#241E1A', accessory: 'scarf'
+  }),
+  A5: makeTheme('A5', 'Historical Cartoon', {
+    cap: 'darkStudio', stageBg: '#CFE6F2', skyTop: '#7DB5D8', skyBot: '#E8E2CE', wallArch: '#D8CEB6', hillCol: '#8CA876',
+    floor: '#D7C096', floorEdge: '#261C15', gridOpacity: 0, ink: '#261C15',
+    jacket: '#B93829', jacketShade: '#8F271B', accent: '#DDA43F', accent2: '#3B6E8C', accent3: '#688754',
+    panelBg: '#FFF7E6', panelStroke: '#261C15', accessory: 'fedora'
+  }),
+  A6: makeTheme('A6', 'Amber Noir', {
+    dark: true, cap: 'noirSlate', stageBg: '#160E1A', skyTop: '#160E1A', skyBot: '#29172E', wallArch: '#211226', hillCol: '#1B0E20',
+    floor: '#2F1D34', floorEdge: '#F59E0B', gridOpacity: 0.12, ink: '#FFF4DC', skin: '#EFE9DE',
+    jacket: '#E85D2A', jacketShade: '#C2410C', accent: '#F59E0B', accent2: '#E85D2A', accent3: '#A855F7',
+    panelBg: '#231629', panelStroke: '#F59E0B', shadowCol: '#09050B', accessory: 'fedora'
+  }),
+  A7: makeTheme('A7', 'Rubber Hose 1930s', {
+    cap: 'darkStudio', stageBg: '#E6E2D5', skyTop: '#EAE4D3', skyBot: '#CFD3C8', wallArch: '#C4C8BC', hillCol: '#B6BEB1',
+    floor: '#A8B1A3', floorEdge: '#22211E', gridOpacity: 0.15, ink: '#1C1B18', skin: '#FBF8EF',
+    jacket: '#2B2B28', jacketShade: '#1A1A18', accent: '#A94438', accent2: '#C79C48', accent3: '#5A7670',
+    panelBg: '#F4EFE4', panelStroke: '#1C1B18', accessory: 'tie'
+  }),
+  A8: makeTheme('A8', 'Studio Ghibli', {
+    cap: 'darkStudio', stageBg: '#63B3ED', skyTop: '#5EA8E6', skyBot: '#DCEEF8', wallArch: '#B8DEC2', hillCol: '#68A357',
+    floor: '#7EB767', floorEdge: '#2E5936', gridOpacity: 0, ink: '#1D2922', skin: '#FFF8E7',
+    jacket: '#3B82A6', jacketShade: '#285F7C', accent: '#D6453A', accent2: '#F2B84B', accent3: '#4F8B53',
+    panelBg: '#F7F5EA', panelStroke: '#2E5936', accessory: 'scarf'
+  }),
+  A9: makeTheme('A9', 'Voxel Sandbox', {
+    cap: 'comicPop', crisp: true, stageBg: '#84C7F2', skyTop: '#7EC2EE', skyBot: '#D6EEFB', wallArch: '#9EC58F', hillCol: '#5A9E4B',
+    floor: '#7D5A3B', floorEdge: '#5A9E4B', gridOpacity: 0.2, ink: '#1B2518',
+    jacket: '#3B82F6', jacketShade: '#1D4ED8', accent: '#F59E0B', accent2: '#4D8E3E', accent3: '#E11D48',
+    panelBg: '#F0F7EC', panelStroke: '#1B2518', accessory: 'cap'
+  }),
+  C1: makeTheme('C1', 'Whiteboard Marker', {
+    cap: 'warmLight', stageBg: '#FFFFFF', skyTop: '#FFFFFF', skyBot: '#F1F5F9', wallArch: '#E2E8F0', hillCol: '#CBD5E1',
+    floor: '#E8EDF3', floorEdge: '#161B22', gridOpacity: 0.42, ink: '#161B22',
+    jacket: '#2563EB', jacketShade: '#1D4ED8', accent: '#DC2626', accent2: '#2563EB', accent3: '#16A34A',
+    panelBg: '#FFFFFF', panelStroke: '#161B22', accessory: 'tie'
+  }),
+  C2: makeTheme('C2', 'Chalkboard', {
+    dark: true, cap: 'noirSlate', stageBg: '#1E382B', skyTop: '#1B3327', skyBot: '#244334', wallArch: '#2C513F', hillCol: '#224031',
+    floor: '#294D3B', floorEdge: '#E8E4C9', gridOpacity: 0.22, ink: '#FAF8F0', shirt: '#F4F1DE',
+    jacket: '#436954', jacketShade: '#2F4D3D', accent: '#F2CC8F', accent2: '#E07A5F', accent3: '#81B29A',
+    panelBg: '#244032', panelStroke: '#F4F1DE', shadowCol: '#0F1F17', accessory: 'scarf'
+  }),
+  C3: makeTheme('C3', 'Kinetic Stick Fight', {
+    cap: 'comicPop', stageBg: '#ECEFF4', skyTop: '#E5E9F0', skyBot: '#D8DEE9', wallArch: '#CBD5E1', hillCol: '#B8C4D4',
+    floor: '#CBD5E1', floorEdge: '#111318', gridOpacity: 0.20, halftoneOpacity: 0.22, ink: '#111318',
+    jacket: '#1E2430', jacketShade: '#0F131A', accent: '#E11D48', accent2: '#F59E0B', accent3: '#2563EB',
+    panelBg: '#FFFFFF', panelStroke: '#111318', accessory: 'cap'
+  }),
+  C4: makeTheme('C4', 'Technical Blueprint', {
+    dark: true, cap: 'noirSlate', stageBg: '#0E3460', skyTop: '#0B2B52', skyBot: '#113E73', wallArch: '#174D8C', hillCol: '#13427A',
+    floor: '#123D70', floorEdge: '#64DFDF', gridOpacity: 0.45, ink: '#F0F7FF', shirt: '#DBEAFE',
+    jacket: '#1D4ED8', jacketShade: '#1E3A8A', accent: '#64DFDF', accent2: '#FDE047', accent3: '#38BDF8',
+    panelBg: '#0B2545', panelStroke: '#64DFDF', shadowCol: '#061529', accessory: 'tie'
+  })
+};
+
+function normalizeStyle(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (THEMES[clean]) return clean;
+  return THEMES[STYLE_ID] ? STYLE_ID : 'SD1';
+}
+
+function normalizeCapStyle(code) {
+  const clean = String(code || '').trim().toLowerCase();
+  if (CAP_STYLES.includes(clean)) return clean;
+  return CAP_STYLES.includes(STYLE_CAP) ? STYLE_CAP : 'compact-pop';
+}
+
+let CUR_STYLE = normalizeStyle(q.get('style') || STYLE_ID);
+let CUR_THEME = THEMES[CUR_STYLE];
+let CUR_CAP_STYLE = normalizeCapStyle(q.get('capStyle') || STYLE_CAP);
 
 document.documentElement.dataset.ratio = RATIO;
 document.documentElement.style.setProperty('--w', W + 'px');
@@ -418,56 +495,7 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-/* ---------- MOTION BLUR BERARAH & WORD SPLIT CAPTION ---------- */
-const defs = $('#filters defs');
-let fc = 0;
-function makeBlur() {
-  const id = 'mb' + (fc++), NS = 'http://www.w3.org/2000/svg';
-  const f = document.createElementNS(NS, 'filter');
-  f.id = id;
-  f.setAttribute('x', '-70%');
-  f.setAttribute('y', '-70%');
-  f.setAttribute('width', '240%');
-  f.setAttribute('height', '240%');
-  const g = document.createElementNS(NS, 'feGaussianBlur');
-  g.setAttribute('stdDeviation', '0 0');
-  f.appendChild(g);
-  defs.appendChild(f);
-  return { url: `url(#${id})`, node: g };
-}
-function blurTween(tlObj, targets, at, from, to, dur, { ease = 'power3.out', ax = 1, ay = .08 } = {}) {
-  const b = makeBlur(), o = { v: from };
-  tlObj.set(targets, { filter: b.url }, at);
-  tlObj.to(o, {
-    v: to, duration: dur, ease,
-    onUpdate() { b.node.setAttribute('stdDeviation', `${(o.v * ax).toFixed(2)} ${(o.v * ay).toFixed(2)}`); }
-  }, at);
-  tlObj.set(targets, { filter: 'none' }, at + dur);
-}
-const VERT = { ax: .1, ay: 1 };
-
-$$('.cap-line').forEach(el => {
-  const out = [];
-  el.childNodes.forEach(n => {
-    if (n.nodeType === 3) {
-      n.textContent.split(/\s+/).filter(Boolean).forEach(w => {
-        const s = document.createElement('span');
-        s.className = 'w';
-        s.textContent = w;
-        out.push(s);
-      });
-    } else {
-      const s = document.createElement('span');
-      s.className = 'w';
-      s.appendChild(n.cloneNode(true));
-      out.push(s);
-    }
-  });
-  el.textContent = '';
-  out.forEach(s => el.appendChild(s));
-});
-
-/* ---------- PEMBANTU SVG & RIG SENDI MANUAL J() ---------- */
+/* Pembantu SVG & proxy sendi manual J() (GSAP dilarang memutar sendi langsung) */
 const NS = 'http://www.w3.org/2000/svg';
 const XL = 'http://www.w3.org/1999/xlink';
 const S = $('#scene');
@@ -498,7 +526,6 @@ const IMG = (href, x, y, w, h, p = S, a = {}) => {
   return n;
 };
 
-/* Proxy sendi manual: GSAP hanya men-tween {x, y, r}, live(t) menulis {lx, ly, lr, sx, sy}. */
 const ALL_JOINTS = [];
 function J(el, tx = 0, ty = 0) {
   const j = {
@@ -518,1052 +545,850 @@ function J(el, tx = 0, ty = 0) {
 
 const defsS = N('defs', {}, S);
 const skyGrad = N('linearGradient', { id: 'skyG', x1: 0, y1: 0, x2: 0, y2: 1 }, defsS);
-const stopTop = N('stop', { offset: 0, 'stop-color': CUR_THEME.skyTop }, skyGrad);
-const stopBot = N('stop', { offset: 1, 'stop-color': CUR_THEME.skyBot }, skyGrad);
-const patGrid = N('pattern', { id: 'paperGrid', width: 64, height: 64, patternUnits: 'userSpaceOnUse' }, defsS);
-N('path', { d: 'M 64 0 L 0 0 0 64', fill: 'none', stroke: 'rgba(76,90,105,0.065)', 'stroke-width': 1.2 }, patGrid);
-const patBpMinor = N('pattern', { id: 'bpGrid', width: 32, height: 32, patternUnits: 'userSpaceOnUse' }, defsS);
-N('path', { d: 'M 32 0 L 0 0 0 32', fill: 'none', stroke: 'rgba(100,223,223,0.16)', 'stroke-width': 1 }, patBpMinor);
-const patBpMajor = N('pattern', { id: 'bpGridMajor', width: 128, height: 128, patternUnits: 'userSpaceOnUse' }, defsS);
-N('rect', { width: 128, height: 128, fill: 'url(#bpGrid)' }, patBpMajor);
-N('path', { d: 'M 128 0 L 0 0 0 128', fill: 'none', stroke: 'rgba(100,223,223,0.34)', 'stroke-width': 2 }, patBpMajor);
+const stopTop = N('stop', { offset: '0%', 'stop-color': CUR_THEME.skyTop }, skyGrad);
+const stopBot = N('stop', { offset: '100%', 'stop-color': CUR_THEME.skyBot }, skyGrad);
 
-/* ---------- PANGGUNG & KAMERA ---------- */
-const tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
-const world = $('#world');
-const scenes = [];
-const LIVE_LOOPS = [];
-const BUMPS = [];
+const patGrid = N('pattern', { id: 'studioGrid', width: 72, height: 72, patternUnits: 'userSpaceOnUse' }, defsS);
+N('path', { d: 'M 72 0 L 0 0 0 72', fill: 'none', stroke: 'rgba(30,41,59,0.08)', 'stroke-width': 1.4 }, patGrid);
+
+const patDots = N('pattern', { id: 'comicDots', width: 28, height: 28, patternUnits: 'userSpaceOnUse' }, defsS);
+N('circle', { cx: 14, cy: 14, r: 2.6, fill: 'rgba(22,20,26,0.16)' }, patDots);
+
+/* Filter bayangan statis khusus arsitektur diam (Zero Filter Shimmer) */
+const shotShadowF = N('filter', { id: 'shotShadow', x: '-14%', y: '-14%', width: '128%', height: '128%' }, defsS);
+N('feDropShadow', { dx: '0', dy: '14', stdDeviation: '10', 'flood-color': '#090D16', 'flood-opacity': '0.22' }, shotShadowF);
+
+const PARALLAX_LAYERS = [];
+function addDepthLayer(id, depth) {
+  const el = G({ id, 'data-depth': String(depth) }, S);
+  PARALLAX_LAYERS.push({ el, depth });
+  return el;
+}
+
+const layerFar = addDepthLayer('layerFar', 0.24);
+const layerMid = addDepthLayer('layerMid', 0.52);
+const layerAction = addDepthLayer('layerAction', 1.00);
+const layerFg = addDepthLayer('layerFg', 1.28);
+
 const THEME_REFS = {
-  skies: [], grids: [], bpGrids: [], perspGrids: [], hills: [], floors: [], floorEdges: [],
-  titles: [], cards: [], accents: [], accent2s: [], accent3s: [], greekCols: [],
-  a3Caves: [], a6Lamps: [], a9Blocks: [], c1Frames: [], c2Frames: [], c4Dims: [],
-  characters: [], hybridBgs: [], hybridSprites: [], hybridProps: [],
-  strokes: [], fillsStroke: [], strokeAccents: [], rayLines: []
+  gridRects: [], halftoneRects: [], wallArches: [], hills: [], floors: [], floorEdges: [],
+  panels: [], accents: [], accent2s: [], accent3s: [],
+  characters: [], hybridBgs: [], hybridSprites: [], hybridProps: [], fgItems: []
 };
+const LIVE_LOOPS = [];
+const CAM = { x: CX - 18, y: CY + 8, z: 1.00 };
+const GY = PORTRAIT ? 1275 : 805;
+const OV_X = -320;
+const OV_W = W + 640;
+const OV_R = W + 320;
 
-function scene(name) {
-  const g = G({ 'data-name': name }, S);
-  g.style.display = 'none';
-  const sc = {
-    name, g,
-    cam: { x: CX, y: CY, z: 1.1, ox: 0, oy: 0, bx: 0, by: 0 },
-    apply() {
-      const c = sc.cam;
-      g.setAttribute('transform', `translate(${(CX - (c.x + c.ox + c.bx) * c.z).toFixed(2)},${(CY - (c.y + c.oy + c.by) * c.z).toFixed(2)}) scale(${c.z.toFixed(4)})`);
-    }
-  };
-  sc.apply();
-  scenes.push(sc);
-  return sc;
+/* Lingkungan Studio 4 Lapis Kaya Visual (DILARANG latar kosong polos / empty void) */
+{
+  R(OV_X, -320, OV_W, H + 640, 'url(#skyG)', 0, layerFar);
+  THEME_REFS.gridRects.push(R(OV_X, -320, OV_W, H + 640, 'url(#studioGrid)', 0, layerFar, { opacity: CUR_THEME.gridOpacity }));
+  THEME_REFS.halftoneRects.push(R(OV_X, -320, OV_W, H + 640, 'url(#comicDots)', 0, layerFar, { opacity: CUR_THEME.halftoneOpacity }));
+
+  const farStat = G({ filter: 'url(#shotShadow)' }, layerFar);
+  const archW = PORTRAIT ? 840 : 1240;
+  THEME_REFS.wallArches.push(R(CX - archW / 2, PORTRAIT ? 210 : 76, archW, GY - (PORTRAIT ? 230 : 96), CUR_THEME.wallArch, 28, farStat, { opacity: 0.72 }));
+  /* Jendela panorama berbingkai di dinding jauh */
+  const winW = PORTRAIT ? 480 : 700;
+  const winY = PORTRAIT ? 275 : 125;
+  THEME_REFS.panels.push(R(CX - winW / 2, winY, winW, PORTRAIT ? 280 : 210, CUR_THEME.panelBg, 22, farStat, { opacity: 0.34, stroke: CUR_THEME.panelStroke, 'stroke-width': 4 }));
+  THEME_REFS.hills.push(PA(`M ${OV_X} ${GY - 150} Q ${CX - 340} ${GY - 260} ${CX} ${GY - 175} T ${OV_R} ${GY - 155} L ${OV_R} ${GY + 120} L ${OV_X} ${GY + 120} Z`, CUR_THEME.hillCol, layerFar, { opacity: 0.58 }));
+
+  /* Lapis tengah: lantai perspektif, pilar arsitektur, papan rak latar, & berkas cahaya lembut */
+  THEME_REFS.floors.push(R(OV_X, GY, OV_W, H - GY + 360, CUR_THEME.floor, 0, layerMid));
+  for (let p = -5; p <= 5; p++) {
+    THEME_REFS.floorEdges.push(LN(`M ${CX + p * 140} ${GY} L ${CX + p * 320} ${H + 260}`, CUR_THEME.floorEdge, 2, layerMid, { opacity: 0.18 }));
+  }
+  THEME_REFS.floorEdges.push(LN(`M ${OV_X} ${GY} L ${OV_R} ${GY}`, CUR_THEME.floorEdge, 5, layerMid));
+
+  const midStat = G({ filter: 'url(#shotShadow)' }, layerMid);
+  const colOff = PORTRAIT ? 450 : 740;
+  [-1, 1].forEach(dir => {
+    const cxCol = CX + dir * colOff;
+    THEME_REFS.panels.push(R(cxCol - 44, PORTRAIT ? 240 : 88, 88, GY - (PORTRAIT ? 240 : 88), CUR_THEME.panelBg, 10, midStat, { opacity: 0.65 }));
+    THEME_REFS.accents.push(R(cxCol - 44, GY - 24, 88, 24, CUR_THEME.accent, 4, midStat, { opacity: 0.85 }));
+  });
+  THEME_REFS.hybridBgs.push(IMG('', -180, -180, W + 360, H + 360, layerMid, { preserveAspectRatio: 'xMidYMid slice', opacity: 0 }));
+
+  /* Lapis depan: siluet bingkai latar depan non-filter yang bergeser paralaks */
+  THEME_REFS.fgItems.push(PA(`M -120 ${H + 120} C -60 ${H - 220} 90 ${H - 250} 180 ${H + 120} Z`, CUR_THEME.jacketShade, layerFg, { opacity: 0.34 }));
+  THEME_REFS.fgItems.push(PA(`M ${W + 120} ${H + 120} C ${W + 60} ${H - 230} ${W - 95} ${H - 260} ${W - 185} ${H + 120} Z`, CUR_THEME.jacketShade, layerFg, { opacity: 0.34 }));
 }
 
-function addBackdrop(p, gy) {
-  const sky = R(-1000, -1400, 4000, H + 2800, 'url(#skyG)', 0, p);
-  const gridRect = R(-1000, -1400, 4000, H + 2800, 'url(#paperGrid)', 0, p, { opacity: 1 });
-  const bpGrid = R(-1000, -1400, 4000, H + 2800, 'url(#bpGridMajor)', 0, p, { opacity: 0 });
-  const hill = PA(`M -1000 ${gy - 180} Q -200 ${gy - 340} 340 ${gy - 210} T 1350 ${gy - 250} T 2800 ${gy - 190} L 2800 ${H + 1000} L -1000 ${H + 1000} Z`, CUR_THEME.hill, p);
+/* ---------- RIG KARAKTER BERARTIKULASI PENUH + WAJAH MULTI-LAPIS ---------- */
+function createDirectorCharacter(p, x, ground, scale, opts = {}) {
+  const isPartner = Boolean(opts.isPartner);
+  const flip = opts.facing === 'left' ? -1 : 1;
+  const shadowId = opts.shadowId || (isPartner ? 'groundShadowPartner' : 'groundShadow');
+  const groundShadow = EL(x, ground + 8, 72 * scale, 15 * scale, CUR_THEME.shadowCol, p, { id: shadowId, opacity: 0.24 });
 
-  const hybridBg = IMG('', -180, -180, W + 360, H + 360, p, { preserveAspectRatio: 'xMidYMid slice', opacity: 0 });
-  THEME_REFS.hybridBgs.push(hybridBg);
-
-  const clouds = [];
-  for (let i = 0; i < 3; i++) {
-    const cg = G({ transform: `translate(${180 + i * 380},${gy - 660 - (i % 2) * 140})`, opacity: 0.45 }, p);
-    EL(0, 0, 110, 32, '#FFFFFF', cg);
-    EL(-44, -14, 52, 26, '#FFFFFF', cg);
-    EL(42, -10, 48, 22, '#FFFFFF', cg);
-    clouds.push({ el: cg, bx: 180 + i * 380, by: gy - 660 - (i % 2) * 140, amp: 24 + i * 8, freq: 0.35 + i * 0.12 });
-  }
-
-  /* B8 Pilar Kuil Yunani */
-  const greekCols = G({ opacity: 0 }, p);
-  [-80, 960].forEach(cxPos => {
-    const xCol = PORTRAIT ? (cxPos < 0 ? 40 : 940) : (cxPos < 0 ? 120 : 1700);
-    R(xCol, gy - 540, 68, 540, '#E8DAC1', 4, greekCols, { stroke: '#2B1D14', 'stroke-width': 4 });
-    R(xCol - 12, gy - 565, 92, 28, '#F2E6D0', 4, greekCols, { stroke: '#2B1D14', 'stroke-width': 4 });
-    R(xCol - 12, gy - 26, 92, 26, '#F2E6D0', 4, greekCols, { stroke: '#2B1D14', 'stroke-width': 4 });
-  });
-
-  /* A3 Dinding Gua & Obor Api Deterministik */
-  const a3Cave = G({ opacity: 0 }, p);
-  PA(`M -120 ${gy - 720} L -40 ${gy - 580} L 40 ${gy - 660} L 120 ${gy - 590} L 200 ${gy - 720} Z`, '#3D291C', a3Cave);
-  const torchX = PORTRAIT ? 140 : 280;
-  R(torchX - 10, gy - 390, 20, 140, '#3D2212', 4, a3Cave);
-  const torchFlame = PA(`M ${torchX - 24} ${gy - 390} Q ${torchX} ${gy - 465} ${torchX + 24} ${gy - 390} Z`, '#F6B83B', a3Cave);
-  CI(torchX, gy - 415, 70, '#F6B83B', a3Cave, { opacity: 0.22 });
-
-  /* A6 Lampu Jalan Amber Malam */
-  const a6Lamp = G({ opacity: 0 }, p);
-  const lampX = PORTRAIT ? 155 : 310;
-  R(lampX - 8, gy - 580, 16, 580, '#0F0A12', 4, a6Lamp);
-  R(lampX - 8, gy - 580, 96, 14, '#0F0A12', 4, a6Lamp);
-  const lampBulb = CI(lampX + 76, gy - 562, 18, '#FBBF24', a6Lamp);
-  const lampCone = PA(`M ${lampX + 58} ${gy - 560} L ${lampX - 65} ${gy} L ${lampX + 225} ${gy} Z`, '#F59E0B', a6Lamp, { opacity: 0.22 });
-
-  /* A9 Blok Voxel Isometrik */
-  const a9Blk = G({ opacity: 0 }, p);
-  const vx = PORTRAIT ? 130 : 220;
-  for (let b = 0; b < 3; b++) {
-    const bx = vx + b * 66;
-    R(bx, gy - 66, 62, 66, '#7D5A3B', 0, a9Blk, { stroke: '#1B2518', 'stroke-width': 4 });
-    R(bx, gy - 66, 62, 22, '#5A9E4B', 0, a9Blk, { stroke: '#1B2518', 'stroke-width': 4 });
-  }
-
-  /* Lantai & Grid Perspektif A2 */
-  const floor = R(-1000, gy, 4000, 1200, CUR_THEME.floor, 0, p);
-  const perspGrid = G({ opacity: 0 }, p);
-  for (let g = -6; g <= 6; g++) {
-    LN(`M ${CX + g * 90} ${gy} L ${CX + g * 240} ${gy + 620}`, 'rgba(148,163,184,0.38)', 2, perspGrid);
-  }
-  for (let r = 1; r <= 5; r++) {
-    LN(`M -800 ${gy + r * 85} L 2800 ${gy + r * 85}`, 'rgba(148,163,184,0.35)', 2, perspGrid);
-  }
-  const floorEdge = LN(`M -1000 ${gy} L 3000 ${gy}`, CUR_THEME.floorEdge, 6, p);
-
-  /* C1 Bingkai Whiteboard & C2 Bingkai Papan Kapur */
-  const c1Frame = R(32, PORTRAIT ? 196 : 56, W - 64, H - (PORTRAIT ? 464 : 136), 'none', 12, p, { stroke: '#CBD5E1', 'stroke-width': 10, opacity: 0 });
-  const c2Frame = R(24, PORTRAIT ? 192 : 52, W - 48, H - (PORTRAIT ? 456 : 128), 'none', 8, p, { stroke: '#8D5B34', 'stroke-width': 18, opacity: 0 });
-
-  /* C4 Garis Ukur Teknis Blueprint */
-  const c4Dim = G({ opacity: 0 }, p);
-  const dimX = PORTRAIT ? 94 : 180;
-  LN(`M ${dimX} ${gy - 430} L ${dimX} ${gy}`, '#64DFDF', 3, c4Dim, { 'stroke-dasharray': '8 6' });
-  LN(`M ${dimX - 16} ${gy - 430} L ${dimX + 16} ${gy - 430} M ${dimX - 16} ${gy} L ${dimX + 16} ${gy}`, '#64DFDF', 3, c4Dim);
-  TX(dimX + 54, gy - 210, '430mm', 24, '#64DFDF', c4Dim, { 'font-family': '"IBM Plex Mono",monospace' });
-
-  THEME_REFS.skies.push(sky);
-  THEME_REFS.grids.push(gridRect);
-  THEME_REFS.bpGrids.push(bpGrid);
-  THEME_REFS.perspGrids.push(perspGrid);
-  THEME_REFS.hills.push(hill);
-  THEME_REFS.floors.push(floor);
-  THEME_REFS.floorEdges.push(floorEdge);
-  THEME_REFS.greekCols.push(greekCols);
-  THEME_REFS.a3Caves.push(a3Cave);
-  THEME_REFS.a6Lamps.push(a6Lamp);
-  THEME_REFS.a9Blocks.push(a9Blk);
-  THEME_REFS.c1Frames.push(c1Frame);
-  THEME_REFS.c2Frames.push(c2Frame);
-  THEME_REFS.c4Dims.push(c4Dim);
-
-  LIVE_LOOPS.push(t => {
-    clouds.forEach((c, idx) => {
-      const dx = Math.sin(t * c.freq + idx * 1.4) * c.amp;
-      c.el.setAttribute('transform', `translate(${(c.bx + dx).toFixed(1)},${c.by})`);
-    });
-    if (CUR_THEME.modeA3) {
-      const sc = 0.88 + 0.16 * Math.sin(t * 11.4);
-      torchFlame.setAttribute('transform', `translate(${torchX},${gy - 390}) scale(${sc.toFixed(2)},${(1 + 0.12 * Math.cos(t * 9.2)).toFixed(2)}) translate(${-torchX},${-(gy - 390)})`);
-    }
-    if (CUR_THEME.modeA6) {
-      const glow = 0.18 + 0.08 * Math.sin(t * 3.8);
-      lampCone.setAttribute('opacity', glow.toFixed(2));
-      lampBulb.setAttribute('r', (17 + 1.8 * Math.sin(t * 3.8)).toFixed(1));
-    }
-  });
-}
-
-/* ---------- RIG KARAKTER STICKMAN 21 GAYA + LAYER HYBRID SPRITE ---------- */
-function createStickman(p, x, ground, scale, opts = {}) {
-  const sd = EL(x, ground + 6, 56 * scale, 13 * scale, CUR_THEME.shadowCol, p, { opacity: 0.18 });
-  const place = G({ transform: `translate(${x},${ground}) scale(${scale})` }, p);
+  const place = G({ transform: `translate(${x},${ground}) scale(${(scale * flip).toFixed(3)},${scale.toFixed(3)})` }, p);
   const rootEl = G({}, place);
   const root = J(rootEl);
 
-  /* Layer Hybrid Sprite (tampil bila STAGE_ASSETS.sprites terisi) */
   const hybGrpEl = G({ opacity: 0 }, p);
   const hybRoot = J(hybGrpEl, x, ground);
   const hybImg = IMG('', -220 * scale, -470 * scale, 440 * scale, 470 * scale, hybGrpEl);
   THEME_REFS.hybridSprites.push({ grp: hybGrpEl, root: hybRoot, img: hybImg, baseX: x, baseY: ground, scale });
 
   const rig = {
-    root, place, sd, baseX: x, baseY: ground, scale,
-    hybGrpEl, hybRoot, hybImg,
+    isPartner, flip, place, groundShadow, baseX: x, baseY: ground, scale,
+    root, hybGrpEl, hybRoot, hybImg,
     phase: opts.phase || 0,
-    sceneStart: opts.sceneStart || 0,
-    limbs: [], farLimbs: [], drawPaths: [], headCircles: [], gloves: [], mittens: [],
-    b4Headsets: [], b6Tufts: [], b7Accs: [], b8Accs: [],
-    a2Accs: [], a3Accs: [], a4Accs: [], a5Accs: [], a6Accs: [], a7Accs: [], a8Accs: [], a9Accs: [],
-    c3Smears: [], pieOverlays: [], cubeHead: null, roundHead: null,
-    exprs: [{ at: 0, expr: opts.initExpr || 'neutral' }],
     talkWindows: opts.talkWindows || [],
-    actExpr: null,
-    actTalking: false
+    neutralGaze: opts.neutralGaze || [2.2, 0],
+    curLookX: 2.2, curLookY: 0,
+    curBrow: 'neutral', curMouthRest: 'closed',
+    curRhandMode: 'open', curLhandMode: 'open',
+    colorNodes: {
+      shirt: [], jacket: [], jacketShade: [], pants: [], shoe: [], sole: [],
+      hair: [], skin: [], accent: [], accent2: []
+    },
+    accGroups: { tie: null, fedora: null, scarf: null, cap: null },
+    handModes: { R: {}, L: {} },
+    act(poseName, t0, t1, t) { return applyRigAct(rig, poseName, t0, t1, t); }
   };
+  const strokeMain = '#161A22';
 
-  /* Kaki bersendi (paha 104, betis 104) */
-  for (const side of ['R', 'L']) {
-    const isFar = side === 'R';
+  const hipEl = G({}, rootEl), hip = J(hipEl, 0, -214);
+  rig.hip = hip;
+  const hipBelt = R(-34, -14, 68, 22, CUR_THEME.pants, 10, hipEl, { stroke: strokeMain, 'stroke-width': 4 });
+  rig.colorNodes.pants.push(hipBelt);
+
+  function buildLeg(side, isFar) {
     const sx = isFar ? 18 : -18;
-    const tEl = G({}, rootEl), thigh = J(tEl, sx, -210);
-    const l1 = LN('M 0 0 L 0 104', isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, CUR_THEME.strokeW, tEl);
+    const tEl = G({}, hipEl), thigh = J(tEl, sx, 0);
+    const thighPath = PA('M -17 0 L 17 0 L 14 106 L -14 106 Z', CUR_THEME.pants, tEl, { stroke: strokeMain, 'stroke-width': 4.5, 'stroke-linejoin': 'round' });
     const sEl = G({}, tEl), shin = J(sEl, 0, 104);
-    const l2 = LN('M 0 0 L 0 104', isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, CUR_THEME.strokeW, sEl);
-    const fEl = G({}, sEl), foot = J(fEl, 0, 104);
-    const ftLine = LN('M -8 0 L 24 0', isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, CUR_THEME.strokeW + 1, fEl);
+    const shinPath = PA('M -14 0 L 14 0 L 12 104 L -12 104 Z', CUR_THEME.pants, sEl, { stroke: strokeMain, 'stroke-width': 4.5, 'stroke-linejoin': 'round' });
+    const fEl = G({}, sEl), foot = J(fEl, 0, 102);
+    const shoePath = PA('M -16 -2 L 12 -2 C 28 -2 38 6 38 14 L -18 14 Z', CUR_THEME.shoe, fEl, { stroke: strokeMain, 'stroke-width': 4 });
+    const solePath = R(-18, 9, 56, 6, CUR_THEME.sole, 3, fEl, { stroke: strokeMain, 'stroke-width': 2.5 });
     rig[side + 'thigh'] = thigh;
     rig[side + 'shin'] = shin;
     rig[side + 'foot'] = foot;
-    rig.drawPaths.push({ el: l1, len: 108 }, { el: l2, len: 108 }, { el: ftLine, len: 36 });
-    if (isFar) rig.farLimbs.push(l1, l2, ftLine);
-    else rig.limbs.push(l1, l2, ftLine);
+    rig.colorNodes.pants.push(thighPath, shinPath);
+    rig.colorNodes.shoe.push(shoePath);
+    rig.colorNodes.sole.push(solePath);
   }
+  buildLeg('R', true);
+  buildLeg('L', false);
 
-  /* Badan & bahu */
-  const tEl = G({}, rootEl), torso = J(tEl, 0, -210);
+  const tEl = G({}, hipEl), torso = J(tEl, 0, -4);
   rig.torso = torso;
 
-  function makeArm(side, isFar) {
-    const sx = isFar ? 16 : -16;
+  function buildArm(side, isFar) {
+    const sx = isFar ? 32 : -32;
     const aEl = G({}, tEl), arm = J(aEl, sx, -148);
-    const uLine = LN('M 0 0 L 0 84', isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, CUR_THEME.strokeW, aEl);
-    const fEl = G({}, aEl), fore = J(fEl, 0, 84);
-    const fLine = LN('M 0 0 L 0 78', isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, CUR_THEME.strokeW, fEl);
-    const hEl = G({}, fEl), hand = J(hEl, 0, 78);
-    const handDot = CI(0, 2, 7, isFar ? CUR_THEME.limbFar : CUR_THEME.limbColor, hEl);
+    const shoulderCap = CI(0, 0, 14, CUR_THEME.jacket, aEl, { stroke: strokeMain, 'stroke-width': 4 });
+    const upperArm = PA('M -12 0 L 12 0 L 10 82 L -10 82 Z', CUR_THEME.jacket, aEl, { stroke: strokeMain, 'stroke-width': 4, 'stroke-linejoin': 'round' });
+    const fEl = G({}, aEl), fore = J(fEl, 0, 82);
+    const foreArm = PA('M -10 0 L 10 0 L 8 76 L -8 76 Z', isFar ? CUR_THEME.jacketShade : CUR_THEME.shirt, fEl, { stroke: strokeMain, 'stroke-width': 4, 'stroke-linejoin': 'round' });
+    const hEl = G({}, fEl), hand = J(hEl, 0, 76);
 
-    const glove = G({ opacity: 0 }, hEl);
-    PA('M -12 -6 C -15 8 -8 18 4 18 C 14 18 17 8 12 -6 C 8 -10 -8 -10 -12 -6 Z', '#F8F9FA', glove, { stroke: '#0D131C', 'stroke-width': 4 });
-    PA('M -11 0 C -18 -2 -18 8 -10 9', '#F8F9FA', glove, { stroke: '#0D131C', 'stroke-width': 3.5 });
+    const hOpen = G({ opacity: 1 }, hEl);
+    const palmO = PA('M -10 -2 C -12 10 -6 19 4 19 C 12 19 14 10 10 -2 Z', CUR_THEME.skin, hOpen, { stroke: strokeMain, 'stroke-width': 3.5 });
+    const thumbO = PA('M 8 2 C 16 -2 18 7 10 10', CUR_THEME.skin, hOpen, { stroke: strokeMain, 'stroke-width': 3.2, 'stroke-linecap': 'round' });
+    LN('M -6 17 L -7 26 M 0 18 L 0 28 M 6 17 L 7 25', strokeMain, 3, hOpen);
 
-    const mitten = G({ opacity: 0 }, hEl);
-    PA('M -9 -4 C -12 7 -6 14 3 14 C 11 14 13 7 9 -4 Z', '#1F1813', mitten);
-    CI(-9, 2, 4, '#1F1813', mitten);
+    const hPoint = G({ opacity: 0 }, hEl);
+    const palmP = PA('M -10 -2 C -11 10 -6 17 4 17 C 11 17 12 8 9 -2 Z', CUR_THEME.skin, hPoint, { stroke: strokeMain, 'stroke-width': 3.5 });
+    const idxFin = PA('M 4 11 L 20 14 C 24 15 24 21 19 21 L 4 18 Z', CUR_THEME.skin, hPoint, { stroke: strokeMain, 'stroke-width': 3.2 });
+
+    const hFist = G({ opacity: 0 }, hEl);
+    const palmF = CI(0, 8, 12, CUR_THEME.skin, hFist, { stroke: strokeMain, 'stroke-width': 3.5 });
 
     rig[side + 'arm'] = arm;
     rig[side + 'fore'] = fore;
     rig[side + 'hand'] = hand;
-    rig[side + 'armLine'] = uLine;
-    rig[side + 'foreLine'] = fLine;
-    rig.gloves.push(glove);
-    rig.mittens.push(mitten);
-    rig.drawPaths.push({ el: uLine, len: 92 }, { el: fLine, len: 86 });
-    if (isFar) rig.farLimbs.push(uLine, fLine, handDot);
-    else rig.limbs.push(uLine, fLine, handDot);
+    rig.handModes[side] = { open: hOpen, point: hPoint, fist: hFist };
+    rig.colorNodes.jacket.push(shoulderCap, upperArm);
+    if (isFar) rig.colorNodes.jacketShade.push(foreArm);
+    else rig.colorNodes.shirt.push(foreArm);
+    rig.colorNodes.skin.push(palmO, thumbO, palmP, idxFin, palmF);
   }
+  buildArm('R', true);
 
-  makeArm('R', true);
-  const spine = LN('M 0 0 L 0 -168', CUR_THEME.limbColor, CUR_THEME.strokeW + 1, tEl);
-  rig.limbs.push(spine);
-  rig.drawPaths.push({ el: spine, len: 172 });
+  const jacketBody = PA('M -38 -156 C -42 -118 -34 -34 -26 4 L 26 4 C 34 -34 42 -118 38 -156 Q 0 -170 -38 -156 Z', isPartner ? CUR_THEME.accent3 : CUR_THEME.jacket, tEl, { stroke: strokeMain, 'stroke-width': 4.5 });
+  const shirtV = PA('M -15 -158 L 15 -158 L 6 -92 L -6 -92 Z', CUR_THEME.shirt, tEl, { stroke: strokeMain, 'stroke-width': 3.2 });
+  const lapelL = PA('M -18 -158 L -34 -116 L -12 -106 Z', isPartner ? CUR_THEME.jacket : CUR_THEME.jacketShade, tEl, { stroke: strokeMain, 'stroke-width': 3 });
+  const lapelR = PA('M 18 -158 L 34 -116 L 12 -106 Z', isPartner ? CUR_THEME.jacket : CUR_THEME.jacketShade, tEl, { stroke: strokeMain, 'stroke-width': 3 });
+  if (!isPartner) {
+    rig.colorNodes.jacket.push(jacketBody);
+    rig.colorNodes.jacketShade.push(lapelL, lapelR);
+  } else {
+    rig.colorNodes.jacketShade.push(jacketBody);
+    rig.colorNodes.jacket.push(lapelL, lapelR);
+  }
+  rig.colorNodes.shirt.push(shirtV);
 
-  /* Aksesori badan per gaya */
-  const b8Sash = PA('M -22 -148 L 22 -24 L 6 -18 L -28 -140 Z', '#B84A32', tEl, { stroke: '#2B1D14', 'stroke-width': 3, opacity: 0 });
-  const b7Apron = R(-18, -116, 36, 98, '#71C4C0', 2, tEl, { opacity: 0 });
-  const a2Shirt = PA('M -28 -150 L 28 -150 L 24 0 L -24 0 Z', '#FACC15', tEl, { stroke: '#141820', 'stroke-width': 5, opacity: 0 });
-  const a3Hide = PA('M -28 -142 L 24 -120 L 28 2 L -28 2 Z', '#B46936', tEl, { stroke: '#1C140E', 'stroke-width': 5, opacity: 0 });
-  CI(-8, -72, 6, '#3B2314', a3Hide); CI(10, -34, 7, '#3B2314', a3Hide);
-  const a4Torso = PA('M -22 -150 L 22 -150 L 14 2 L -14 2 Z', '#FFFFFF', tEl, { stroke: '#241E1A', 'stroke-width': 6, opacity: 0 });
-  const a5Neck = R(-8, -176, 16, 26, '#FFFDF8', 2, tEl, { stroke: '#261C15', 'stroke-width': 4, opacity: 0 });
-  const a5Tunic = PA('M -28 -152 L 28 -152 L 32 8 L -32 8 Z', '#B93829', tEl, { stroke: '#261C15', 'stroke-width': 5, opacity: 0 });
-  const a6Hoodie = PA('M -32 -152 L 32 -152 L 34 6 L -34 6 Z', '#E85D2A', tEl, { stroke: '#0F0A12', 'stroke-width': 5, opacity: 0 });
-  PA('M -28 -152 Q 0 -132 28 -152', '#C2410C', a6Hoodie, { stroke: '#0F0A12', 'stroke-width': 4 });
-  const a8Scarf = G({ opacity: 0 }, tEl);
-  const a8ScarfTail = PA('M 8 -146 Q 48 -134 78 -144 Q 50 -116 8 -126 Z', '#D6453A', a8Scarf, { stroke: '#2C2623', 'stroke-width': 4 });
-  R(-20, -156, 40, 16, '#D6453A', 6, a8Scarf, { stroke: '#2C2623', 'stroke-width': 4 });
+  const neckAccEl = G({}, tEl), neckAcc = J(neckAccEl, 0, -152);
+  rig.neckAcc = neckAcc;
+  const tieG = G({ opacity: 1 }, neckAccEl);
+  const tieKnot = PA('M -8 0 L 8 0 L 5 14 L -5 14 Z', isPartner ? CUR_THEME.accent2 : CUR_THEME.accent, tieG, { stroke: strokeMain, 'stroke-width': 3 });
+  const tieTail = PA('M -5 14 L 5 14 L 11 82 L 0 98 L -11 82 Z', isPartner ? CUR_THEME.accent2 : CUR_THEME.accent, tieG, { stroke: strokeMain, 'stroke-width': 3 });
+  const scarfG = G({ opacity: 0 }, neckAccEl);
+  const scarfWrap = R(-24, -6, 48, 18, CUR_THEME.accent, 8, scarfG, { stroke: strokeMain, 'stroke-width': 3.2 });
+  const scarfTail = PA('M -12 8 L 8 8 L -4 72 L -24 64 Z', CUR_THEME.accent, scarfG, { stroke: strokeMain, 'stroke-width': 3.2 });
+  rig.accGroups.tie = tieG;
+  rig.accGroups.scarf = scarfG;
+  rig.colorNodes.accent.push(tieKnot, tieTail, scarfWrap, scarfTail);
 
-  /* C3 Garis smear cepat deterministik */
-  const c3Smear = G({ opacity: 0 }, tEl);
-  PA('M -68 -130 Q -106 -90 -62 -52', 'none', c3Smear, { stroke: '#E11D48', 'stroke-width': 8, 'stroke-linecap': 'round' });
-  PA('M 64 -130 Q 104 -90 60 -52', 'none', c3Smear, { stroke: '#F59E0B', 'stroke-width': 8, 'stroke-linecap': 'round' });
+  const nEl = G({}, tEl), neck = J(nEl, 0, -158);
+  rig.neck = neck;
+  const neckCol = R(-11, -24, 22, 28, CUR_THEME.skin, 8, nEl, { stroke: strokeMain, 'stroke-width': 4 });
+  rig.colorNodes.skin.push(neckCol);
 
-  rig.b8Accs.push(b8Sash);
-  rig.b7Accs.push(b7Apron);
-  rig.a2Accs.push(a2Shirt);
-  rig.a3Accs.push(a3Hide);
-  rig.a4Accs.push(a4Torso);
-  rig.a5Accs.push(a5Neck, a5Tunic);
-  rig.a6Accs.push(a6Hoodie);
-  rig.a8Accs.push(a8Scarf);
-  rig.a8ScarfTail = a8ScarfTail;
-  rig.c3Smears.push(c3Smear);
-
-  /* Kepala & fitur wajah dinamis */
-  const hEl = G({}, tEl), head = J(hEl, 0, -168);
+  const hEl = G({}, nEl), head = J(hEl, 0, -22);
   rig.head = head;
-  const headCircle = CI(0, -46, 46, CUR_THEME.headFill, hEl, { stroke: CUR_THEME.headStroke, 'stroke-width': CUR_THEME.strokeW });
-  const headCube = R(-44, -90, 88, 88, '#FFFFFF', 4, hEl, { stroke: '#1B2518', 'stroke-width': 6, opacity: 0 });
-  rig.roundHead = headCircle;
-  rig.cubeHead = headCube;
-  rig.headCircles.push(headCircle);
-  rig.drawPaths.push({ el: headCircle, len: 292 });
+  const earL = CI(-46, -42, 10, CUR_THEME.skin, hEl, { stroke: strokeMain, 'stroke-width': 3.5 });
+  const earR = CI(46, -42, 10, CUR_THEME.skin, hEl, { stroke: strokeMain, 'stroke-width': 3.5 });
+  const headBase = PA('M -46 -46 C -46 -84 -24 -98 0 -98 C 24 -98 46 -84 46 -46 C 46 -10 26 8 0 8 C -26 8 -46 -10 -46 -46 Z', CUR_THEME.skin, hEl, { stroke: strokeMain, 'stroke-width': 4.8 });
+  const hairTuft = PA(
+    isPartner
+      ? 'M -44 -56 C -46 -104 42 -106 44 -54 C 24 -76 -16 -76 -44 -56 Z'
+      : 'M -44 -54 C -44 -102 18 -114 36 -84 C 46 -92 50 -70 42 -54 C 14 -72 -18 -72 -44 -54 Z',
+    CUR_THEME.hair, hEl, { stroke: strokeMain, 'stroke-width': 4 }
+  );
+  rig.colorNodes.skin.push(earL, earR, headBase);
+  rig.colorNodes.hair.push(hairTuft);
+
+  const hatEl = G({}, hEl), headAcc = J(hatEl, 0, -82);
+  rig.headAcc = headAcc;
+  const fedoraG = G({ opacity: 0 }, hatEl);
+  const fedCrown = PA('M -32 0 L -24 -36 Q 0 -42 24 -36 L 32 0 Z', CUR_THEME.jacketShade, fedoraG, { stroke: strokeMain, 'stroke-width': 3.8 });
+  const fedBand = R(-31, -12, 62, 10, CUR_THEME.accent, 2, fedoraG);
+  const fedBrim = EL(0, 0, 56, 10, CUR_THEME.jacketShade, fedoraG, { stroke: strokeMain, 'stroke-width': 3.8 });
+  const capG = G({ opacity: 0 }, hatEl);
+  const capDome = PA('M -40 4 C -40 -36 38 -36 38 4 Z', CUR_THEME.accent, capG, { stroke: strokeMain, 'stroke-width': 4 });
+  const capVisor = PA('M 14 -2 L 60 4 C 62 12 40 16 14 10 Z', CUR_THEME.accent2, capG, { stroke: strokeMain, 'stroke-width': 3.8 });
+  rig.accGroups.fedora = fedoraG;
+  rig.accGroups.cap = capG;
+  rig.colorNodes.jacketShade.push(fedCrown, fedBrim);
+  rig.colorNodes.accent.push(fedBand, capDome);
+  rig.colorNodes.accent2.push(capVisor);
 
   const faceGroup = G({}, hEl);
-  rig.faceGroup = faceGroup;
-  const eyeEl = G({}, faceGroup), eyes = J(eyeEl, 0, -52);
-  rig.eyes = eyes;
-  const eyeL = EL(-16, 0, 5.5, 7, CUR_THEME.headStroke, eyeEl);
-  const eyeR = EL(16, 0, 5.5, 7, CUR_THEME.headStroke, eyeEl);
-  const pieL = PA('M -16 0 L -21 -6 A 8 9 0 1 0 -10 -4 Z', '#1C1B18', eyeEl, { opacity: 0 });
-  const pieR = PA('M 16 0 L 11 -6 A 8 9 0 1 0 22 -4 Z', '#1C1B18', eyeEl, { opacity: 0 });
-  const glintL = CI(-17.5, -2.2, 2, '#FFFFFF', eyeEl, { opacity: 0 });
-  const glintR = CI(14.5, -2.2, 2, '#FFFFFF', eyeEl, { opacity: 0 });
-  const browL = LN('M -26 -66 L -8 -66', CUR_THEME.headStroke, 4.5, faceGroup);
-  const browR = LN('M 8 -66 L 26 -66', CUR_THEME.headStroke, 4.5, faceGroup);
-  const mouth = LN('M -14 -26 Q 0 -19 14 -26', CUR_THEME.headStroke, 4.5, faceGroup);
-  const sweat = PA('M 38 -62 Q 48 -48 40 -42 Q 32 -48 38 -62 Z', '#5CA8E6', faceGroup, { opacity: 0 });
-  rig.faceNodes = { eyeL, eyeR, pieL, pieR, glintL, glintR, browL, browR, mouth, sweat };
+  EL(-16, -46, 11, 13, '#FFFFFF', faceGroup, { stroke: strokeMain, 'stroke-width': 3 });
+  EL(17, -46, 11, 13, '#FFFFFF', faceGroup, { stroke: strokeMain, 'stroke-width': 3 });
+  const pupilL = G({ transform: 'translate(-14,-46)' }, faceGroup);
+  CI(0, 0, 5.4, '#141820', pupilL); CI(-1.8, -2.0, 2.0, '#FFFFFF', pupilL);
+  const pupilR = G({ transform: 'translate(19,-46)' }, faceGroup);
+  CI(0, 0, 5.4, '#141820', pupilR); CI(-1.8, -2.0, 2.0, '#FFFFFF', pupilR);
 
-  /* Aksesori kepala gaya khusus */
-  const b4Headset = G({ opacity: 0 }, hEl);
-  LN('M -44 -52 C -46 -104 46 -104 44 -52', '#1D2938', 7, b4Headset);
-  R(-53, -64, 16, 26, '#F0B938', 6, b4Headset, { stroke: '#0D131C', 'stroke-width': 3 });
-  LN('M -45 -44 L -18 -26', '#0D131C', 4, b4Headset);
-  rig.b4Headsets.push(b4Headset);
+  const lidL = PA('M -28 -46 Q -16 -46 -4 -46 L -4 -60 L -28 -60 Z', CUR_THEME.skin, faceGroup, { opacity: 0, stroke: strokeMain, 'stroke-width': 2.5 });
+  const lidR = PA('M 5 -46 Q 17 -46 29 -46 L 29 -60 L 5 -60 Z', CUR_THEME.skin, faceGroup, { opacity: 0, stroke: strokeMain, 'stroke-width': 2.5 });
+  const blinkLineL = LN('M -26 -46 Q -16 -41 -6 -46', strokeMain, 3.8, faceGroup, { opacity: 0 });
+  const blinkLineR = LN('M 7 -46 Q 17 -41 27 -46', strokeMain, 3.8, faceGroup, { opacity: 0 });
+  const browL = LN('M -27 -65 Q -16 -69 -5 -65', strokeMain, 4.6, faceGroup);
+  const browR = LN('M 6 -65 Q 17 -69 28 -65', strokeMain, 4.6, faceGroup);
 
-  const b6Tuft = G({ opacity: 0 }, hEl);
-  PA('M -18 -88 C -28 -114 -4 -116 4 -94 C 14 -118 36 -108 24 -84 Z', '#1E171C', b6Tuft);
-  rig.b6Tufts.push(b6Tuft);
+  const mouthClosed = LN('M -12 -20 Q 0 -17 12 -20', strokeMain, 4.2, faceGroup);
+  const mouthSmile = PA('M -16 -23 Q 0 -8 16 -23 Q 0 -16 -16 -23 Z', '#FFFFFF', faceGroup, { stroke: strokeMain, 'stroke-width': 3.5, opacity: 0 });
+  const mouthOpenMid = G({ opacity: 0 }, faceGroup);
+  PA('M -13 -23 Q 0 -25 13 -23 Q 11 -10 0 -10 Q -11 -10 -13 -23 Z', '#7F1D1D', mouthOpenMid, { stroke: strokeMain, 'stroke-width': 3.5 });
+  PA('M -9 -22 L 9 -22 L 7 -18 L -7 -18 Z', '#FFFFFF', mouthOpenMid);
+  const mouthOpenWide = G({ opacity: 0 }, faceGroup);
+  EL(0, -17, 13, 12, '#7F1D1D', mouthOpenWide, { stroke: strokeMain, 'stroke-width': 3.8 });
+  EL(0, -10, 8, 4.5, '#F87171', mouthOpenWide);
 
-  const b7Cap = G({ opacity: 0 }, hEl);
-  R(-36, -104, 72, 22, '#71C4C0', 0, b7Cap);
-  R(-36, -86, 86, 10, '#F2B84B', 0, b7Cap);
-  rig.b7Accs.push(b7Cap);
+  rig.face = {
+    pupilL, pupilR, lidL, lidR, blinkLineL, blinkLineR, browL, browR,
+    mouthClosed, mouthSmile, mouthOpenMid, mouthOpenWide
+  };
+  rig.colorNodes.skin.push(lidL, lidR);
 
-  const b8Laurel = G({ opacity: 0 }, hEl);
-  PA('M -38 -64 C -54 -84 -32 -106 -14 -88', 'none', b8Laurel, { stroke: '#E5AD3B', 'stroke-width': 7, 'stroke-linecap': 'round' });
-  PA('M 38 -64 C 54 -84 32 -106 14 -88', 'none', b8Laurel, { stroke: '#E5AD3B', 'stroke-width': 7, 'stroke-linecap': 'round' });
-  rig.b8Accs.push(b8Laurel);
-
-  const a2Beanie = G({ opacity: 0 }, hEl);
-  PA('M -46 -58 C -46 -108 46 -108 46 -58 Z', '#E11D48', a2Beanie, { stroke: '#141820', 'stroke-width': 5 });
-  R(-48, -64, 96, 16, '#BE123C', 8, a2Beanie, { stroke: '#141820', 'stroke-width': 4 });
-  rig.a2Accs.push(a2Beanie);
-
-  const a7Tufts = G({ opacity: 0 }, hEl);
-  LN('M -12 -88 Q -24 -112 -4 -112', '#1C1B18', 5, a7Tufts);
-  LN('M 6 -90 Q 18 -114 26 -98', '#1C1B18', 5, a7Tufts);
-  rig.a7Accs.push(a7Tufts);
-
-  const a9Tufts = G({ opacity: 0 }, hEl);
-  R(-20, -106, 12, 16, '#1B2518', 0, a9Tufts);
-  R(6, -106, 12, 16, '#1B2518', 0, a9Tufts);
-  rig.a9Accs.push(a9Tufts);
-
-  makeArm('L', false);
+  buildArm('L', false);
   THEME_REFS.characters.push(rig);
   return rig;
 }
 
-function setExpr(rig, expr, at) {
-  rig.exprs.push({ at, expr });
-  rig.exprs.sort((a, b) => a.at - b.at);
-}
-
-const EXPR_MAP = {
-  neutral: { bl: 'M -25 -66 Q -16 -68 -8 -66', br: 'M 8 -66 Q 16 -68 25 -66', m: 'M -13 -26 Q 0 -19 13 -26', fillM: 'none', esx: 1, esy: 1, sw: 0 },
-  happy: { bl: 'M -26 -72 Q -16 -78 -7 -71', br: 'M 7 -71 Q 16 -78 26 -72', m: 'M -18 -29 Q 0 -11 18 -29', fillM: 'none', esx: 1.04, esy: 1.04, sw: 0 },
-  surprised: { bl: 'M -25 -77 Q -16 -86 -7 -76', br: 'M 7 -76 Q 16 -86 25 -77', m: 'M -9 -24 A 9 11 0 1 0 9 -24 A 9 11 0 1 0 -9 -24', fillM: 'current', esx: 1.18, esy: 1.24, sw: 1 },
-  worried: { bl: 'M -26 -64 Q -16 -68 -7 -74', br: 'M 7 -74 Q 16 -68 26 -64', m: 'M -15 -18 Q 0 -29 15 -18', fillM: 'none', esx: 0.96, esy: 0.96, sw: 1 },
-  determined: { bl: 'M -26 -72 L -6 -62', br: 'M 6 -62 L 26 -72', m: 'M -14 -24 L 14 -24', fillM: 'none', esx: 1.05, esy: 0.78, sw: 0 }
+const BROW_SHAPES = {
+  neutral:   { l: 'M -27 -65 Q -16 -68 -5 -65', r: 'M 6 -65 Q 17 -68 28 -65' },
+  angry:     { l: 'M -27 -69 L -5 -60',         r: 'M 6 -60 L 28 -69' },
+  surprised: { l: 'M -27 -73 Q -16 -84 -5 -72', r: 'M 6 -72 Q 17 -84 28 -73' },
+  skeptical: { l: 'M -27 -65 Q -16 -66 -5 -64', r: 'M 6 -72 Q 17 -80 28 -70' },
+  sad:       { l: 'M -27 -61 Q -16 -64 -5 -71', r: 'M 6 -71 Q 17 -64 28 -61' },
+  happy:     { l: 'M -27 -69 Q -16 -76 -5 -68', r: 'M 6 -68 Q 17 -76 28 -69' },
+  whisper:   { l: 'M -27 -67 Q -16 -72 -5 -65', r: 'M 6 -65 Q 17 -72 28 -67' }
 };
 
-function evalFace(rig, t) {
-  let active = rig.actExpr || 'neutral';
-  if (!rig.actExpr) {
-    for (let i = 0; i < rig.exprs.length; i++) {
-      if (t >= rig.exprs[i].at) active = rig.exprs[i].expr;
-    }
-  }
-  const spec = EXPR_MAP[active] || EXPR_MAP.neutral;
-  const f = rig.faceNodes;
-  f.browL.setAttribute('d', spec.bl);
-  f.browR.setAttribute('d', spec.br);
-  f.sweat.setAttribute('opacity', spec.sw && !CUR_THEME.hollowClean ? '0.92' : '0');
-
-  const blinkPeriod = 3.45 + rig.phase * 0.17;
-  const bp = (t + rig.phase) % blinkPeriod;
-  const isBlink = bp >= blinkPeriod - 0.13;
-  rig.eyes.sx = spec.esx;
-  rig.eyes.sy = isBlink ? 0.08 : spec.esy;
-  rig.eyes.apply();
-
-  let talking = Boolean(rig.actTalking);
-  if (!talking) {
-    for (const w of rig.talkWindows) {
-      if (t >= w[0] && t <= w[1]) { talking = true; break; }
-    }
-  }
-  if (talking) {
-    const open = 3 + 7.5 * (0.5 + 0.5 * Math.sin(t * 19.5 + rig.phase));
-    f.mouth.setAttribute('d', `M -11 -24 Q 0 ${(-24 + open).toFixed(1)} 11 -24 Q 0 ${(-24 - open * 0.25).toFixed(1)} -11 -24`);
-    f.mouth.setAttribute('fill', CUR_THEME.headStroke);
-  } else {
-    f.mouth.setAttribute('d', spec.m);
-    f.mouth.setAttribute('fill', spec.fillM === 'current' ? CUR_THEME.headStroke : 'none');
-  }
+function setHandGesture(rig, side, mode) {
+  const m = rig.handModes[side];
+  if (!m) return;
+  const pick = m[mode] ? mode : 'open';
+  m.open.setAttribute('opacity', pick === 'open' ? '1' : '0');
+  m.point.setAttribute('opacity', pick === 'point' ? '1' : '0');
+  m.fist.setAttribute('opacity', pick === 'fist' ? '1' : '0');
 }
 
-/* ---------- HELPER GERAK DETERMINISTIK (100% FUNGSI t) ---------- */
-const rot = (j, at, v, dur, ease = 'power2.inOut') => tl.to(j, { r: v, duration: dur, ease, onUpdate: j.apply }, at);
-const cam = (sc, at, x, y, z, dur = 1.05, ease = 'sine.inOut') => tl.to(sc.cam, { x, y, z, duration: dur, ease, onUpdate: sc.apply }, at);
-const bump = (sc, at, amp = 12, dur = .24) => BUMPS.push({ sc, at, amp, dur });
+/* Pustaka 8 Pose Kontras + Anticipation (0.12s-0.18s) & Follow-Through */
+const POSE_LIBRARY = {
+  'confident-point': (u, t, ph = 0) => ({
+    torso: 7 + Math.sin(t * 2.8 + ph) * 1.8, torsoSx: 1.02, torsoSy: 0.99,
+    head: -5 + Math.sin(t * 2.2 + ph) * 2.0,
+    Rarm: -98 + Math.sin(t * 3.8 + ph) * 3.5, Rfore: -10, RhandMode: 'point',
+    Larm: 22, Lfore: 48, LhandMode: 'fist',
+    Rthigh: -8, Rshin: 14, Lthigh: 10, Lshin: 8,
+    brow: 'happy', mouthRest: 'smile', lookX: 4.5, lookY: -1.0
+  }),
+  'thinking-chin': (u, t, ph = 0) => ({
+    torso: -4 + Math.sin(t * 1.9 + ph) * 1.2, torsoSx: 0.99, torsoSy: 1.01,
+    head: -10 + Math.sin(t * 1.5 + ph) * 2.4,
+    Rarm: -44, Rfore: -116 + Math.sin(t * 2.6 + ph) * 4, RhandMode: 'fist',
+    Larm: 16, Lfore: 46, LhandMode: 'open',
+    Rthigh: -4, Rshin: 8, Lthigh: 6, Lshin: 4,
+    brow: 'skeptical', mouthRest: 'closed', lookX: 4.2, lookY: -3.2
+  }),
+  'shocked-lean-back': (u, t, ph = 0) => ({
+    torso: -14 + Math.sin(t * 14 + ph) * 1.4, torsoSx: 0.95, torsoSy: 1.06, head: -15,
+    Rarm: -124, Rfore: -42, RhandMode: 'open', Larm: 122, Lfore: 42, LhandMode: 'open',
+    Rthigh: -14, Rshin: 24, Lthigh: 12, Lshin: 16,
+    rootY: -Math.sin(Math.min(1, u * 3.4) * Math.PI) * 22,
+    brow: 'surprised', mouthRest: 'open-wide', lookX: 0, lookY: -2.0
+  }),
+  'facepalm-slump': (u, t, ph = 0) => ({
+    torso: 11 + Math.sin(t * 2.0 + ph) * 1.2, torsoSx: 1.04, torsoSy: 0.95,
+    head: 24 + Math.sin(t * 4.5 + ph) * 2.8,
+    Larm: 68, Lfore: 106, LhandMode: 'open', Rarm: -14, Rfore: -24, RhandMode: 'open',
+    Rthigh: 6, Rshin: 12, Lthigh: -6, Lshin: 10,
+    brow: 'sad', mouthRest: 'closed', lookX: -2.0, lookY: 2.5
+  }),
+  'excited-leap': (u, t, ph = 0) => {
+    const hop = Math.abs(Math.sin(t * 6.8 + ph));
+    return {
+      torso: Math.sin(t * 5.0 + ph) * 4, torsoSx: 1 - hop * 0.06, torsoSy: 1 + hop * 0.08,
+      head: -8 + Math.cos(t * 6.0 + ph) * 4,
+      Rarm: -144 + Math.sin(t * 8.0 + ph) * 10, Rfore: -16, RhandMode: 'open',
+      Larm: 144 - Math.sin(t * 8.0 + ph) * 10, Lfore: 16, LhandMode: 'open',
+      Rthigh: -18 * hop, Rshin: 32 * hop, Lthigh: 18 * hop, Lshin: 32 * hop,
+      rootY: -hop * 56, brow: 'happy', mouthRest: 'open-wide', lookX: 0, lookY: -2.0
+    };
+  },
+  'secret-whisper': (u, t, ph = 0) => ({
+    torso: 10 + Math.sin(t * 2.5 + ph) * 1.4, torsoSx: 1.02, torsoSy: 0.98,
+    head: 6 + Math.sin(t * 2.1 + ph) * 2.0,
+    Larm: 58, Lfore: 96, LhandMode: 'open', Rarm: -18, Rfore: -32, RhandMode: 'fist',
+    Rthigh: -6, Rshin: 10, Lthigh: 8, Lshin: 6,
+    brow: 'whisper', mouthRest: 'open-mid', lookX: 4.0, lookY: 0.5
+  }),
+  'presenting-board': (u, t, ph = 0) => ({
+    torso: 4 + Math.sin(t * 2.6 + ph) * 1.8, torsoSx: 1.01, torsoSy: 0.99,
+    head: -4 + Math.cos(t * 2.0 + ph) * 2.2,
+    Rarm: -72 + Math.sin(t * 4.4 + ph) * 8, Rfore: -38, RhandMode: 'open',
+    Larm: 26 + Math.cos(t * 4.0 + ph) * 8, Lfore: 44, LhandMode: 'open',
+    Rthigh: -5, Rshin: 10, Lthigh: 6, Lshin: 6,
+    brow: 'happy', mouthRest: 'smile', lookX: 3.8, lookY: -0.6
+  }),
+  'walk-stride': (u, t, ph = 0) => {
+    const st = Math.sin(t * 7.8 + ph);
+    return {
+      torso: 7, torsoSx: 1.0, torsoSy: 1.0, head: -3 + Math.abs(st) * 2.5,
+      rootY: -Math.abs(st) * 12, Lthigh: st * 28, Rthigh: -st * 28,
+      Lshin: Math.max(0, -st) * 34, Rshin: Math.max(0, st) * 34,
+      Larm: -st * 26, Rarm: st * 26, Lfore: 30, Rfore: -30,
+      RhandMode: 'open', LhandMode: 'open', brow: 'neutral', mouthRest: 'smile', lookX: 3.5, lookY: 0
+    };
+  }
+};
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smoothstep = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 
-/* Kamus 10 preset pose karakter deterministik untuk dipanggil via act(presetName, t0, t1, t) */
-const ACTING_PRESETS = {
-  idle: (u, t, ph = 0) => ({
-    torso: Math.sin(t * 2.1 + ph) * 1.6,
-    head: Math.cos(t * 1.7 + ph) * 2.2,
-    Rarm: Math.sin(t * 1.9 + ph) * 2.0,
-    Larm: -Math.sin(t * 1.9 + ph) * 2.0,
-    Rfore: -8, Lfore: 8,
-    expr: 'neutral', talking: false
-  }),
-  talk: (u, t, ph = 0) => ({
-    torso: Math.sin(t * 3.2 + ph) * 3.0,
-    head: Math.sin(t * 4.5 + ph) * 5.0,
-    Rarm: -28 - Math.sin(t * 6.4 + ph) * 16,
-    Rfore: -48 - Math.cos(t * 5.8 + ph) * 14,
-    Larm: 24 + Math.cos(t * 5.4 + ph) * 14,
-    Lfore: 38 + Math.sin(t * 5.1 + ph) * 12,
-    expr: 'neutral', talking: true
-  }),
-  think: (u, t, ph = 0) => ({
-    torso: -3,
-    head: -10 + Math.sin(t * 1.6 + ph) * 2.5,
-    Rarm: -42,
-    Rfore: -102 + Math.sin(t * 2.4 + ph) * 4,
-    Larm: 14,
-    Lfore: 35,
-    expr: 'neutral', talking: false
-  }),
-  point: (u, t, ph = 0) => ({
-    torso: 5,
-    head: -6,
-    Rarm: -94 + Math.sin(t * 4.0 + ph) * 3,
-    Rfore: -6,
-    Larm: 18,
-    Lfore: 24,
-    expr: 'determined', talking: true
-  }),
-  shock: (u, t, ph = 0) => ({
-    torso: -9 + Math.sin(t * 16 + ph) * 1.5,
-    head: -14,
-    Rarm: -128, Rfore: -42,
-    Larm: 128, Lfore: 42,
-    Rthigh: -10, Rshin: 18,
-    Lthigh: 8, Lshin: 12,
-    rootY: -Math.sin(Math.min(1, u * 4) * Math.PI) * 26,
-    expr: 'surprised', talking: false
-  }),
-  celebrate: (u, t, ph = 0) => {
-    const hop = Math.abs(Math.sin(t * 7.5 + ph));
-    return {
-      torso: Math.sin(t * 5.0 + ph) * 4,
-      head: -6 + Math.cos(t * 6.0 + ph) * 4,
-      Rarm: -146 + Math.sin(t * 9.0 + ph) * 10, Rfore: -14,
-      Larm: 146 - Math.sin(t * 9.0 + ph) * 10, Lfore: 14,
-      Rthigh: -hop * 12, Rshin: hop * 22,
-      Lthigh: hop * 12, Lshin: hop * 22,
-      rootY: -hop * 28,
-      expr: 'happy', talking: false
-    };
-  },
-  facepalm: (u, t, ph = 0) => ({
-    torso: 8,
-    head: 24 + Math.sin(t * 6.0 + ph) * 3,
-    Larm: 68, Lfore: 102,
-    Rarm: -12, Rfore: -18,
-    expr: 'worried', talking: false
-  }),
-  walk: (u, t, ph = 0) => {
-    const st = Math.sin(t * 8.5 + ph);
-    return {
-      torso: 6,
-      head: -3 + Math.abs(st) * 2,
-      rootY: -Math.abs(st) * 10,
-      Lthigh: st * 26, Rthigh: -st * 26,
-      Lshin: Math.max(0, -st) * 32, Rshin: Math.max(0, st) * 32,
-      Larm: -st * 24, Rarm: st * 24,
-      Lfore: 26, Rfore: -26,
-      expr: 'determined', talking: false
-    };
-  },
-  panic: (u, t, ph = 0) => {
-    const fl = Math.sin(t * 17.0 + ph);
-    return {
-      torso: Math.sin(t * 13.0 + ph) * 6,
-      head: -8 + fl * 6,
-      Rarm: -118 + fl * 28, Rfore: -54,
-      Larm: 118 + fl * 28, Lfore: 54,
-      Lthigh: fl * 20, Rthigh: -fl * 20,
-      Lshin: Math.abs(fl) * 28, Rshin: Math.abs(fl) * 28,
-      rootY: -Math.abs(fl) * 12,
-      expr: 'worried', talking: true
-    };
-  },
-  pull_lever: (u) => {
-    const pull = smoothstep(clamp((u - 0.25) / 0.45, 0, 1));
-    return {
-      torso: -6 + pull * 16,
-      head: -8 + pull * 10,
-      Rarm: -102 + pull * 44, Rfore: 84 - pull * 46,
-      Larm: 22 + pull * 18, Lfore: 34,
-      Rthigh: -12, Rshin: 20,
-      Lthigh: 14, Lshin: 10,
-      expr: 'determined', talking: false
-    };
-  }
-};
-
-function applyRigAct(rig, presetName, t0, t1, t) {
-  const fn = ACTING_PRESETS[presetName];
-  if (!rig || !fn || t < t0 || t > t1) return false;
-  const span = t1 - t0;
-  const u = span > 0 ? clamp((t - t0) / span, 0, 1) : 0.5;
-  const env = span <= 0 ? 1 : smoothstep(clamp(Math.min(u / 0.14, (1 - u) / 0.14), 0, 1));
-  const p = fn(u, t, rig.phase || 0);
-  const blend = (j, val) => {
-    if (j && typeof val === 'number') j.lr = j.lr * (1 - env) + val * env;
+function applyRigAct(rig, poseName, t0, t1, t) {
+  const alias = {
+    talk: 'presenting-board', think: 'thinking-chin', point: 'confident-point',
+    shock: 'shocked-lean-back', celebrate: 'excited-leap', facepalm: 'facepalm-slump',
+    walk: 'walk-stride', panic: 'shocked-lean-back', pull_lever: 'confident-point'
   };
-  blend(rig.torso, p.torso);
-  blend(rig.head, p.head);
-  blend(rig.Rarm, p.Rarm);
-  blend(rig.Rfore, p.Rfore);
-  blend(rig.Larm, p.Larm);
-  blend(rig.Lfore, p.Lfore);
-  blend(rig.Rthigh, p.Rthigh);
-  blend(rig.Rshin, p.Rshin);
-  blend(rig.Lthigh, p.Lthigh);
-  blend(rig.Lshin, p.Lshin);
-  if (typeof p.rootX === 'number') {
-    rig.root.lx += p.rootX * env;
-    rig.hybRoot.lx += p.rootX * env;
+  const key = POSE_LIBRARY[poseName] ? poseName : (alias[poseName] || 'presenting-board');
+  const fn = POSE_LIBRARY[key];
+  if (!rig || !fn || t < t0 || t > t1) return false;
+
+  const span = Math.max(0.2, t1 - t0);
+  const dt = t - t0;
+  const u = clamp(dt / span, 0, 1);
+  const env = smoothstep(clamp(Math.min(u / 0.14, (1 - u) / 0.14), 0, 1));
+  const p = fn(u, t, rig.phase || 0);
+
+  const anticDur = 0.15;
+  let anticPush = 0, anticSquash = 0;
+  if (dt < anticDur) {
+    const ap = Math.sin((dt / anticDur) * Math.PI);
+    anticPush = -ap * (p.torso >= 0 ? 7 : -6);
+    anticSquash = ap * 0.055;
   }
-  if (typeof p.rootY === 'number') {
-    rig.root.ly += p.rootY * env;
-    rig.hybRoot.ly += p.rootY * env;
-  }
-  if (p.expr) rig.actExpr = p.expr;
-  if (p.talking) rig.actTalking = true;
-  for (const key of ['torso', 'head', 'Rarm', 'Rfore', 'Larm', 'Lfore', 'Rthigh', 'Rshin', 'Lthigh', 'Lshin', 'root', 'hybRoot']) {
-    if (rig[key] && typeof rig[key].apply === 'function') rig[key].apply();
-  }
+  const followWave = dt >= anticDur && dt <= anticDur + 0.45
+    ? Math.sin(((dt - anticDur) / 0.45) * Math.PI * 1.5) * Math.exp(-(dt - anticDur) * 4.2)
+    : 0;
+
+  const blend = (j, val) => { if (j && typeof val === 'number') j.lr = j.lr * (1 - env) + val * env; };
+  blend(rig.torso, (p.torso || 0) + anticPush);
+  blend(rig.head, (p.head || 0) - anticPush * 0.4 + followWave * 8.5);
+  blend(rig.Rarm, (p.Rarm || 0) - anticPush * 1.4);
+  blend(rig.Rfore, p.Rfore || 0);
+  blend(rig.Larm, (p.Larm || 0) + anticPush * 1.2);
+  blend(rig.Lfore, p.Lfore || 0);
+  blend(rig.Rthigh, p.Rthigh || 0);
+  blend(rig.Rshin, p.Rshin || 0);
+  blend(rig.Lthigh, p.Lthigh || 0);
+  blend(rig.Lshin, p.Lshin || 0);
+
+  rig.torso.sx = (p.torsoSx || 1) + anticSquash;
+  rig.torso.sy = (p.torsoSy || 1) - anticSquash;
+  if (typeof p.rootX === 'number') { rig.root.lx += p.rootX * env; rig.hybRoot.lx += p.rootX * env; }
+  if (typeof p.rootY === 'number') { rig.root.ly += p.rootY * env; rig.hybRoot.ly += p.rootY * env; }
+
+  const accSwing = -((p.torso || 0) * 0.45) + followWave * 16 + Math.sin((t - 0.12) * 3.4 + rig.phase) * 4.5;
+  if (rig.neckAcc) rig.neckAcc.lr = accSwing;
+  if (rig.headAcc) rig.headAcc.lr = followWave * 7.5;
+
+  rig.curBrow = p.brow || 'neutral';
+  rig.curMouthRest = p.mouthRest || 'closed';
+  rig.curLookX = typeof p.lookX === 'number' ? p.lookX : rig.neutralGaze[0];
+  rig.curLookY = typeof p.lookY === 'number' ? p.lookY : rig.neutralGaze[1];
+  if (p.RhandMode) rig.curRhandMode = p.RhandMode;
+  if (p.LhandMode) rig.curLhandMode = p.LhandMode;
   return true;
 }
 
-function act(presetName, t0, t1, t, targetRig) {
-  if (presetName && typeof presetName === 'object' && typeof t0 === 'string') {
-    return applyRigAct(presetName, t0, t1, t, targetRig);
+const ACTING_PRESETS = {};
+Object.keys(POSE_LIBRARY).forEach(k => { ACTING_PRESETS[k] = POSE_LIBRARY[k]; });
+ACTING_PRESETS.idle = POSE_LIBRARY['presenting-board'];
+ACTING_PRESETS.talk = POSE_LIBRARY['presenting-board'];
+ACTING_PRESETS.think = POSE_LIBRARY['thinking-chin'];
+ACTING_PRESETS.point = POSE_LIBRARY['confident-point'];
+ACTING_PRESETS.shock = POSE_LIBRARY['shocked-lean-back'];
+ACTING_PRESETS.celebrate = POSE_LIBRARY['excited-leap'];
+ACTING_PRESETS.facepalm = POSE_LIBRARY['facepalm-slump'];
+ACTING_PRESETS.walk = POSE_LIBRARY['walk-stride'];
+ACTING_PRESETS.panic = POSE_LIBRARY['shocked-lean-back'];
+ACTING_PRESETS.pull_lever = POSE_LIBRARY['confident-point'];
+
+function act(poseName, t0, t1, t, targetRig) {
+  if (poseName && typeof poseName === 'object' && typeof t0 === 'string') {
+    return applyRigAct(poseName, t0, t1, t, targetRig);
   }
-  let rig = targetRig;
-  if (!rig) {
-    const activeScene = scenes.find(sc => sc.g.style.display !== 'none') || scenes[0];
-    rig = (activeScene && activeScene.hero) || THEME_REFS.characters[0] || null;
-  }
-  return applyRigAct(rig, presetName, t0, t1, t);
+  const rig = targetRig || THEME_REFS.characters[0] || null;
+  return applyRigAct(rig, poseName, t0, t1, t);
 }
 
-function addIdle(rig, phase = 0) {
-  rig.phase = phase;
-  rig.act = (presetName, t0, t1, t) => applyRigAct(rig, presetName, t0, t1, t);
-  LIVE_LOOPS.push(t => {
-    rig.torso.lr = Math.sin(t * 2.1 + phase) * 1.4;
-    rig.head.lr = Math.cos(t * 1.7 + phase) * 2.0;
-    rig.Rarm.lr = Math.sin(t * 1.9 + phase) * 1.5;
-    rig.Larm.lr = -Math.sin(t * 1.9 + phase) * 1.5;
+/* Word-Synced Caption, pembobotan waktu kata + tanda baca, CJK/RTL */
+const WORD_CAPTIONS = [];
+const RE_RTL = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+const RE_CJK = /[\u3040-\u30FF\u31F0-\u31FF\u4E00-\u9FFF]/;
+function isRtlText(text, lang = '') { return /^ar/i.test(String(lang || '').trim()) || RE_RTL.test(String(text || '')); }
+function isNoSpaceCjk(text, lang = '') {
+  const cleanLang = String(lang || '').trim();
+  if (/^(ja|zh)/i.test(cleanLang)) return true;
+  const raw = String(text || '').trim();
+  return RE_CJK.test(raw) && !/\s+/.test(raw.replace(/[、。！？，．\n]/g, ''));
+}
 
-    if (CUR_THEME.rubberHose) {
-      const bend = (Math.sin(t * 4.2 + phase) * 12).toFixed(1);
-      rig.RarmLine.setAttribute('d', `M 0 0 Q ${bend} 42 0 84`);
-      rig.LarmLine.setAttribute('d', `M 0 0 Q ${-bend} 42 0 84`);
-      rig.RforeLine.setAttribute('d', `M 0 0 Q ${bend * 0.7} 39 0 78`);
-      rig.LforeLine.setAttribute('d', `M 0 0 Q ${-bend * 0.7} 39 0 78`);
-    } else {
-      rig.RarmLine.setAttribute('d', 'M 0 0 L 0 84');
-      rig.LarmLine.setAttribute('d', 'M 0 0 L 0 84');
-      rig.RforeLine.setAttribute('d', 'M 0 0 L 0 78');
-      rig.LforeLine.setAttribute('d', 'M 0 0 L 0 78');
+function tokenizeCaptionUnits(text, isCjk = false, lang = '') {
+  const src = String(text || '').trim();
+  if (!src) return [];
+  if (!isCjk) return src.split(/\s+/).filter(Boolean);
+  const tokens = [];
+  const pushMerged = rawTok => {
+    const t = String(rawTok || '').trim();
+    if (!t) return;
+    if (/^[、。！？，．：；」』）】.,!?;:]+$/.test(t) && tokens.length) { tokens[tokens.length - 1] += t; return; }
+    const chars = Array.from(t);
+    if (chars.length <= 4) { tokens.push(t); return; }
+    for (let i = 0; i < chars.length; i += 2) {
+      if (chars.length - i === 3) { tokens.push(chars.slice(i, i + 3).join('')); break; }
+      tokens.push(chars.slice(i, i + 2).join(''));
     }
-
-    if (CUR_THEME.modeA8 && rig.a8ScarfTail) {
-      const wave = (Math.sin(t * 6.2 + phase) * 12).toFixed(1);
-      rig.a8ScarfTail.setAttribute('d', `M 8 -146 Q 48 ${-134 + Number(wave)} 82 ${-144 - Number(wave) * 0.6} Q 50 ${-116 + Number(wave) * 0.7} 8 -126 Z`);
+  };
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    const segLang = /^zh/i.test(lang) || (!/^ja/i.test(lang) && !/[\u3040-\u30FF]/.test(src)) ? 'zh' : 'ja';
+    for (const s of new Intl.Segmenter(segLang, { granularity: 'word' }).segment(src)) {
+      if (!/^\s+$/.test(s.segment)) pushMerged(s.segment);
     }
+    return tokens;
+  }
+  src.split(/\s+/).filter(Boolean).forEach(part => {
+    const chars = Array.from(part);
+    for (let i = 0; i < chars.length;) {
+      const step = chars.length - i === 3 ? 3 : 2;
+      pushMerged(chars.slice(i, i + step).join(''));
+      i += step;
+    }
+  });
+  return tokens;
+}
 
-    /* C1 Whiteboard Marker: animasi stroke-dashoffset deterministik di awal panggung */
-    if (CUR_THEME.drawReveal) {
-      const pDraw = clamp((t - rig.sceneStart) / 1.15, 0.05, 1);
-      rig.drawPaths.forEach((dp, i) => {
-        const localP = clamp((pDraw - i * 0.05) / 0.65, 0, 1);
-        dp.el.setAttribute('stroke-dasharray', String(dp.len));
-        dp.el.setAttribute('stroke-dashoffset', (dp.len * (1 - localP)).toFixed(1));
+function splitWords(el) {
+  if (el.dataset.splitDone === '1') return $$('.w', el);
+  const fullText = el.textContent || '';
+  const langHint = el.getAttribute('lang') || document.documentElement.lang || '';
+  const isRtl = isRtlText(fullText, langHint) || el.getAttribute('dir') === 'rtl' || document.documentElement.getAttribute('dir') === 'rtl';
+  const isCjk = isNoSpaceCjk(fullText, langHint);
+  if (isRtl) el.setAttribute('dir', 'rtl');
+  if (isCjk) el.dataset.cjk = '1';
+
+  const out = [];
+  el.childNodes.forEach(n => {
+    if (n.nodeType === 3) {
+      tokenizeCaptionUnits(n.textContent, isCjk, langHint).forEach(w => {
+        const s = document.createElement('span'); s.className = 'w'; s.textContent = w; out.push(s);
       });
-    } else {
-      rig.drawPaths.forEach(dp => {
-        dp.el.removeAttribute('stroke-dasharray');
-        dp.el.removeAttribute('stroke-dashoffset');
+    } else if (n.nodeType === 1) {
+      tokenizeCaptionUnits(n.textContent, isCjk, langHint).forEach(w => {
+        const s = document.createElement('span'); s.className = 'w';
+        const inner = document.createElement(n.tagName.toLowerCase());
+        if (n.className) inner.className = n.className;
+        inner.textContent = w; s.appendChild(inner); out.push(s);
       });
     }
-
-    /* C3 Kinetic Stick Fight smear saat gerak cepat */
-    if (CUR_THEME.fightMode) {
-      const fast = (t >= SEG[0] + 0.45 && t <= SEG[0] + 1.2) || (t >= SEG[1] + 1.8 && t <= SEG[1] + 2.9) || (t >= SEG[2] + 1.0 && t <= SEG[2] + 2.4);
-      rig.c3Smears.forEach(sm => sm.setAttribute('opacity', fast ? '0.92' : '0'));
-    } else {
-      rig.c3Smears.forEach(sm => sm.setAttribute('opacity', '0'));
-    }
   });
+  el.textContent = '';
+  out.forEach(s => el.appendChild(s));
+  el.dataset.splitDone = '1';
+  return out;
 }
 
-function addWalk(rig, t0, t1, startX, endX, cycles = 4) {
-  LIVE_LOOPS.push(t => {
-    if (t < t0) {
-      rig.root.lx = startX;
-      rig.root.ly = 0;
-      rig.Lthigh.lr = 0; rig.Rthigh.lr = 0; rig.Lshin.lr = 0; rig.Rshin.lr = 0;
-      rig.hybRoot.lx = startX;
-      rig.hybRoot.ly = 0;
-      rig.sd.setAttribute('cx', (rig.baseX + startX * rig.scale).toFixed(1));
-      return;
-    }
-    if (t >= t1) {
-      rig.root.lx = endX;
-      rig.root.ly = 0;
-      rig.Lthigh.lr = 0; rig.Rthigh.lr = 0; rig.Lshin.lr = 0; rig.Rshin.lr = 0;
-      rig.hybRoot.lx = endX;
-      rig.hybRoot.ly = 0;
-      rig.sd.setAttribute('cx', (rig.baseX + endX * rig.scale).toFixed(1));
-      return;
-    }
-    const u = (t - t0) / (t1 - t0);
-    const p = smoothstep(u);
-    const env = Math.sin(u * Math.PI);
-    const step = Math.sin(u * Math.PI * cycles);
-    const curX = startX + (endX - startX) * p;
-    rig.root.lx = curX;
-    rig.root.ly = -Math.abs(step) * 8 * env;
-    rig.Lthigh.lr = step * 24 * env;
-    rig.Rthigh.lr = -step * 24 * env;
-    rig.Lshin.lr = Math.max(0, -step) * 28 * env;
-    rig.Rshin.lr = Math.max(0, step) * 28 * env;
-    rig.Larm.lr += -step * 18 * env;
-    rig.Rarm.lr += step * 18 * env;
-    rig.hybRoot.lx = curX;
-    rig.hybRoot.ly = -Math.abs(step) * 10 * env;
-    rig.sd.setAttribute('cx', (rig.baseX + curX * rig.scale).toFixed(1));
-  });
-}
-
-function addJump(rig, t0, t1, height = 108) {
-  LIVE_LOOPS.push(t => {
-    if (t < t0 || t > t1) {
-      rig.sd.setAttribute('rx', (56 * rig.scale).toFixed(1));
-      return;
-    }
-    const p = (t - t0) / (t1 - t0);
-    if (p < 0.16) {
-      const c = p / 0.16;
-      rig.root.ly = 14 * c;
-      rig.hybRoot.ly = 14 * c;
-      rig.Lthigh.lr = -24 * c; rig.Rthigh.lr = -24 * c;
-      rig.Lshin.lr = 44 * c; rig.Rshin.lr = 44 * c;
-      rig.sd.setAttribute('rx', (56 * rig.scale * (1 + 0.08 * c)).toFixed(1));
-    } else if (p < 0.84) {
-      const a = (p - 0.16) / 0.68;
-      const arc = 4 * a * (1 - a);
-      rig.root.ly = -height * arc;
-      rig.hybRoot.ly = -height * arc;
-      rig.Lthigh.lr = -18 * arc; rig.Rthigh.lr = 16 * arc;
-      rig.Lshin.lr = 34 * arc; rig.Rshin.lr = 24 * arc;
-      rig.sd.setAttribute('rx', (56 * rig.scale * (1 - 0.34 * arc)).toFixed(1));
-    } else {
-      const l = 1 - (p - 0.84) / 0.16;
-      rig.root.ly = 10 * l;
-      rig.hybRoot.ly = 10 * l;
-      rig.Lthigh.lr = -16 * l; rig.Rthigh.lr = -16 * l;
-      rig.Lshin.lr = 30 * l; rig.Rshin.lr = 30 * l;
-      rig.sd.setAttribute('rx', (56 * rig.scale).toFixed(1));
-    }
-  });
-}
-
-function cut(at, from, to) { tl.set(from.g, { display: 'none', autoAlpha: 0 }, at); tl.set(to.g, { display: 'block', autoAlpha: 1 }, at); }
-function slide(at, from, to, axis = 'x', dist = 24) {
-  const o = axis === 'x' ? 'ox' : 'oy';
-  const d = Math.min(Math.abs(dist), 24);
-  const camExitAt = Math.max(0, at - 1.15);
-  const fadeExitAt = Math.max(0, at - 0.60);
-  const doneAt = Math.max(0, at - 0.25);
-  tl.to(from.cam, { [o]: -d, duration: 0.90, ease: 'sine.inOut', onUpdate: from.apply }, camExitAt);
-  tl.to(from.g, { autoAlpha: 0, duration: 0.35, ease: 'sine.inOut' }, fadeExitAt);
-  tl.set(from.g, { display: 'none' }, doneAt);
-  tl.set(to.g, { display: 'block', autoAlpha: 0 }, at);
-  tl.set(to.cam, { [o]: -d }, at);
-  tl.to(to.cam, { [o]: 0, duration: 1.05, ease: 'sine.inOut', onUpdate: to.apply }, at);
-  tl.to(to.g, { autoAlpha: 1, duration: 0.40, ease: 'sine.inOut' }, at);
-}
-
-/* Caption Audio-First Sync dan Word-Synced Caption deterministik */
-const WORD_SYNC_CUES = [];
-function resolveStickmanSegEnd(at, opts = {}) {
-  if (typeof opts.end === 'number' && Number.isFinite(opts.end)) return opts.end;
-  if (typeof opts.segIndex === 'number' && opts.segIndex >= 0 && opts.segIndex < SEG.length) {
-    const edge = opts.segIndex + 1 < SEG.length ? SEG[opts.segIndex + 1] : DUR;
-    return Math.max(at + 0.4, edge - 0.30);
-  }
+function resolveSegmentWindow(at, endOpt) {
+  if (typeof endOpt === 'number' && Number.isFinite(endOpt)) return endOpt;
   for (let i = 0; i < SEG.length; i++) {
     if (at >= SEG[i] - 0.15 && (i === SEG.length - 1 || at < SEG[i + 1] - 0.15)) {
-      const edge = i + 1 < SEG.length ? SEG[i + 1] : DUR;
-      return Math.max(at + 0.4, edge - 0.30);
+      const nextEdge = i + 1 < SEG.length ? SEG[i + 1] : DUR;
+      return Math.max(at + 0.6, nextEdge - 0.30);
     }
   }
-  return Math.min(DUR - 0.30, at + 4.0);
+  return Math.min(DUR - 0.30, at + 3.3);
 }
 
-const say = (sel, at, { dur = .45, st = .06, wordSync = true, segIndex, end } = {}) => {
-  const el = $(sel), ws = $$('.w', el);
-  tl.set(el, { opacity: 1 }, at);
-  tl.fromTo(ws, { opacity: 0, yPercent: 55, scaleY: 1.2 }, { opacity: 1, yPercent: 0, scaleY: 1, duration: dur, ease: 'power3.out', stagger: st, immediateRender: false }, at);
-  if (wordSync && ws.length) {
-    const cueEnd = resolveStickmanSegEnd(at, { segIndex, end });
-    const weights = ws.map(w => Math.max(2, (w.textContent || '').trim().length));
-    const totalW = weights.reduce((a, b) => a + b, 0) || 1;
-    let acc = 0;
-    const bounds = weights.map(wt => {
-      const b0 = acc / totalW;
-      acc += wt;
-      return [b0, acc / totalW];
-    });
-    WORD_SYNC_CUES.push({ el, ws, start: at, end: cueEnd, bounds });
-  }
-};
-const unsay = (sel, at, { dur = .22 } = {}) => {
-  const el = $(sel), ws = $$('.w', el);
-  const st = Math.min(0.02, 0.05 / Math.max(1, ws.length - 1));
-  tl.to(ws, { opacity: 0, yPercent: -45, duration: dur, ease: 'power2.in', stagger: st }, at);
-  tl.set(el, { opacity: 0 }, at + dur + .06);
-};
+function computeWordTimingBounds(words) {
+  const weights = words.map(w => {
+    const raw = String((w && w.textContent) || '').trim();
+    if (!raw) return 1;
+    const core = raw.replace(/[.,!?;:()\[\]"'«»“”‘’、。！？，．：；،؟…-]+/g, '');
+    const chars = Array.from(core || raw);
+    const isCjk = /[\u3040-\u30FF\u31F0-\u31FF\u4E00-\u9FFF]/.test(core || raw);
+    const effLen = Math.max(1, chars.length) * (isCjk ? 1.45 : 1);
+    const baseWeight = 1.0 + Math.pow(effLen, 0.88) * 0.65;
+    let pauseWeight = 0;
+    if (/(\.\.\.|…)["'”’」』)\]]*$/.test(raw)) pauseWeight = 3.2;
+    else if (/[.!?。！？؟]["'”’」』)\]]*$/.test(raw)) pauseWeight = 3.0;
+    else if (/[,;:、，；：،]["'”’」』)\]]*$/.test(raw)) pauseWeight = 1.8;
+    return baseWeight + pauseWeight;
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  let acc = 0;
+  const bounds = weights.map(wt => { const b0 = acc / totalWeight; acc += wt; return [b0, acc / totalWeight]; });
+  if (bounds.length) bounds[bounds.length - 1][1] = 1;
+  return bounds;
+}
 
-LIVE_LOOPS.push(t => {
-  for (let cIdx = 0; cIdx < WORD_SYNC_CUES.length; cIdx++) {
-    const cue = WORD_SYNC_CUES[cIdx];
-    if (t < cue.start || t > cue.end) {
-      for (let i = 0; i < cue.ws.length; i++) {
-        cue.ws[i].classList.remove('is-active', 'is-spoken');
+function buildWordChunkMap(count, maxPerChunk) {
+  const chunks = [];
+  let i = 0;
+  while (i < count) {
+    const rem = count - i;
+    let take = Math.min(maxPerChunk, rem);
+    if (rem === maxPerChunk + 1 && rem >= 4) take = Math.ceil(rem / 2);
+    chunks.push([i, i + take - 1]);
+    i += take;
+  }
+  const byWord = new Array(count);
+  chunks.forEach(([a, b]) => { for (let k = a; k <= b; k++) byWord[k] = [a, b]; });
+  return byWord;
+}
+
+function say(sel, at, opts = {}) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return null;
+  const ws = splitWords(el);
+  const end = resolveSegmentWindow(at, opts.end);
+  const bounds = computeWordTimingBounds(ws);
+  const cue = {
+    el, ws, start: at, end, bounds,
+    chunksCompact: buildWordChunkMap(ws.length, 3),
+    chunksPill: buildWordChunkMap(ws.length, 4)
+  };
+  WORD_CAPTIONS.push(cue);
+  return cue;
+}
+
+let ACTIVE_WORD_PULSE = 0;
+function syncWordCaptions(t) {
+  ACTIVE_WORD_PULSE = 0;
+  const isChunked = CUR_CAP_STYLE === 'compact-pop' || CUR_CAP_STYLE === 'floating-pill';
+  for (let cIdx = 0; cIdx < WORD_CAPTIONS.length; cIdx++) {
+    const c = WORD_CAPTIONS[cIdx];
+    if (t < c.start || t > c.end) {
+      c.el.style.opacity = '0';
+      c.el.style.visibility = 'hidden';
+      for (let i = 0; i < c.ws.length; i++) {
+        c.ws[i].classList.remove('is-active', 'is-spoken', 'is-hidden-chunk');
+        c.ws[i].style.transform = '';
       }
       continue;
     }
-    const span = Math.max(0.15, cue.end - cue.start);
-    const p = clamp((t - cue.start) / span, 0, 0.9999);
+    const enterP = smoothstep(clamp((t - c.start) / 0.16, 0, 1));
+    const exitP = smoothstep(clamp((c.end - t) / 0.18, 0, 1));
+    const op = Math.max(0.18, Math.min(enterP, exitP));
+    const liftY = (1 - enterP) * 16;
+    c.el.style.opacity = op.toFixed(3);
+    c.el.style.visibility = 'visible';
+    c.el.style.transform = `translate3d(-50%, ${liftY.toFixed(1)}px, 0)`;
+
+    const span = Math.max(0.2, c.end - c.start);
+    const p = clamp((t - c.start) / span, 0, 0.9999);
     let activeIdx = 0;
-    for (let i = 0; i < cue.bounds.length; i++) {
-      if (p >= cue.bounds[i][0] && p < cue.bounds[i][1]) { activeIdx = i; break; }
-      if (p >= cue.bounds[i][1]) activeIdx = i;
+    for (let i = 0; i < c.bounds.length; i++) {
+      if (p >= c.bounds[i][0] && p < c.bounds[i][1]) { activeIdx = i; break; }
+      if (p >= c.bounds[i][1]) activeIdx = i;
     }
-    for (let i = 0; i < cue.ws.length; i++) {
-      cue.ws[i].classList.toggle('is-active', i === activeIdx);
-      cue.ws[i].classList.toggle('is-spoken', i < activeIdx);
+    const wordBound = c.bounds[activeIdx] || [0, 1];
+    const wordSpan = Math.max(0.01, wordBound[1] - wordBound[0]);
+    const wordP = clamp((p - wordBound[0]) / wordSpan, 0, 1);
+    ACTIVE_WORD_PULSE = 0.3 + 0.7 * Math.abs(Math.sin(wordP * Math.PI * 2.5));
+
+    const chunkMap = CUR_CAP_STYLE === 'floating-pill' ? c.chunksPill : c.chunksCompact;
+    const activeSpan = isChunked && chunkMap && chunkMap[activeIdx] ? chunkMap[activeIdx] : [0, c.ws.length - 1];
+    const popScale = (CUR_CAP_STYLE === 'compact-pop' || CUR_CAP_STYLE === 'karaoke-clean')
+      ? (1 + 0.08 * Math.sin(clamp(wordP / 0.35, 0, 1) * Math.PI))
+      : 1.05;
+
+    for (let i = 0; i < c.ws.length; i++) {
+      const wEl = c.ws[i];
+      const inChunk = !isChunked || (i >= activeSpan[0] && i <= activeSpan[1]);
+      const isAct = i === activeIdx;
+      wEl.classList.toggle('is-hidden-chunk', !inChunk);
+      wEl.classList.toggle('is-active', isAct);
+      wEl.classList.toggle('is-spoken', i < activeIdx);
+      wEl.style.transform = (isAct && (CUR_CAP_STYLE === 'compact-pop' || CUR_CAP_STYLE === 'karaoke-clean'))
+        ? `translateY(-2px) scale(${popScale.toFixed(3)})`
+        : '';
     }
   }
-});
+}
 
-/* ---------- PANGGUNG 1: GAGASAN & LAMPU IDE (0.0s .. 5.2s) ---------- */
-const GY1 = PORTRAIT ? 1270 : 815;
-const S1 = scene('gagasan');
+function evalFace(rig, t) {
+  const f = rig.face;
+  const browSpec = BROW_SHAPES[rig.curBrow] || BROW_SHAPES.neutral;
+  f.browL.setAttribute('d', browSpec.l);
+  f.browR.setAttribute('d', browSpec.r);
+
+  const gx = clamp(rig.curLookX, -5, 5);
+  const gy = clamp(rig.curLookY, -4, 4);
+  f.pupilL.setAttribute('transform', `translate(${(-16 + gx).toFixed(1)},${(-46 + gy).toFixed(1)})`);
+  f.pupilR.setAttribute('transform', `translate(${(17 + gx).toFixed(1)},${(-46 + gy).toFixed(1)})`);
+
+  const blinkPeriod = 2.95 + ((rig.phase * 0.37) % 0.65);
+  const bp = (t + rig.phase) % blinkPeriod;
+  const isBlink = bp >= blinkPeriod - 0.13;
+  f.lidL.setAttribute('opacity', isBlink ? '1' : '0');
+  f.lidR.setAttribute('opacity', isBlink ? '1' : '0');
+  f.blinkLineL.setAttribute('opacity', isBlink ? '1' : '0');
+  f.blinkLineR.setAttribute('opacity', isBlink ? '1' : '0');
+
+  let talking = false;
+  for (let i = 0; i < rig.talkWindows.length; i++) {
+    const w = rig.talkWindows[i];
+    if (t >= w[0] && t <= w[1]) { talking = true; break; }
+  }
+  let mouthState = rig.curMouthRest || 'closed';
+  if (talking) {
+    const energy = ACTIVE_WORD_PULSE > 0 ? ACTIVE_WORD_PULSE : (0.5 + 0.5 * Math.sin(t * 16 + rig.phase));
+    const wave = energy * (0.65 + 0.35 * Math.sin(t * 19 + rig.phase));
+    if (wave > 0.72) mouthState = 'open-wide';
+    else if (wave > 0.36) mouthState = 'open-mid';
+    else if (wave > 0.16) mouthState = 'smile';
+    else mouthState = 'closed';
+  }
+  f.mouthClosed.setAttribute('opacity', mouthState === 'closed' ? '1' : '0');
+  f.mouthSmile.setAttribute('opacity', mouthState === 'smile' ? '1' : '0');
+  f.mouthOpenMid.setAttribute('opacity', mouthState === 'open-mid' ? '1' : '0');
+  f.mouthOpenWide.setAttribute('opacity', mouthState === 'open-wide' ? '1' : '0');
+
+  setHandGesture(rig, 'R', rig.curRhandMode);
+  setHandGesture(rig, 'L', rig.curLhandMode);
+}
+
+/* ---------- 5 SHOT FRAMING ROTASI ANTI-MONOTON (TANPA PENGULANGAN BERURUTAN) ---------- */
+const shot0Wrap = G({ id: 'shot0', 'data-framing': 'rule-of-thirds-left' }, layerAction);
+const shot1Wrap = G({ id: 'shot1', 'data-framing': 'dramatic-closeup' }, layerAction);
+const shot2Wrap = G({ id: 'shot2', 'data-framing': 'two-character-scene' }, layerAction);
+const shot3Wrap = G({ id: 'shot3', 'data-framing': 'rule-of-thirds-right' }, layerAction);
+const shot4Wrap = G({ id: 'shot4', 'data-framing': 'wide-action-stage' }, layerAction);
+
+/* Shot 0 (0.0s .. 3.6s): rule-of-thirds-left (karakter di 30% kiri, papan grafik besar di 70% kanan) */
 {
-  const p = S1.g;
-  addBackdrop(p, GY1);
+  const heroX = Math.round(W * 0.30), boardX = Math.round(W * 0.70);
+  const boardStat = G({ transform: `translate(${boardX},${GY})`, filter: 'url(#shotShadow)' }, shot0Wrap);
+  THEME_REFS.panels.push(R(-195, -490, 390, 310, CUR_THEME.panelBg, 18, boardStat, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 }));
+  THEME_REFS.accents.push(R(-170, -460, 340, 44, CUR_THEME.accent, 10, boardStat));
+  R(-16, -180, 32, 180, CUR_THEME.panelStroke, 6, boardStat);
+  R(-92, -24, 184, 24, CUR_THEME.panelStroke, 8, boardStat);
+  const hybProp0 = IMG('', -140, -410, 280, 240, boardStat, { opacity: 0 });
+  THEME_REFS.hybridProps.push({ img: hybProp0 });
 
-  /* Tajuk diegetik di area atas zona aman */
-  const titleBadge = G({ transform: `translate(${CX},${PORTRAIT ? 270 : 120})` }, p);
-  const tBox = R(-240, -34, 480, 68, CUR_THEME.panelBg, 14, titleBadge, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  const tTxt = TX(0, 12, 'LANGKAH 01 : IDE', 34, CUR_THEME.ink, titleBadge, { 'letter-spacing': 2 });
-  THEME_REFS.cards.push(tBox);
-  THEME_REFS.titles.push(tTxt);
+  const boardAnim = G({ transform: `translate(${boardX},${GY})` }, shot0Wrap);
+  const bars = [
+    R(-135, -240, 56, 30, CUR_THEME.accent3, 6, boardAnim),
+    R(-52, -240, 56, 30, CUR_THEME.accent2, 6, boardAnim),
+    R(31, -240, 56, 30, CUR_THEME.accent, 6, boardAnim)
+  ];
+  THEME_REFS.accent3s.push(bars[0]);
+  THEME_REFS.accent2s.push(bars[1]);
+  THEME_REFS.accents.push(bars[2]);
+  THEME_REFS.accents.push(LN('M -140 -310 L -35 -355 L 60 -395 L 135 -430', CUR_THEME.accent, 6, boardAnim));
 
-  /* Papan konsep & tiang lampu ide di kanan tokoh */
-  const standX = PORTRAIT ? 710 : 1260;
-  const stand = G({ transform: `translate(${standX},${GY1})` }, p);
-  EL(0, 6, 78, 15, CUR_THEME.shadowCol, stand, { opacity: 0.16 });
-  const pole = R(-12, -310, 24, 310, CUR_THEME.panelStroke, 6, stand);
-  const basePlate = R(-64, -24, 128, 24, CUR_THEME.accent3, 8, stand, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  const board = R(-136, -420, 272, 160, CUR_THEME.panelBg, 16, stand, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
-  const boardBar = R(-106, -304, 212, 18, CUR_THEME.accent, 9, stand);
-  const hybProp1 = IMG('', -110, -455, 220, 220, stand, { opacity: 0 });
-  THEME_REFS.cards.push(board);
-  THEME_REFS.accent3s.push(basePlate);
-  THEME_REFS.accents.push(boardBar);
-  THEME_REFS.strokes.push(pole, basePlate, board);
-  THEME_REFS.hybridProps.push({ img: hybProp1, baseEl: stand });
-
-  /* Bohlam ide bercahaya */
-  const bulb = G({ transform: 'translate(0,-485)' }, stand);
-  const bulbGlow = CI(0, -30, 82, CUR_THEME.accent2, bulb, { opacity: 0 });
-  const bulbRays = G({ opacity: 0 }, bulb);
-  for (let k = 0; k < 8; k++) {
-    const ang = k * 45;
-    const rg = G({ transform: `rotate(${ang}) translate(0,-92)` }, bulbRays);
-    THEME_REFS.rayLines.push(LN('M 0 0 L 0 -22', CUR_THEME.accent2, 7, rg));
-  }
-  const bulbGlass = CI(0, -30, 44, CUR_THEME.panelBg, bulb, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
-  const bulbCap = R(-18, 10, 36, 22, CUR_THEME.panelStroke, 6, bulb);
-  THEME_REFS.accent2s.push(bulbGlow);
-  THEME_REFS.strokes.push(bulbGlass);
-  THEME_REFS.fillsStroke.push(pole, bulbCap);
-
-  /* Kilat benturan C3 (impact flash) */
-  const impact1 = PA('M 0 -75 L 18 -20 L 72 -28 L 28 10 L 58 64 L 0 28 L -58 64 L -28 10 L -72 -28 L -18 -20 Z', CUR_THEME.accent2, bulb, { stroke: '#111318', 'stroke-width': 5, opacity: 0 });
-
-  /* Partikel percikan ide deterministik */
-  const sparks = [];
-  for (let i = 0; i < 6; i++) {
-    sparks.push(CI(0, 0, 8 + (i % 3) * 3, i % 2 ? CUR_THEME.accent2 : CUR_THEME.accent, bulb, { opacity: 0 }));
-  }
-
-  /* Tokoh utama panggung 1 */
-  const hero1 = createStickman(p, PORTRAIT ? 350 : 660, GY1, 1.0, {
-    initExpr: 'neutral',
-    sceneStart: 0,
-    talkWindows: [[0.18, 4.75]]
+  const hero0 = createDirectorCharacter(shot0Wrap, heroX, GY, PORTRAIT ? 1.16 : 1.04, {
+    facing: 'right', phase: 0.2, talkWindows: [[SEG[0] + 0.12, SEG[1] - 0.30]], neutralGaze: [4.2, -0.8], shadowId: 'groundShadow'
   });
-  addIdle(hero1, 0.2);
-
-  /* Elemen latar depan parallax ringan */
-  const fgLeaf = G({ transform: `translate(${PORTRAIT ? 80 : 180},${GY1 + 40})`, opacity: 0.72 }, p);
-  const fgLeafPath = PA('M 0 0 C 30 -90 120 -110 150 -30 C 80 -10 30 10 0 0 Z', CUR_THEME.accent3, fgLeaf);
-  THEME_REFS.accent3s.push(fgLeafPath);
-
-  S1.hero = hero1;
-  S1.bulbGlow = bulbGlow;
-  S1.bulbRays = bulbRays;
-  S1.bulbGlass = bulbGlass;
 
   LIVE_LOOPS.push(t => {
-    hero1.act('talk', SEG[0] + 0.12, SEG[0] + 0.40, t);
-    const inS1 = t <= SEG[1] + 0.3;
-    const pulse = inS1 && t >= 1.8 ? 0.45 + 0.25 * Math.sin((t - 1.8) * 6.5) : 0;
-    bulbGlow.setAttribute('opacity', pulse.toFixed(3));
-    bulbGlass.setAttribute('fill', inS1 && t >= 1.8 ? CUR_THEME.accent2 : CUR_THEME.panelBg);
-    bulbRays.setAttribute('opacity', inS1 && t >= 1.8 ? '0.95' : '0');
-    bulbRays.setAttribute('transform', `translate(0,-30) rotate(${((t * 36) % 360).toFixed(1)})`);
-    const flash1 = inS1 && CUR_THEME.fightMode && t >= SEG[0] + 2.24 && t <= SEG[0] + 2.65;
-    impact1.setAttribute('opacity', flash1 ? '0.95' : '0');
-    impact1.setAttribute('transform', `translate(0,-30) scale(${flash1 ? (1.1 - (t - (SEG[0] + 2.24))).toFixed(2) : '1'})`);
-    sparks.forEach((sp, i) => {
-      if (!inS1 || t < 1.9) { sp.setAttribute('opacity', '0'); return; }
-      const qVal = ((t - 1.9 + i * 0.28) % 1.4) / 1.4;
-      const ang = (i / sparks.length) * Math.PI * 2 + 0.4;
-      const dist = 42 + qVal * 82;
-      sp.setAttribute('cx', (Math.cos(ang) * dist).toFixed(1));
-      sp.setAttribute('cy', (-30 + Math.sin(ang) * dist).toFixed(1));
-      sp.setAttribute('opacity', (1 - qVal).toFixed(2));
+    if (t > SEG[1] + 0.1) return;
+    const pGrow = smoothstep(clamp((t - 0.3) / 1.9, 0, 1));
+    [72, 118, 174].forEach((maxH, idx) => {
+      const h = 24 + maxH * clamp(pGrow * 1.25 - idx * 0.15, 0, 1);
+      bars[idx].setAttribute('y', (-210 - h).toFixed(1));
+      bars[idx].setAttribute('height', h.toFixed(1));
     });
-    fgLeaf.setAttribute('transform', `translate(${PORTRAIT ? 80 : 180},${GY1 + 40}) rotate(${(Math.sin(t * 1.4) * 3.5).toFixed(2)})`);
+    if (!hero0.act('presenting-board', SEG[0], SEG[0] + 1.85, t)) {
+      hero0.act('confident-point', SEG[0] + 1.85, SEG[1], t);
+    }
   });
 }
 
-/* ---------- PANGGUNG 2: MESIN AKSI & PELUNCURAN (5.2s .. 16.0s) ---------- */
-const GY2 = PORTRAIT ? 1270 : 815;
-const S2 = scene('mesin');
+/* Shot 1 (3.6s .. 7.2s): dramatic-closeup (pembesaran dekat ke ekspresi wajah/bahu untuk twist) */
 {
-  const p = S2.g;
-  addBackdrop(p, GY2);
-
-  /* Bungkus properti Segmen 2 agar keluar bersih (autoAlpha: 0) minimal 0.25s sebelum Segmen 3 */
-  const seg2Props = G({ id: 's2Seg2Props' }, p);
-
-  /* Papan tahap atas Segmen 2 */
-  const title2 = G({ transform: `translate(${CX},${PORTRAIT ? 270 : 120})` }, seg2Props);
-  const tBox2 = R(-250, -34, 500, 68, CUR_THEME.panelBg, 14, title2, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  const tTxt2 = TX(0, 12, 'TAHAP 02 : AKSI NYATA', 34, CUR_THEME.ink, title2, { 'letter-spacing': 2 });
-  THEME_REFS.cards.push(tBox2);
-  THEME_REFS.titles.push(tTxt2);
-
-  /* Konsol mesin mekanik Segmen 2 */
-  const machX = PORTRAIT ? 690 : 1220;
-  const mach = G({ transform: `translate(${machX},${GY2})` }, seg2Props);
-  EL(0, 6, 175, 18, CUR_THEME.shadowCol, mach, { opacity: 0.18 });
-  const body = R(-165, -340, 330, 340, CUR_THEME.panelBg, 18, mach, { stroke: CUR_THEME.panelStroke, 'stroke-width': 6 });
-  THEME_REFS.cards.push(body);
-  THEME_REFS.strokes.push(body);
-
-  const hybProp2 = IMG('', -145, -385, 290, 290, mach, { opacity: 0 });
-  THEME_REFS.hybridProps.push({ img: hybProp2, baseEl: mach });
-
-  /* 2 Roda gigi berputar deterministik */
-  const gears = [];
-  [[-70, -110, 44, CUR_THEME.accent3], [32, -146, 32, CUR_THEME.accent2]].forEach(([gx, gy, gr, col], idx) => {
-    const gg = G({ transform: `translate(${gx},${gy})` }, mach);
-    const rotG = G({}, gg);
-    for (let k = 0; k < 6; k++) {
-      const tooth = R(-7, -gr - 10, 14, gr * 2 + 20, col, 4, rotG, { transform: `rotate(${k * 30})`, stroke: CUR_THEME.panelStroke, 'stroke-width': 2.5 });
-      if (idx === 0) THEME_REFS.accent3s.push(tooth);
-      else THEME_REFS.accent2s.push(tooth);
-      THEME_REFS.strokes.push(tooth);
-    }
-    const hubOuter = CI(0, 0, gr * 0.72, CUR_THEME.panelBg, rotG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-    const hubInner = CI(0, 0, 9, CUR_THEME.panelStroke, rotG);
-    THEME_REFS.cards.push(hubOuter);
-    THEME_REFS.fillsStroke.push(hubInner);
-    gears.push({ j: J(rotG), dir: idx === 0 ? 1 : -1.35 });
-  });
-
-  /* Meteran jarum analog + 4 lampu LED */
-  const dialX = 52, dialY = -245;
-  const dialBg = CI(dialX, dialY, 52, '#FFFFFF', mach, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
-  const dialArc = LN(`M ${dialX - 34} ${dialY + 14} A 36 36 0 1 1 ${dialX + 34} ${dialY + 14}`, CUR_THEME.accent, 6, mach);
-  const needleG = G({}, mach), needle = J(needleG, dialX, dialY);
-  const needleLn = LN('M 0 6 L 0 -36', CUR_THEME.accent, 6, needleG);
-  const needleDot = CI(0, 0, 8, CUR_THEME.panelStroke, needleG);
-  THEME_REFS.strokes.push(dialBg);
-  THEME_REFS.fillsStroke.push(needleDot);
-  THEME_REFS.strokeAccents.push(dialArc, needleLn);
-
-  const leds = [];
-  for (let i = 0; i < 4; i++) {
-    const led = R(-124 + i * 34, -278, 22, 36, i === 3 ? CUR_THEME.accent : CUR_THEME.accent2, 5, mach, { stroke: CUR_THEME.panelStroke, 'stroke-width': 2.5, opacity: 0.25 });
-    leds.push(led);
-    if (i === 3) THEME_REFS.accents.push(led);
-    else THEME_REFS.accent2s.push(led);
-    THEME_REFS.strokes.push(led);
+  const cuBg = G({ transform: `translate(${CX},${PORTRAIT ? 880 : 540})` }, shot1Wrap);
+  for (let i = 0; i < 8; i++) {
+    THEME_REFS.accent2s.push(LN(`M 0 0 L ${Math.round(Math.cos(i * Math.PI / 4) * 520)} ${Math.round(Math.sin(i * Math.PI / 4) * 520)}`, CUR_THEME.accent2, 7, cuBg, { opacity: 0.25 }));
   }
-
-  /* Tuas pemicu (kontak tepat ke tangan hero2) */
-  const leverG = G({}, mach), lever = J(leverG, -155, -265);
-  lever.r = 28; lever.apply();
-  const leverStem = LN('M 0 0 L -74 0', CUR_THEME.panelStroke, 10, leverG);
-  const leverKnob = CI(-74, 0, 18, CUR_THEME.accent, leverG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  THEME_REFS.strokes.push(leverStem, leverKnob);
-  THEME_REFS.accents.push(leverKnob);
-
-  /* Kilat benturan C3 saat tuas ditekan */
-  const impact2 = PA('M 0 -75 L 18 -20 L 72 -28 L 28 10 L 58 64 L 0 28 L -58 64 L -28 10 L -72 -28 L -18 -20 Z', CUR_THEME.accent, mach, { stroke: '#111318', 'stroke-width': 5, opacity: 0 });
-
-  /* Bungkus properti Segmen 3 agar masuk bersih setelah s2Seg2Props keluar tuntas */
-  const seg3Props = G({ id: 's2Seg3Props' }, p);
-  const title3 = G({ transform: `translate(${CX},${PORTRAIT ? 270 : 120})` }, seg3Props);
-  const tBox3 = R(-250, -34, 500, 68, CUR_THEME.panelBg, 14, title3, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  const tTxt3 = TX(0, 12, 'TAHAP 03 : MELUNCUR', 34, CUR_THEME.ink, title3, { 'letter-spacing': 2 });
-  THEME_REFS.cards.push(tBox3);
-  THEME_REFS.titles.push(tTxt3);
-
-  /* Landasan & roket peluncur Segmen 3 */
-  const launchSite = G({ transform: `translate(${machX},${GY2})` }, seg3Props);
-  EL(0, 6, 145, 16, CUR_THEME.shadowCol, launchSite, { opacity: 0.18 });
-  const launchPad = R(-130, -96, 260, 96, CUR_THEME.panelBg, 14, launchSite, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
-  THEME_REFS.cards.push(launchPad);
-  THEME_REFS.strokes.push(launchPad);
-
-  const rocketG = G({}, launchSite), rocket = J(rocketG, 0, -96);
-  const flame = PA('M -22 0 Q 0 68 22 0 Z', CUR_THEME.accent2, rocketG, { opacity: 0 });
-  const rBody = PA('M 0 -185 C 38 -130 42 -55 34 0 L -34 0 C -42 -55 -38 -130 0 -185 Z', CUR_THEME.accent, rocketG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 });
-  const rWin = CI(0, -86, 18, '#FFFFFF', rocketG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  const finL = PA('M -34 -34 L -58 6 L -30 0 Z', CUR_THEME.accent3, rocketG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  const finR = PA('M 34 -34 L 58 6 L 30 0 Z', CUR_THEME.accent3, rocketG, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4 });
-  THEME_REFS.accent2s.push(flame);
-  THEME_REFS.accents.push(rBody);
-  THEME_REFS.accent3s.push(finL, finR);
-  THEME_REFS.strokes.push(rBody, rWin, finL, finR);
-
-  /* Uap & percikan roket */
-  const puffs = [];
-  for (let i = 0; i < 6; i++) {
-    const pf = CI(-90 + i * 36, -102, 16 + (i % 3) * 6, '#FFFFFF', launchSite, { opacity: 0, stroke: CUR_THEME.panelStroke, 'stroke-width': 2 });
-    puffs.push(pf);
-    THEME_REFS.strokes.push(pf);
-  }
-
-  /* Tokoh utama panggung 2 (jalan menuju tuas lalu lompat selebrasi) */
-  const hero2 = createStickman(p, PORTRAIT ? 352 : 882, GY2, 1.0, {
-    initExpr: 'neutral',
-    sceneStart: SEG[1],
-    talkWindows: [[5.32, 10.22], [10.72, 15.62]]
+  const hero1 = createDirectorCharacter(shot1Wrap, CX - (PORTRAIT ? 18 : 36), PORTRAIT ? 1560 : 1010, PORTRAIT ? 2.15 : 1.72, {
+    facing: 'right', phase: 0.9, talkWindows: [[SEG[1] + 0.12, SEG[2] - 0.30]], neutralGaze: [2.2, -1.2], shadowId: 'groundShadowCU'
   });
-  addIdle(hero2, 0.9);
-  addWalk(hero2, SEG[1] + 0.15, SEG[1] + 1.75, -180, 0, 4);
-  addJump(hero2, SEG[2] + 1.1, SEG[2] + 2.45, 106);
-
-  S2.hero = hero2;
-  S2.lever = lever;
-  S2.rocket = rocket;
+  const exclaimBadge = G({ transform: `translate(${CX + (PORTRAIT ? 235 : 320)},${PORTRAIT ? 520 : 280})`, opacity: 0 }, shot1Wrap);
+  THEME_REFS.accents.push(CI(0, 0, 44, CUR_THEME.accent, exclaimBadge, { stroke: '#161A22', 'stroke-width': 4 }));
+  TX(0, 16, '!', 52, '#FFFFFF', exclaimBadge);
 
   LIVE_LOOPS.push(t => {
-    if (t < SEG[1] - 0.1) {
-      gears.forEach(g => { g.j.lr = 0; });
-      needle.lr = -48;
-      leds.forEach(led => led.setAttribute('opacity', '0.25'));
-      impact2.setAttribute('opacity', '0');
-      impact2.setAttribute('transform', 'translate(-210,-250) scale(1)');
-      flame.setAttribute('opacity', '0');
-      flame.setAttribute('transform', 'scale(1,1)');
-      puffs.forEach(pf => {
-        pf.setAttribute('cy', '-102');
-        pf.setAttribute('opacity', '0');
-      });
+    if (t < SEG[1] - 0.2 || t > SEG[2] + 0.1) return;
+    cuBg.setAttribute('transform', `translate(${CX},${PORTRAIT ? 880 : 540}) rotate(${((t - SEG[1]) * 12).toFixed(1)})`);
+    exclaimBadge.setAttribute('opacity', t >= SEG[1] + 1.75 ? '1' : '0');
+    if (!hero1.act('secret-whisper', SEG[1], SEG[1] + 1.75, t)) {
+      hero1.act('shocked-lean-back', SEG[1] + 1.75, SEG[2], t);
+    }
+  });
+}
+
+/* Shot 2 (7.2s .. 10.8s): two-character-scene (dua karakter berhadapan saling sahut) */
+{
+  const debateBoard = G({ transform: `translate(${CX},${GY - (PORTRAIT ? 450 : 340)})`, filter: 'url(#shotShadow)' }, shot2Wrap);
+  THEME_REFS.panels.push(R(-165, -75, 330, 120, CUR_THEME.panelBg, 22, debateBoard, { stroke: CUR_THEME.panelStroke, 'stroke-width': 4.5 }));
+  THEME_REFS.accents.push(R(-135, -36, 118, 22, CUR_THEME.accent, 8, debateBoard));
+  THEME_REFS.accent3s.push(R(18, -36, 118, 22, CUR_THEME.accent3, 8, debateBoard));
+  THEME_REFS.accent2s.push(CI(0, 14, 16, CUR_THEME.accent2, debateBoard));
+
+  const hero2 = createDirectorCharacter(shot2Wrap, Math.round(W * 0.29), GY, PORTRAIT ? 1.10 : 0.98, {
+    facing: 'right', phase: 1.5, talkWindows: [[SEG[2] + 0.12, SEG[2] + 1.9]], neutralGaze: [4.5, -0.5], shadowId: 'groundShadowTwoL'
+  });
+  const partner2 = createDirectorCharacter(shot2Wrap, Math.round(W * 0.71), GY, PORTRAIT ? 1.10 : 0.98, {
+    isPartner: true, facing: 'left', phase: 2.3, talkWindows: [[SEG[2] + 1.85, SEG[3] - 0.30]], neutralGaze: [4.5, -0.5], shadowId: 'groundShadowTwoR'
+  });
+
+  LIVE_LOOPS.push(t => {
+    if (t < SEG[2] - 0.2 || t > SEG[3] + 0.1) return;
+    if (!hero2.act('thinking-chin', SEG[2], SEG[2] + 1.85, t)) {
+      hero2.act('facepalm-slump', SEG[2] + 1.85, SEG[3], t);
+    }
+    if (!partner2.act('presenting-board', SEG[2], SEG[2] + 1.75, t)) {
+      partner2.act('confident-point', SEG[2] + 1.75, SEG[3], t);
+    }
+  });
+}
+
+/* Shot 3 (10.8s .. 14.4s): rule-of-thirds-right (karakter di 70% kanan berinteraksi dengan monitor uji di 30% kiri) */
+{
+  const panelX = Math.round(W * 0.30), heroX = Math.round(W * 0.70);
+  const gaugeStat = G({ transform: `translate(${panelX},${GY})`, filter: 'url(#shotShadow)' }, shot3Wrap);
+  THEME_REFS.panels.push(R(-185, -475, 370, 295, CUR_THEME.panelBg, 20, gaugeStat, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 }));
+  THEME_REFS.accent3s.push(R(-150, -440, 300, 36, CUR_THEME.accent3, 8, gaugeStat));
+  R(-16, -180, 32, 180, CUR_THEME.panelStroke, 6, gaugeStat);
+  R(-90, -24, 180, 24, CUR_THEME.panelStroke, 8, gaugeStat);
+
+  const gaugeAnim = G({ transform: `translate(${panelX},${GY - 290})` }, shot3Wrap);
+  LN('M -125 25 A 125 125 0 0 1 125 25', '#CBD5E1', 22, gaugeAnim);
+  const gaugeFill = LN('M -125 25 A 125 125 0 0 1 95 -65', CUR_THEME.accent2, 22, gaugeAnim);
+  THEME_REFS.accent2s.push(gaugeFill);
+  const needle = LN('M 0 25 L 72 -58', CUR_THEME.accent, 9, gaugeAnim);
+  THEME_REFS.accents.push(needle);
+  CI(0, 25, 16, CUR_THEME.panelStroke, gaugeAnim);
+
+  const hero3 = createDirectorCharacter(shot3Wrap, heroX, GY, PORTRAIT ? 1.15 : 1.03, {
+    facing: 'left', phase: 2.8, talkWindows: [[SEG[3] + 0.12, SEG[4] - 0.30]], neutralGaze: [4.2, -0.8], shadowId: 'groundShadowR3'
+  });
+
+  LIVE_LOOPS.push(t => {
+    if (t < SEG[3] - 0.2 || t > SEG[4] + 0.1) return;
+    const pSwing = smoothstep(clamp((t - SEG[3] - 0.2) / 1.8, 0, 1));
+    const ang = -58 + pSwing * 102;
+    needle.setAttribute('transform', `translate(0,25) rotate(${ang.toFixed(1)}) translate(0,-25)`);
+    if (!hero3.act('confident-point', SEG[3], SEG[3] + 1.85, t)) {
+      hero3.act('presenting-board', SEG[3] + 1.85, SEG[4], t);
+    }
+  });
+}
+
+/* Shot 4 (14.4s .. 18.0s): wide-action-stage (panggung penuh perspektif lantai, arsitektur, properti tengah & lompat akhir) */
+{
+  const pedX = Math.round(W * 0.34);
+  const pedStat = G({ transform: `translate(${pedX},${GY})`, filter: 'url(#shotShadow)' }, shot4Wrap);
+  THEME_REFS.panels.push(R(-145, -130, 290, 130, CUR_THEME.panelBg, 18, pedStat, { stroke: CUR_THEME.panelStroke, 'stroke-width': 5 }));
+  THEME_REFS.accents.push(R(-120, -104, 240, 26, CUR_THEME.accent, 8, pedStat));
+
+  const targetFlag = G({ transform: `translate(${pedX},${GY - 130})` }, shot4Wrap);
+  THEME_REFS.accent2s.push(R(-10, -240, 20, 240, CUR_THEME.panelStroke, 6, targetFlag));
+  THEME_REFS.accents.push(PA('M 10 -235 L 155 -190 L 10 -145 Z', CUR_THEME.accent, targetFlag, { stroke: '#161A22', 'stroke-width': 4 }));
+
+  const sparks = [];
+  for (let i = 0; i < 8; i++) {
+    sparks.push(CI(Math.round(W * 0.66), GY - 220, 8 + (i % 3) * 3, i % 2 ? CUR_THEME.accent2 : CUR_THEME.accent, shot4Wrap, { opacity: 0 }));
+  }
+
+  const hero4 = createDirectorCharacter(shot4Wrap, Math.round(W * 0.66), GY, PORTRAIT ? 1.06 : 0.96, {
+    facing: 'left', phase: 3.1, talkWindows: [[SEG[4] + 0.12, DUR - 0.30]], neutralGaze: [3.2, -1.0], shadowId: 'groundShadowWide'
+  });
+
+  LIVE_LOOPS.push(t => {
+    if (t < SEG[4] - 0.2) {
+      sparks.forEach(s => s.setAttribute('opacity', '0'));
       return;
     }
-    const boost = t >= SEG[1] + 2.5 ? 2.6 : 0.7;
-    gears.forEach(g => { g.j.lr = (((t - SEG[1]) * 42 * boost * g.dir) % 360); });
-    const targetAng = t >= SEG[1] + 2.4 ? 52 + Math.sin(t * 14) * 8 : -48 + Math.sin(t * 2.4) * 10;
-    needle.lr = targetAng;
-    leds.forEach((led, idx) => {
-      const onAt = SEG[1] + 2.2 + idx * 0.14;
-      const op = t < onAt ? 0.25 : 0.65 + 0.35 * Math.sin(t * 6.5 + idx * 1.1);
-      led.setAttribute('opacity', op.toFixed(2));
-    });
-    const flash2 = CUR_THEME.fightMode && t >= SEG[1] + 2.75 && t <= SEG[1] + 3.15;
-    impact2.setAttribute('opacity', flash2 ? '0.95' : '0');
-    impact2.setAttribute('transform', `translate(-210,-250) scale(${flash2 ? (1.15 - (t - (SEG[1] + 2.75))).toFixed(2) : '1'})`);
-    if (t >= SEG[2] + 0.6) {
-      const fScale = 0.8 + 0.35 * Math.sin(t * 28);
-      flame.setAttribute('opacity', '0.96');
-      flame.setAttribute('transform', `scale(1,${fScale.toFixed(2)})`);
+    const strideSpan = 1.45;
+    if (t < SEG[4] + strideSpan) {
+      const pWalk = smoothstep(clamp((t - SEG[4]) / strideSpan, 0, 1));
+      hero4.act('walk-stride', SEG[4], SEG[4] + strideSpan, t);
+      hero4.root.lx = (1 - pWalk) * -130;
+      hero4.hybRoot.lx = (1 - pWalk) * -130;
     } else {
-      flame.setAttribute('opacity', '0');
-      flame.setAttribute('transform', 'scale(1,1)');
+      hero4.act('excited-leap', SEG[4] + strideSpan, DUR, t);
     }
-    puffs.forEach((pf, idx) => {
-      if (t < SEG[2] + 0.50) {
-        pf.setAttribute('cy', '-102');
-        pf.setAttribute('opacity', '0');
-        return;
-      }
-      const pVal = ((t - (SEG[2] + 0.50) + idx * 0.32) % 1.8) / 1.8;
-      pf.setAttribute('cy', (-102 - pVal * 150).toFixed(1));
-      pf.setAttribute('opacity', ((1 - pVal) * 0.85).toFixed(2));
+    const showSparks = t >= SEG[4] + strideSpan;
+    sparks.forEach((sp, i) => {
+      if (!showSparks) { sp.setAttribute('opacity', '0'); return; }
+      const qVal = ((t - (SEG[4] + strideSpan) + i * 0.2) % 1.1) / 1.1;
+      const ang = (i / sparks.length) * Math.PI * 2 + 0.3;
+      const dist = 56 + qVal * 145;
+      sp.setAttribute('cx', (Math.round(W * 0.66) + Math.cos(ang) * dist).toFixed(1));
+      sp.setAttribute('cy', (GY - 260 + Math.sin(ang) * dist).toFixed(1));
+      sp.setAttribute('opacity', (1 - qVal).toFixed(2));
     });
   });
 }
 
-/* ---------- PRESENTER PIP UNTUK GAYA B5 (DI ZONA AMAN KANAN BAWAH) ---------- */
-const pipSvg = $('#pipSvg');
-let pipMouth = null, pipHead = null;
-{
-  const gBg = G({}, pipSvg);
-  R(0, 0, 210, 210, '#FFF8ED', 0, gBg);
-  CI(105, 195, 76, '#D1382E', gBg, { stroke: '#1C1A18', 'stroke-width': 6 });
-  const hGrp = G({}, pipSvg);
-  pipHead = J(hGrp, 105, 118);
-  R(-11, 22, 22, 26, '#FFFDF7', 6, hGrp, { stroke: '#1C1A18', 'stroke-width': 5 });
-  CI(0, -14, 46, '#FFFDF7', hGrp, { stroke: '#1C1A18', 'stroke-width': 6 });
-  PA('M -44 -28 C -42 -72 42 -72 44 -28 C 20 -42 -20 -42 -44 -28 Z', '#1C1A18', hGrp);
-  CI(-16, -14, 5, '#1C1A18', hGrp);
-  CI(16, -14, 5, '#1C1A18', hGrp);
-  pipMouth = PA('M -12 8 Q 0 16 12 8', '#1C1A18', hGrp, { fill: 'none', stroke: '#1C1A18', 'stroke-width': 5, 'stroke-linecap': 'round' });
-}
-LIVE_LOOPS.push(t => {
-  if (!CUR_THEME.presenterPip || !pipHead || !pipMouth) return;
-  pipHead.lr = Math.sin(t * 2.4) * 3.2;
-  const speaking = (t >= SEG[0] + 0.12 && t <= SEG[1] - 0.30) || (t >= SEG[1] + 0.12 && t <= SEG[2] - 0.30) || (t >= SEG[2] + 0.12 && t <= DUR - 0.30);
-  if (speaking) {
-    const o = 3 + 7 * (0.5 + 0.5 * Math.sin(t * 18.5));
-    pipMouth.setAttribute('d', `M -11 8 Q 0 ${(8 + o).toFixed(1)} 11 8 Q 0 ${(8 - o * 0.25).toFixed(1)} -11 8`);
-    pipMouth.setAttribute('fill', '#1C1A18');
-  } else {
-    pipMouth.setAttribute('d', 'M -12 8 Q 0 15 12 8');
-    pipMouth.setAttribute('fill', 'none');
-  }
-});
-
-/* ---------- HYBRID AI SPRITE: SINKRONISASI, PRELOAD & ANIMASI DETERMINISTIK ---------- */
-let HAS_HYBRID_BG = false;
-let HAS_HYBRID_SPRITES = false;
-let LAST_SPRITE_HREFS = [];
+/* ---------- HYBRID AI SPRITE & APPLY THEME ---------- */
+let HAS_HYBRID_BG = false, HAS_HYBRID_SPRITES = false, LAST_SPRITE_HREFS = [];
 
 function getStageAssets() {
   const a = window.STAGE_ASSETS && typeof window.STAGE_ASSETS === 'object' ? window.STAGE_ASSETS : {};
@@ -1578,39 +1403,23 @@ function syncHybridAssets() {
   const assets = getStageAssets();
   HAS_HYBRID_BG = Boolean(assets.bg);
   HAS_HYBRID_SPRITES = assets.sprites.length > 0;
-
-  THEME_REFS.hybridBgs.forEach(bgImg => {
-    if (HAS_HYBRID_BG) {
-      bgImg.setAttributeNS(XL, 'href', assets.bg);
-      bgImg.setAttribute('href', assets.bg);
-      bgImg.setAttribute('opacity', '1');
-    } else {
-      bgImg.setAttribute('opacity', '0');
-    }
+  THEME_REFS.hybridBgs.forEach(bg => {
+    if (HAS_HYBRID_BG) { bg.setAttributeNS(XL, 'href', assets.bg); bg.setAttribute('href', assets.bg); bg.setAttribute('opacity', '1'); }
+    else bg.setAttribute('opacity', '0');
   });
-
   THEME_REFS.characters.forEach((rig, idx) => {
     if (HAS_HYBRID_SPRITES) {
-      rig.place.setAttribute('opacity', '0');
-      rig.hybGrpEl.setAttribute('opacity', '1');
+      rig.place.setAttribute('opacity', '0'); rig.hybGrpEl.setAttribute('opacity', '1');
       const url = assets.sprites[idx % assets.sprites.length];
-      rig.hybImg.setAttributeNS(XL, 'href', url);
-      rig.hybImg.setAttribute('href', url);
+      rig.hybImg.setAttributeNS(XL, 'href', url); rig.hybImg.setAttribute('href', url);
     } else {
-      rig.place.setAttribute('opacity', '1');
-      rig.hybGrpEl.setAttribute('opacity', '0');
+      rig.place.setAttribute('opacity', '1'); rig.hybGrpEl.setAttribute('opacity', '0');
     }
   });
-
   THEME_REFS.hybridProps.forEach((hp, idx) => {
     const pUrl = assets.props[idx] || assets.props[0] || '';
-    if (pUrl) {
-      hp.img.setAttributeNS(XL, 'href', pUrl);
-      hp.img.setAttribute('href', pUrl);
-      hp.img.setAttribute('opacity', '1');
-    } else {
-      hp.img.setAttribute('opacity', '0');
-    }
+    if (pUrl) { hp.img.setAttributeNS(XL, 'href', pUrl); hp.img.setAttribute('href', pUrl); hp.img.setAttribute('opacity', '1'); }
+    else hp.img.setAttribute('opacity', '0');
   });
   LAST_SPRITE_HREFS = [];
 }
@@ -1627,9 +1436,7 @@ function preloadStageAssets() {
     const img = new Image();
     const done = () => { clearTimeout(tm); res(); };
     const tm = setTimeout(done, 4000);
-    img.onload = done;
-    img.onerror = done;
-    img.src = url;
+    img.onload = done; img.onerror = done; img.src = url;
   })));
 }
 
@@ -1637,205 +1444,143 @@ LIVE_LOOPS.push(t => {
   if (!HAS_HYBRID_SPRITES) return;
   const assets = getStageAssets();
   if (!assets.sprites.length) return;
-  const segIdx = t >= SEG[2] ? 2 : (t >= SEG[1] ? 1 : 0);
+  let segIdx = 0;
+  for (let i = 0; i < SEG.length; i++) if (t >= SEG[i]) segIdx = i;
   const url = assets.sprites[segIdx % assets.sprites.length];
   THEME_REFS.characters.forEach((rig, idx) => {
     if (LAST_SPRITE_HREFS[idx] !== url) {
-      rig.hybImg.setAttributeNS(XL, 'href', url);
-      rig.hybImg.setAttribute('href', url);
+      rig.hybImg.setAttributeNS(XL, 'href', url); rig.hybImg.setAttribute('href', url);
       LAST_SPRITE_HREFS[idx] = url;
     }
-    const breath = 0.024 * Math.sin(t * 3.1 + rig.phase);
-    rig.hybRoot.sx = 1 + breath;
-    rig.hybRoot.sy = 1 - breath;
-    rig.hybRoot.lr = Math.sin(t * 1.9 + rig.phase) * 2.2;
+    const breath = 0.022 * Math.sin(t * 3.1 + rig.phase);
+    rig.hybRoot.sx = 1 + breath; rig.hybRoot.sy = 1 - breath;
+    rig.hybRoot.lr = Math.sin(t * 1.9 + rig.phase) * 2.0;
   });
 });
 
-function isDarkHex(hex) {
-  const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
-}
-
-/* Penerapan 21 tema dinamis dan token kontras Word-Synced Caption WCAG AA */
 function applyTheme(code) {
-  const key = String(code || 'B1').toUpperCase();
-  const th = THEMES[key] || THEMES.B1;
-  ACTIVE_STYLE = th.code;
+  CUR_STYLE = normalizeStyle(code);
+  const th = THEMES[CUR_STYLE];
   CUR_THEME = th;
 
-  const st = $('#stage');
-  st.dataset.style = th.code;
-  st.style.setProperty('--stage-bg', th.stageBg);
-  st.style.setProperty('--ink', th.ink);
-  st.style.setProperty('--accent', th.accent);
-  st.style.setProperty('--cap-bg', th.capBg);
-  st.style.setProperty('--cap-fg', th.capFg);
-  st.style.setProperty('--cap-kw', th.capKw);
-  st.style.setProperty('--cap-border', th.capBorder);
-  st.style.setProperty('--cap-act-bg', th.capKw);
-  st.style.setProperty('--cap-act-fg', isDarkHex(th.capBg) ? '#11141B' : '#FFFFFF');
-  st.style.setProperty('--cap-font', th.fontCap);
+  const rootSt = document.documentElement.style;
+  rootSt.setProperty('--stage-bg', th.stageBg);
+  rootSt.setProperty('--ink', th.ink);
+  rootSt.setProperty('--accent', th.accent);
+  rootSt.setProperty('--cap-bg', th.capBg);
+  rootSt.setProperty('--cap-fg', th.capFg);
+  rootSt.setProperty('--cap-spoken', th.capSpoken);
+  rootSt.setProperty('--cap-border', th.capBorder);
+  rootSt.setProperty('--cap-act-bg', th.capActBg);
+  rootSt.setProperty('--cap-act-fg', th.capActFg);
+  rootSt.setProperty('--cap-kw', th.capKw);
+  rootSt.setProperty('--cap-clean-act', th.capCleanAct);
+  rootSt.setProperty('--cap-outline', th.capOutline);
 
-  S.setAttribute('shape-rendering', th.pixelMode ? 'crispEdges' : 'auto');
-  $('#crtOverlay').style.display = th.crt ? 'block' : 'none';
-  $('#pipWrap').style.display = th.presenterPip ? 'block' : 'none';
+  const stageEl = $('#stage');
+  if (stageEl) stageEl.dataset.style = th.id;
+  const vigEl = $('#vignetteEl');
+  if (vigEl) vigEl.style.boxShadow = th.vignette;
+  S.setAttribute('shape-rendering', th.crisp ? 'crispEdges' : 'auto');
 
   stopTop.setAttribute('stop-color', th.skyTop);
   stopBot.setAttribute('stop-color', th.skyBot);
-  THEME_REFS.grids.forEach(g => g.setAttribute('opacity', th.grid ? '1' : '0'));
-  THEME_REFS.bpGrids.forEach(g => g.setAttribute('opacity', th.blueprint ? '1' : '0'));
-  THEME_REFS.perspGrids.forEach(g => g.setAttribute('opacity', th.perspGrid ? '1' : '0'));
-  THEME_REFS.hills.forEach(h => h.setAttribute('fill', th.hill));
-  THEME_REFS.floors.forEach(f => f.setAttribute('fill', th.floor));
-  THEME_REFS.floorEdges.forEach(fe => fe.setAttribute('stroke', th.floorEdge));
-  THEME_REFS.cards.forEach(c => { c.setAttribute('fill', th.panelBg); c.setAttribute('stroke', th.panelStroke); });
-  THEME_REFS.titles.forEach(tx => { tx.setAttribute('fill', th.ink); tx.setAttribute('font-family', th.fontHead); });
-  THEME_REFS.accents.forEach(a => a.setAttribute('fill', th.accent));
-  THEME_REFS.accent2s.forEach(a => a.setAttribute('fill', th.accent2));
-  THEME_REFS.accent3s.forEach(a => a.setAttribute('fill', th.accent3));
-  THEME_REFS.strokes.forEach(s => s.setAttribute('stroke', th.panelStroke));
-  THEME_REFS.fillsStroke.forEach(fs => fs.setAttribute('fill', th.panelStroke));
-  THEME_REFS.strokeAccents.forEach(sa => sa.setAttribute('stroke', th.accent));
-  THEME_REFS.rayLines.forEach(rl => rl.setAttribute('stroke', th.accent2));
-
-  THEME_REFS.greekCols.forEach(gc => gc.setAttribute('opacity', th.greekMode ? '1' : '0'));
-  THEME_REFS.a3Caves.forEach(c => c.setAttribute('opacity', th.modeA3 ? '1' : '0'));
-  THEME_REFS.a6Lamps.forEach(l => l.setAttribute('opacity', th.modeA6 ? '1' : '0'));
-  THEME_REFS.a9Blocks.forEach(b => b.setAttribute('opacity', th.modeA9 ? '1' : '0'));
-  THEME_REFS.c1Frames.forEach(f => f.setAttribute('opacity', th.whiteboard ? '1' : '0'));
-  THEME_REFS.c2Frames.forEach(f => f.setAttribute('opacity', th.chalkboard ? '1' : '0'));
-  THEME_REFS.c4Dims.forEach(d => d.setAttribute('opacity', th.blueprint ? '1' : '0'));
+  THEME_REFS.gridRects.forEach(el => el.setAttribute('opacity', String(th.gridOpacity)));
+  THEME_REFS.halftoneRects.forEach(el => el.setAttribute('opacity', String(th.halftoneOpacity)));
+  THEME_REFS.wallArches.forEach(el => el.setAttribute('fill', th.wallArch));
+  THEME_REFS.hills.forEach(el => el.setAttribute('fill', th.hillCol));
+  THEME_REFS.floors.forEach(el => el.setAttribute('fill', th.floor));
+  THEME_REFS.floorEdges.forEach(el => el.setAttribute('stroke', th.floorEdge));
+  THEME_REFS.panels.forEach(el => { el.setAttribute('fill', th.panelBg); el.setAttribute('stroke', th.panelStroke); });
+  THEME_REFS.accents.forEach(el => {
+    if (el.getAttribute('fill') && el.getAttribute('fill') !== 'none') el.setAttribute('fill', th.accent);
+    else el.setAttribute('stroke', th.accent);
+  });
+  THEME_REFS.accent2s.forEach(el => {
+    if (el.getAttribute('fill') && el.getAttribute('fill') !== 'none') el.setAttribute('fill', th.accent2);
+    else el.setAttribute('stroke', th.accent2);
+  });
+  THEME_REFS.accent3s.forEach(el => el.setAttribute('fill', th.accent3));
+  THEME_REFS.fgItems.forEach(el => el.setAttribute('fill', th.jacketShade));
 
   THEME_REFS.characters.forEach(rig => {
-    rig.sd.setAttribute('fill', th.shadowCol);
-    const capStyle = th.voxelMode ? 'butt' : 'round';
-    rig.limbs.forEach(n => {
-      if (n.tagName === 'circle') n.setAttribute('fill', th.limbColor);
-      else {
-        n.setAttribute('stroke', th.limbColor);
-        n.setAttribute('stroke-width', th.strokeW);
-        n.setAttribute('stroke-linecap', capStyle);
+    rig.groundShadow.setAttribute('fill', th.shadowCol);
+    rig.colorNodes.skin.forEach(n => n.setAttribute('fill', th.skin));
+    rig.colorNodes.shirt.forEach(n => n.setAttribute('fill', th.shirt));
+    rig.colorNodes.jacket.forEach(n => n.setAttribute('fill', th.jacket));
+    rig.colorNodes.jacketShade.forEach(n => n.setAttribute('fill', rig.isPartner ? th.accent3 : th.jacketShade));
+    rig.colorNodes.pants.forEach(n => n.setAttribute('fill', th.pants));
+    rig.colorNodes.shoe.forEach(n => n.setAttribute('fill', th.shoe));
+    rig.colorNodes.sole.forEach(n => n.setAttribute('fill', th.sole));
+    rig.colorNodes.hair.forEach(n => n.setAttribute('fill', th.hair));
+    rig.colorNodes.accent.forEach(n => n.setAttribute('fill', rig.isPartner && n.closest('#shot2') ? th.accent2 : th.accent));
+    rig.colorNodes.accent2.forEach(n => n.setAttribute('fill', th.accent2));
+    Object.keys(rig.accGroups).forEach(accKey => {
+      if (rig.accGroups[accKey]) {
+        const show = accKey === th.accessory && (!rig.isPartner || accKey === 'tie' || accKey === 'scarf');
+        rig.accGroups[accKey].setAttribute('opacity', show ? '1' : '0');
       }
     });
-    rig.farLimbs.forEach(n => {
-      if (n.tagName === 'circle') n.setAttribute('fill', th.limbFar);
-      else {
-        n.setAttribute('stroke', th.limbFar);
-        n.setAttribute('stroke-width', th.strokeW);
-        n.setAttribute('stroke-linecap', capStyle);
-      }
-    });
-    rig.roundHead.setAttribute('opacity', th.voxelMode ? '0' : '1');
-    rig.cubeHead.setAttribute('opacity', th.voxelMode ? '1' : '0');
-    rig.headCircles.forEach(hc => {
-      hc.setAttribute('fill', th.headFill);
-      hc.setAttribute('stroke', th.headStroke);
-      hc.setAttribute('stroke-width', th.strokeW);
-    });
-    const showFace = !(th.blankHead || th.hollowClean);
-    rig.faceGroup.setAttribute('opacity', showFace ? '1' : '0');
-    rig.faceNodes.eyeL.setAttribute('opacity', th.pieEyes ? '0' : '1');
-    rig.faceNodes.eyeR.setAttribute('opacity', th.pieEyes ? '0' : '1');
-    rig.faceNodes.pieL.setAttribute('opacity', th.pieEyes ? '1' : '0');
-    rig.faceNodes.pieR.setAttribute('opacity', th.pieEyes ? '1' : '0');
-    rig.faceNodes.eyeL.setAttribute('fill', th.headStroke);
-    rig.faceNodes.eyeR.setAttribute('fill', th.headStroke);
-    rig.faceNodes.browL.setAttribute('stroke', th.headStroke);
-    rig.faceNodes.browR.setAttribute('stroke', th.headStroke);
-    rig.faceNodes.mouth.setAttribute('stroke', th.headStroke);
-    rig.faceNodes.glintL.setAttribute('opacity', th.greekMode ? '1' : '0');
-    rig.faceNodes.glintR.setAttribute('opacity', th.greekMode ? '1' : '0');
-    rig.gloves.forEach(gl => gl.setAttribute('opacity', th.whiteGloves ? '1' : '0'));
-    rig.mittens.forEach(mt => mt.setAttribute('opacity', th.blackMittens ? '1' : '0'));
-    rig.b4Headsets.forEach(hs => hs.setAttribute('opacity', th.code === 'B4' ? '1' : '0'));
-    rig.b6Tufts.forEach(tf => tf.setAttribute('opacity', th.code === 'B6' ? '1' : '0'));
-    rig.b7Accs.forEach(ac => ac.setAttribute('opacity', th.code === 'B7' ? '1' : '0'));
-    rig.b8Accs.forEach(ac => ac.setAttribute('opacity', th.code === 'B8' ? '1' : '0'));
-    rig.a2Accs.forEach(ac => ac.setAttribute('opacity', th.modeA2 ? '1' : '0'));
-    rig.a3Accs.forEach(ac => ac.setAttribute('opacity', th.modeA3 ? '1' : '0'));
-    rig.a4Accs.forEach(ac => ac.setAttribute('opacity', th.modeA4 ? '1' : '0'));
-    rig.a5Accs.forEach(ac => ac.setAttribute('opacity', th.modeA5 ? '1' : '0'));
-    rig.a6Accs.forEach(ac => ac.setAttribute('opacity', th.modeA6 ? '1' : '0'));
-    rig.a7Accs.forEach(ac => ac.setAttribute('opacity', th.modeA7 ? '1' : '0'));
-    rig.a9Accs.forEach(ac => ac.setAttribute('opacity', th.modeA9 ? '1' : '0'));
-    rig.a8Accs.forEach(ac => ac.setAttribute('opacity', th.modeA8 ? '1' : '0'));
   });
 
   syncHybridAssets();
   const sel = $('#dStyle');
-  if (sel && sel.value !== th.code) sel.value = th.code;
-  live(tl.time());
+  if (sel && sel.value !== th.id) sel.value = th.id;
+  if (tl) live(tl.time());
+  return th.id;
 }
 
-/* ---------- KOREOGRAFI TIMELINE ABSOLUT, GENTLE CAMERA GLIDE & CLEAN HANDOVER ---------- */
-tl.set(S1.g, { display: 'block', autoAlpha: 1 }, 0);
-tl.set(S2.g, { display: 'none', autoAlpha: 0 }, 0);
-tl.set('#s2Seg2Props', { autoAlpha: 1 }, 0);
-tl.set('#s2Seg3Props', { autoAlpha: 0 }, 0);
-tl.set(S2.lever, { r: 28 }, 0);
-tl.set(S1.cam, { x: CX - 18, y: CY + 10, z: 1.00 }, 0);
-tl.set(S2.cam, { x: CX - 16, y: CY + 10, z: 1.01 }, 0);
-S1.cam.x = CX - 18;
-S1.cam.y = CY + 10;
-S1.cam.z = 1.00;
-S1.apply();
+function applyCapStyle(code) {
+  CUR_CAP_STYLE = normalizeCapStyle(code);
+  const stageEl = $('#stage');
+  if (stageEl) stageEl.dataset.capStyle = CUR_CAP_STYLE;
+  const capSel = $('#dCapStyle');
+  if (capSel && capSel.value !== CUR_CAP_STYLE) capSel.value = CUR_CAP_STYLE;
+  if (tl) live(tl.time());
+  return CUR_CAP_STYLE;
+}
 
-/* Segmen 1 (0.0s .. 5.2s): say di SEG[0]+0.12 paralel dengan Gentle Glide + kontak ide */
+/* ---------- KOREOGRAFI GENTLE CAMERA GLIDE & CLEAN SCENE HANDOVER ---------- */
+const tl = gsap.timeline({ paused: true, onUpdate() { live(tl.time()); } });
+const cam = (at, x, y, z, dur = 1.05, ease = 'sine.inOut') => tl.to(CAM, { x, y, z, duration: dur, ease }, at);
+const bump = () => {};
+
+tl.set(CAM, { x: CX - 18, y: CY + 8, z: 1.00 }, 0);
+tl.set(shot0Wrap, { autoAlpha: 1, y: 0 }, 0);
+tl.set([shot1Wrap, shot2Wrap, shot3Wrap, shot4Wrap], { autoAlpha: 0, y: 16 }, 0);
+
 say('#cap1', SEG[0] + 0.12);
-cam(S1, SEG[0] + 0.12, CX + 18, CY - 10, 1.05, 1.1, 'sine.inOut');
-rot(S1.hero.Rarm, SEG[0] + 0.45, -108, 0.65, 'back.out(1.4)');
-rot(S1.hero.Rfore, SEG[0] + 0.50, -18, 0.55, 'power3.out');
-rot(S1.hero.head, SEG[0] + 0.45, -10, 0.55);
-setExpr(S1.hero, 'surprised', SEG[0] + 1.65);
-bump(S1, SEG[0] + 2.30, 12, 0.24);
-setExpr(S1.hero, 'happy', SEG[0] + 2.40);
-rot(S1.hero.Larm, SEG[0] + 2.35, 32, 0.55, 'back.out(1.4)');
-unsay('#cap1', SEG[1] - 0.58);
+cam(SEG[0] + 0.12, CX + 14, CY - 6, 1.04, 1.05, 'sine.inOut');
+tl.to(shot0Wrap, { autoAlpha: 0, y: 16, duration: 0.30, ease: 'sine.inOut' }, SEG[1] - 0.55);
 
-/* Transisi ke Panggung 2 di SEG[1] = 5.2s (S1 selesai autoAlpha: 0 di SEG[1]-0.25s) */
-slide(SEG[1], S1, S2, 'x', 24);
-
-/* Segmen 2 (5.2s .. 10.6s): say di SEG[1]+0.12, jalan ke tuas, tarik tuas & mesin hidup */
+tl.fromTo(shot1Wrap, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.36, ease: 'sine.inOut', immediateRender: false }, SEG[1]);
 say('#cap2', SEG[1] + 0.12);
-cam(S2, SEG[1] + 0.12, CX + 16, CY - 12, 1.06, 1.1, 'sine.inOut');
-setExpr(S2.hero, 'determined', SEG[1] + 1.6);
-rot(S2.hero.Rarm, SEG[1] + 1.85, -101.9, 0.48, 'power3.out');
-rot(S2.hero.Rfore, SEG[1] + 1.85, 87.4, 0.48, 'power3.out');
-rot(S2.hero.Rarm, SEG[1] + 2.45, -57.6, 0.42, 'power2.inOut');
-rot(S2.hero.Rfore, SEG[1] + 2.45, 37.8, 0.42, 'power2.inOut');
-rot(S2.lever, SEG[1] + 2.45, -20, 0.42, 'power3.inOut');
-bump(S2, SEG[1] + 2.85, 14, 0.26);
-unsay('#cap2', SEG[2] - 0.58);
+cam(SEG[1], CX - 10, CY - 14, 1.06, 1.05, 'sine.inOut');
+tl.to(shot1Wrap, { autoAlpha: 0, y: 16, duration: 0.30, ease: 'sine.inOut' }, SEG[2] - 0.55);
 
-/* Clean Scene Handover Segmen 2 -> 3: properti konsol selesai autoAlpha: 0 di SEG[2]-0.25s */
-tl.to('#s2Seg2Props', { autoAlpha: 0, duration: 0.35, ease: 'sine.inOut' }, SEG[2] - 0.60);
-tl.fromTo('#s2Seg3Props', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.40, ease: 'sine.inOut', immediateRender: false }, SEG[2]);
-
-/* Segmen 3 (10.6s .. 16.0s): say di SEG[2]+0.12, roket meluncur + lompat selebrasi */
+tl.fromTo(shot2Wrap, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.36, ease: 'sine.inOut', immediateRender: false }, SEG[2]);
 say('#cap3', SEG[2] + 0.12);
-cam(S2, SEG[2] + 0.12, CX - 18, CY - 48, 1.01, 1.1, 'sine.inOut');
-tl.to(S2.rocket, { y: -740, duration: 2.2, ease: 'power2.in', onUpdate: S2.rocket.apply }, SEG[2] + 0.65);
-bump(S2, SEG[2] + 2.00, 12, 0.24);
-setExpr(S2.hero, 'happy', SEG[2] + 1.05);
-rot(S2.hero.Larm, SEG[2] + 1.15, 142, 0.45, 'back.out(1.4)');
-rot(S2.hero.Rarm, SEG[2] + 1.15, -142, 0.45, 'back.out(1.4)');
-rot(S2.hero.Lfore, SEG[2] + 1.15, 12, 0.35);
-rot(S2.hero.Rfore, SEG[2] + 1.15, -12, 0.35);
-unsay('#cap3', DUR - 0.58);
+cam(SEG[2], CX + 20, CY + 6, 1.02, 1.05, 'sine.inOut');
+tl.to(shot2Wrap, { autoAlpha: 0, y: 16, duration: 0.30, ease: 'sine.inOut' }, SEG[3] - 0.55);
+
+tl.fromTo(shot3Wrap, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.36, ease: 'sine.inOut', immediateRender: false }, SEG[3]);
+say('#cap4', SEG[3] + 0.12);
+cam(SEG[3], CX - 16, CY - 4, 1.05, 1.05, 'sine.inOut');
+tl.to(shot3Wrap, { autoAlpha: 0, y: 16, duration: 0.30, ease: 'sine.inOut' }, SEG[4] - 0.55);
+
+tl.fromTo(shot4Wrap, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.36, ease: 'sine.inOut', immediateRender: false }, SEG[4]);
+say('#cap5', SEG[4] + 0.12);
+cam(SEG[4], CX + 10, CY - 10, 1.01, 1.05, 'sine.inOut');
 tl.to({}, { duration: 0.01 }, DUR);
 
-/* ---------- PEMETAAN SFX_CUES DETERMINISTIK (AKTIF SAAT PUTAR MAJU) ---------- */
+/* ---------- SFX_CUES DETERMINISTIK ---------- */
 const SFX_CUES = [
   { id: 'cue_paper', at: SEG[0] + 0.15, src: 'sfx/paper.wav', vol: 0.35 },
-  { id: 'cue_pop', at: SEG[0] + 2.30, src: 'sfx/pop.mp3', vol: 0.45 },
-  { id: 'cue_swish', at: SEG[1], src: 'sfx/swish.wav', vol: 0.40 },
-  { id: 'cue_lever', at: SEG[1] + 2.45, src: 'sfx/lever.wav', vol: 0.45 },
-  { id: 'cue_shutter', at: SEG[2] + 0.65, src: 'sfx/shutter.wav', vol: 0.40 },
-  { id: 'cue_boing', at: SEG[2] + 1.15, src: 'sfx/boing.mp3', vol: 0.45 }
+  { id: 'cue_pop', at: SEG[1] + 1.75, src: 'sfx/pop.mp3', vol: 0.45 },
+  { id: 'cue_swish', at: SEG[2], src: 'sfx/swish.wav', vol: 0.40 },
+  { id: 'cue_lever', at: SEG[3] + 0.45, src: 'sfx/lever.wav', vol: 0.38 },
+  { id: 'cue_shutter', at: SEG[4], src: 'sfx/shutter.wav', vol: 0.38 },
+  { id: 'cue_boing', at: SEG[4] + 1.45, src: 'sfx/boing.mp3', vol: 0.45 }
 ];
 const firedSfx = new Set();
 let lastSfxT = -1;
@@ -1859,8 +1604,7 @@ function syncSfx(t) {
       try {
         if (typeof Audio === 'function') {
           const a = new Audio(resolveSfxUrl(c.src));
-          a.volume = c.vol;
-          a.play().catch(() => {});
+          a.volume = c.vol; a.play().catch(() => {});
         }
       } catch (_) {}
     }
@@ -1870,39 +1614,57 @@ function syncSfx(t) {
 
 /* ---------- LOOP RENDER DETERMINISTIK & KONTROL OPENER ---------- */
 function live(t) {
-  for (const sc of scenes) { sc.cam.bx = 0; sc.cam.by = 0; }
-  for (const rig of THEME_REFS.characters) {
-    rig.actExpr = null;
-    rig.actTalking = false;
+  for (let i = 0; i < PARALLAX_LAYERS.length; i++) {
+    const ly = PARALLAX_LAYERS[i];
+    const dx = (CX - CAM.x) * ly.depth;
+    const dy = (CY - CAM.y) * ly.depth;
+    const sc = Math.max(0.55, 1 + (CAM.z - 1) * (0.35 + 0.65 * ly.depth));
+    ly.el.setAttribute(
+      'transform',
+      `translate(${(CX + dx).toFixed(2)},${(CY + dy).toFixed(2)}) scale(${sc.toFixed(4)}) translate(${-CX},${-CY})`
+    );
+  }
+
+  for (let i = 0; i < THEME_REFS.characters.length; i++) {
+    const rig = THEME_REFS.characters[i];
     if (rig.root) { rig.root.lx = 0; rig.root.ly = 0; }
     if (rig.hybRoot) { rig.hybRoot.lx = 0; rig.hybRoot.ly = 0; }
-    for (const k of ['torso', 'head', 'Rarm', 'Rfore', 'Larm', 'Lfore', 'Rthigh', 'Rshin', 'Lthigh', 'Lshin']) {
+    if (rig.torso) {
+      rig.torso.sx = 1 + 0.018 * Math.sin(t * 2.4 + rig.phase);
+      rig.torso.sy = 1 - 0.018 * Math.sin(t * 2.4 + rig.phase);
+    }
+    for (const k of ['torso', 'head', 'neck', 'neckAcc', 'headAcc', 'Rarm', 'Rfore', 'Larm', 'Lfore', 'Rthigh', 'Rshin', 'Lthigh', 'Lshin']) {
       if (rig[k]) rig[k].lr = 0;
     }
+    rig.curBrow = 'neutral';
+    rig.curMouthRest = 'closed';
+    rig.curLookX = rig.neutralGaze[0];
+    rig.curLookY = rig.neutralGaze[1];
+    rig.curRhandMode = 'open';
+    rig.curLhandMode = 'open';
   }
-  for (const b of BUMPS) {
-    const dt = t - b.at;
-    if (dt >= 0 && dt <= b.dur) {
-      const pulse = Math.sin((dt / b.dur) * Math.PI);
-      b.sc.cam.by += Math.min(3, b.amp * 0.25) * pulse;
-    }
+
+  syncWordCaptions(t);
+  for (let i = 0; i < LIVE_LOOPS.length; i++) LIVE_LOOPS[i](t);
+
+  for (let i = 0; i < THEME_REFS.characters.length; i++) {
+    const rig = THEME_REFS.characters[i];
+    const liftRatio = clamp(-rig.root.ly / 90, -0.15, 0.55);
+    rig.groundShadow.setAttribute('cx', (rig.baseX + rig.root.lx * rig.scale * rig.flip).toFixed(1));
+    rig.groundShadow.setAttribute('rx', (72 * rig.scale * (1 - liftRatio * 0.45)).toFixed(1));
+    evalFace(rig, t);
   }
-  for (const fn of LIVE_LOOPS) fn(t);
-  for (const rig of THEME_REFS.characters) evalFace(rig, t);
-  for (const j of ALL_JOINTS) j.apply();
-  for (const sc of scenes) sc.apply();
+  for (let i = 0; i < ALL_JOINTS.length; i++) ALL_JOINTS[i].apply();
 }
+
+applyTheme(CUR_STYLE);
+applyCapStyle(CUR_CAP_STYLE);
 
 const vo = $('#vo'), hasVO = !!vo.getAttribute('src');
 let audioOn = false;
 function start() {
-  firedSfx.clear();
-  lastSfxT = -1;
-  tl.play(0);
-  if (hasVO) {
-    vo.currentTime = 0;
-    vo.play().then(() => { audioOn = true; }).catch(() => {});
-  }
+  firedSfx.clear(); lastSfxT = -1; tl.play(0);
+  if (hasVO) { vo.currentTime = 0; vo.play().then(() => { audioOn = true; }).catch(() => {}); }
 }
 tl.eventCallback('onComplete', () => start());
 gsap.ticker.add(() => {
@@ -1917,6 +1679,11 @@ window.OPENER = {
   seek(t) { tl.pause(t, false); live(t); if (gsap.ticker.tick) gsap.ticker.tick(); },
   play: start,
   setStyle: applyTheme,
+  STYLES: Object.keys(THEMES),
+  setCapStyle: applyCapStyle,
+  CAP_STYLES: [...CAP_STYLES],
+  POSE_LIBRARY,
+  SHOT_FRAMINGS: [...SHOT_FRAMINGS],
   ACTING_PRESETS,
   act,
   setAssets(nextAssets) {
@@ -1925,21 +1692,17 @@ window.OPENER = {
   }
 };
 
-/* Helper footage terikat timeline agar seekFrame dan clipsReady patuh kontrak global */
 var CLIPS = CLIPS || [];
 function clip(el, o) {
   o = o || {}; el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
   try { el.pause(); } catch (_) {}
   var c = { el: el, at: o.at || 0, inT: o.in || 0, out: (o.out == null ? null : o.out), rate: o.rate || 1, hold: !!o.hold };
-  CLIPS.push(c);
-  return c;
+  CLIPS.push(c); return c;
 }
 function clipTime(c, t) {
   var end = c.out != null ? c.out : (isFinite(c.el.duration) ? c.el.duration : 1e9);
-  var lt = (t - c.at) * c.rate;
-  if (lt < 0) return null;
-  var vt = c.inT + lt;
-  if (vt > end - 1 / 120) { if (!c.hold) return null; vt = end - 1 / 60; }
+  var lt = (t - c.at) * c.rate; if (lt < 0) return null;
+  var vt = c.inT + lt; if (vt > end - 1 / 120) { if (!c.hold) return null; vt = end - 1 / 60; }
   return vt;
 }
 function syncClips(t, playing) {
@@ -1959,8 +1722,7 @@ function syncClips(t, playing) {
 function seekClips(t) {
   return Promise.all(CLIPS.map(function (c) {
     return new Promise(function (res) {
-      var v = c.el, vt = clipTime(c, t);
-      try { v.pause(); } catch (_) {}
+      var v = c.el, vt = clipTime(c, t); try { v.pause(); } catch (_) {}
       if (vt === null) return res();
       var fin = function () { requestAnimationFrame(function () { requestAnimationFrame(res); }); };
       if (Math.abs(v.currentTime - vt) < 1 / 240 && v.readyState >= 2) return fin();
@@ -1979,14 +1741,14 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); tl.paused() ? tl.play() : tl.pause(); }
 });
 
-/* ---------- PANEL ?debug=1 & EKSPOR VIDEO WEBCODECS/MEDIARECORDER ---------- */
+/* Panel ?debug=1 di luar #stage & Export Video deterministik */
 if (q.has('debug')) {
   const dbg = $('#dbg'); dbg.style.display = 'flex';
-  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), stSel = $('#dStyle'), expBtn = $('#dExport');
+  const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), stSel = $('#dStyle'), capSel = $('#dCapStyle'), expBtn = $('#dExport');
   let drag = false, resetTm = 0;
 
-  stSel.value = ACTIVE_STYLE;
-  stSel.addEventListener('change', () => { if (!recording) applyTheme(stSel.value); });
+  if (stSel) { stSel.value = CUR_STYLE; stSel.addEventListener('change', () => { if (!recording) applyTheme(stSel.value); }); }
+  if (capSel) { capSel.value = CUR_CAP_STYLE; capSel.addEventListener('change', () => { if (!recording) applyCapStyle(capSel.value); }); }
 
   gsap.ticker.add(() => {
     if (recording) return;
@@ -2009,28 +1771,25 @@ if (q.has('debug')) {
       if (tl.progress() >= 1) tl.progress(0);
       tl.play();
       if (hasVO) { vo.currentTime = tl.time(); vo.play().then(() => { audioOn = true; }).catch(() => {}); }
-    } else {
-      tl.pause();
-      if (hasVO) vo.pause();
-    }
+    } else { tl.pause(); if (hasVO) vo.pause(); }
   };
   rst.onclick = () => { if (!recording) start(); };
   expBtn.onclick = async () => {
     if (recording) return;
     clearTimeout(resetTm); recording = true; tl.pause(); if (hasVO) vo.pause();
-    [pl, rst, stSel, sc, expBtn].forEach(el => { el.disabled = true; });
+    [pl, rst, stSel, capSel, sc, expBtn].forEach(el => { if (el) el.disabled = true; });
     expBtn.dataset.rec = '1'; expBtn.removeAttribute('data-err'); expBtn.setAttribute('aria-busy', 'true');
     expBtn.style.setProperty('--p', '0%'); expBtn.textContent = 'Menyiapkan...';
-    let ssCtx = null, destroyCtx = null, ok = false;
+    let ssCtx = null, destroyCtxFn = null, ok = false;
     try {
       await Promise.all([document.fonts.ready, preloadStageAssets()]);
       const stageEl = $('#stage'), fps = Math.max(12, Math.min(60, Number(q.get('fps')) || 30));
       const total = Math.max(1, Math.ceil(DUR * fps));
       const outCv = document.createElement('canvas'); outCv.width = W; outCv.height = H;
       const outCtx = outCv.getContext('2d', { alpha: false });
-      const bgCol = getComputedStyle(stageEl).backgroundColor || '#FDFDFC';
+      const bgCol = getComputedStyle(stageEl).backgroundColor || '#F6F2EA';
       const { createContext, destroyContext, domToCanvas } = await import('https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/+esm');
-      destroyCtx = destroyContext;
+      destroyCtxFn = destroyContext;
       ssCtx = await createContext(stageEl, { width: W, height: H, scale: 1, pixelRatio: 1, style: { left: '0px', top: '0px', transform: 'none', margin: '0px' } });
       const drawStage = async () => {
         const snap = await domToCanvas(ssCtx);
@@ -2100,15 +1859,15 @@ if (q.has('debug')) {
         blob = new Blob(chunks, { type: mime || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       }
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = `bang-motion-stickman-${ACTIVE_STYLE}-${W}x${H}.${ext}`; a.click();
+      a.href = url; a.download = `bang-motion-stickman-${CUR_STYLE.toLowerCase()}-${W}x${H}.${ext}`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       ok = true; expBtn.style.setProperty('--p', '100%'); expBtn.textContent = 'Selesai!';
     } catch (err) {
       console.error(err); expBtn.dataset.err = '1'; expBtn.textContent = 'Gagal ekspor';
     } finally {
-      if (ssCtx && destroyCtx) try { destroyCtx(ssCtx); } catch (_) {}
+      if (ssCtx && destroyCtxFn) try { destroyCtxFn(ssCtx); } catch (_) {}
       recording = false; expBtn.removeAttribute('data-rec'); expBtn.removeAttribute('aria-busy');
-      [pl, rst, stSel, sc, expBtn].forEach(el => { el.disabled = false; });
+      [pl, rst, stSel, capSel, sc, expBtn].forEach(el => { if (el) el.disabled = false; });
       window.OPENER.seek(0); ck.textContent = '0.00s'; sc.value = '0'; pl.textContent = 'Play';
       resetTm = setTimeout(() => { expBtn.removeAttribute('data-err'); expBtn.style.removeProperty('--p'); expBtn.textContent = 'Export Video'; }, ok ? 1800 : 3000);
     }
@@ -2116,7 +1875,7 @@ if (q.has('debug')) {
 }
 
 Promise.all([document.fonts.ready, preloadStageAssets()]).then(() => {
-  applyTheme(ACTIVE_STYLE);
+  applyTheme(CUR_STYLE);
   live(0);
   window.OPENER.ready = true;
   if (q.has('clean')) return;
