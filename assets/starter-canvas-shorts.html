@@ -16,7 +16,7 @@
   [data-ratio="9:16"] .safe{inset:190px 72px 260px}
   #dbg,#dbg *{box-sizing:border-box}
   #dbg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,14px));transform:translateX(-50%);width:min(94vw,760px);display:none;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:rgba(14,16,22,.94);border:1px solid rgba(255,255,255,.16);font:600 14px/1 system-ui,sans-serif;color:#F2F4F8;z-index:50;touch-action:manipulation;user-select:none}
-  #dbg button{min-height:46px;min-width:72px;padding:0 16px;background:#282E3B;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:10px;font:inherit;cursor:pointer;transition:transform .1s,background .15s,opacity .15s}
+  #dbg button{min-height:48px;min-width:72px;padding:0 16px;background:#282E3B;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:10px;font:inherit;cursor:pointer;transition:transform .1s,background .15s,opacity .15s}
   #dbg button:not(:disabled):hover{background:#343C4D}
   #dbg button:not(:disabled):active{transform:scale(.96);background:#3E475B}
   #dbg button:disabled,#dScrub:disabled{opacity:.48;cursor:not-allowed;transform:none}
@@ -26,7 +26,7 @@
   #dbg #dExport:not(:disabled):active{transform:scale(.96);background:#2E588F}
   #dbg #dExport[data-rec="1"]{opacity:1;cursor:wait;background:linear-gradient(90deg,#2B5B9E var(--p,0%),#182940 var(--p,0%));border-color:#5C9CE6}
   #dbg #dExport[data-err="1"]{opacity:1;background:#6E2323;border-color:#E07A7A}
-  #dScrub{flex:1 1 200px;min-width:0;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
+  #dScrub{flex:1 1 200px;min-width:0;height:48px;min-height:48px;margin:0;background:transparent;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
   #dScrub::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
   #dScrub::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--accent,#6B8BFF);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
   #dScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
@@ -48,6 +48,9 @@
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const q = new URLSearchParams(location.search);
+const isFlagOn = k => q.has(k) && !/^(0|false|no|off)$/i.test(String(q.get(k) || ''));
+const IS_CLEAN = isFlagOn('clean');
+const IS_DEBUG = !IS_CLEAN && isFlagOn('debug');
 
 /* ---------- KONTRAK AUDIO-FIRST SYNC & DETERMINISME PAKET C ----------
    1. Setiap segmen suara SEG[i] memicu adegan dan caption di SEG[i] + 0.12 (maksimal 0.15 dtk setelah suara mulai),
@@ -770,7 +773,7 @@ function renderFrame(rawTime) {
     sfx(type, at = 0, vol = 0.5, pitch = 1) {
       const a = Number(at) || 0;
       const key = `${active.idx}:${type}:${a.toFixed(3)}`;
-      if (tl.paused() || recording || q.has('clean')) return;
+      if (tl.paused() || recording || IS_CLEAN) return;
       if (localT >= a && (localT - a) < 0.12 && !firedSfx.has(key)) {
         firedSfx.add(key);
         playSfx(type, vol, pitch);
@@ -887,7 +890,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- PANEL ?debug=1 & EXPORT VIDEO LANGSUNG DARI KANVAS ---------- */
-if (q.has('debug')) {
+if (IS_DEBUG) {
   const dbg = $('#dbg');
   dbg.style.display = 'flex';
   const sc = $('#dScrub'), ck = $('#dClock'), pl = $('#dPlay'), rst = $('#dReset'), expBtn = $('#dExport');
@@ -946,13 +949,13 @@ if (q.has('debug')) {
     expBtn.setAttribute('aria-busy', 'true');
     expBtn.style.setProperty('--p', '0%');
     expBtn.textContent = 'Menyiapkan...';
-    let ok = false;
+    let outCv = null, activeEncoder = null, activeStream = null, activeRec = null, ok = false;
 
     try {
       await document.fonts.ready;
       const fps = Math.max(12, Math.min(60, Number(q.get('fps')) || 30));
       const total = Math.max(1, Math.ceil(DURATION * fps));
-      const outCv = document.createElement('canvas');
+      outCv = document.createElement('canvas');
       outCv.width = W;
       outCv.height = H;
       const outCtx = outCv.getContext('2d', { alpha: false });
@@ -976,49 +979,58 @@ if (q.has('debug')) {
         }
       }
 
-      let blob, ext = 'mp4';
+      let blob = null, ext = 'mp4';
       if (wcCfg) {
-        const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
-        const target = new ArrayBufferTarget();
-        const muxer = new Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
-        let encErr = null;
-        const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
-        encoder.configure(wcCfg);
+        try {
+          const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
+          const target = new ArrayBufferTarget();
+          const muxer = new Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+          let encErr = null;
+          activeEncoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+          activeEncoder.configure(wcCfg);
 
-        for (let i = 0; i < total; i++) {
-          if (encErr) throw encErr;
-          const t = Math.min(DURATION, i / fps);
-          await window.OPENER.seekFrame(t);
-          await new Promise(r => requestAnimationFrame(r));
-          ck.textContent = t.toFixed(2) + 's';
-          sc.value = String((t / DURATION) * 1000);
-          drawCanvasFrame();
-          while (encoder.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 12));
-          const vf = new VideoFrame(outCv, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
-          encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
-          vf.close();
-          const pct = Math.round(((i + 1) / total) * 100);
-          expBtn.style.setProperty('--p', pct + '%');
-          expBtn.textContent = 'Merekam ' + pct + '%';
+          for (let i = 0; i < total; i++) {
+            if (encErr) throw encErr;
+            const t = Math.min(DURATION, i / fps);
+            await window.OPENER.seekFrame(t);
+            await new Promise(r => requestAnimationFrame(r));
+            ck.textContent = t.toFixed(2) + 's';
+            sc.value = String((t / DURATION) * 1000);
+            drawCanvasFrame();
+            while (activeEncoder.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 12));
+            const vf = new VideoFrame(outCv, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+            try { activeEncoder.encode(vf, { keyFrame: i % (fps * 2) === 0 }); } finally { vf.close(); }
+            const pct = Math.round(((i + 1) / total) * 100);
+            expBtn.style.setProperty('--p', pct + '%');
+            expBtn.textContent = 'Merekam ' + pct + '%';
+          }
+          expBtn.textContent = 'Menyimpan...';
+          await activeEncoder.flush();
+          activeEncoder.close();
+          activeEncoder = null;
+          muxer.finalize();
+          blob = new Blob([target.buffer], { type: 'video/mp4' });
+        } catch (wcErr) {
+          console.warn('WebCodecs gagal, beralih ke MediaRecorder:', wcErr);
+          blob = null;
+        } finally {
+          if (activeEncoder && activeEncoder.state !== 'closed') { try { activeEncoder.close(); } catch (_) {} }
+          activeEncoder = null;
         }
-        expBtn.textContent = 'Menyimpan...';
-        await encoder.flush();
-        encoder.close();
-        muxer.finalize();
-        blob = new Blob([target.buffer], { type: 'video/mp4' });
-      } else {
+      }
+      if (!blob) {
         if (typeof MediaRecorder !== 'function' || typeof outCv.captureStream !== 'function') {
           throw new Error('Browser tidak mendukung perekaman video');
         }
         const mimes = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
         const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
-        const stream = outCv.captureStream(0);
-        const track = stream.getVideoTracks()[0];
+        activeStream = outCv.captureStream(0);
+        const track = activeStream.getVideoTracks()[0];
         const chunks = [];
-        const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : { videoBitsPerSecond: 8_000_000 });
-        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-        const done = new Promise((res, rej) => { rec.onstop = res; rec.onerror = e => rej(e.error || e); });
-        rec.start();
+        activeRec = new MediaRecorder(activeStream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : { videoBitsPerSecond: 8_000_000 });
+        activeRec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        const done = new Promise((res, rej) => { activeRec.onstop = res; activeRec.onerror = e => rej(e.error || e); });
+        activeRec.start();
 
         for (let i = 0; i < total; i++) {
           const t = Math.min(DURATION, i / fps);
@@ -1034,9 +1046,11 @@ if (q.has('debug')) {
           expBtn.textContent = 'Merekam ' + pct + '%';
         }
         expBtn.textContent = 'Menyimpan...';
-        rec.stop();
+        activeRec.stop();
         await done;
-        stream.getTracks().forEach(tr => tr.stop());
+        activeStream.getTracks().forEach(tr => tr.stop());
+        activeStream = null;
+        activeRec = null;
         ext = mime.includes('mp4') ? 'mp4' : 'webm';
         blob = new Blob(chunks, { type: mime || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       }
@@ -1055,6 +1069,10 @@ if (q.has('debug')) {
       expBtn.dataset.err = '1';
       expBtn.textContent = 'Gagal ekspor';
     } finally {
+      if (activeEncoder && activeEncoder.state !== 'closed') { try { activeEncoder.close(); } catch (_) {} }
+      if (activeRec && activeRec.state !== 'inactive') { try { activeRec.stop(); } catch (_) {} }
+      if (activeStream) { try { activeStream.getTracks().forEach(tr => tr.stop()); } catch (_) {} }
+      if (outCv) { outCv.width = 0; outCv.height = 0; outCv = null; }
       recording = false;
       expBtn.removeAttribute('data-rec');
       expBtn.removeAttribute('aria-busy');
@@ -1075,7 +1093,7 @@ if (q.has('debug')) {
 document.fonts.ready.then(() => {
   live(0);
   window.OPENER.ready = true;
-  if (q.has('clean')) return;
+  if (IS_CLEAN) return;
   if (!hasVO) { start(); return; }
   vo.play().then(() => {
     audioOn = true;

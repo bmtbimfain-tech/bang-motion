@@ -1,0 +1,15 @@
+{
+  "name": "bangmotion",
+  "version": "1.19.0",
+  "private": true,
+  "description": "Bang Motion Studio PWA dan 12 starter animasi HTML5 standalone tanpa bundler.",
+  "scripts": {
+    "lint": "node scripts/verify-project.mjs --lint",
+    "validate": "node scripts/verify-project.mjs",
+    "build": "node scripts/verify-project.mjs --build",
+    "preview": "python3 scripts/serve.py 5178"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1637,12 +1637,26 @@
     if (!text) {
       throw new Error('Model tidak mengembalikan kerangka babak.');
     }
-    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fence && fence[1]) text = fence[1].trim();
+    const fenceMatches = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m => m[1].trim()).filter(Boolean);
+    if (fenceMatches.length) {
+      text = fenceMatches.find(b => /^\s*[\[{]/.test(b)) || fenceMatches[0];
+    }
+
+    const tryParseRelaxedJson = str => {
+      try {
+        return JSON.parse(str);
+      } catch (firstErr) {
+        const cleaned = String(str || '').replace(/,\s*([}\]])/g, '$1');
+        if (cleaned !== str) {
+          return JSON.parse(cleaned);
+        }
+        throw firstErr;
+      }
+    };
 
     let parsed = null;
     try {
-      parsed = JSON.parse(text);
+      parsed = tryParseRelaxedJson(text);
     } catch (_) {
       const arrStart = text.indexOf('[');
       const arrEnd = text.lastIndexOf(']');
@@ -1658,7 +1672,7 @@
         throw new Error('Keluaran model tidak berbentuk JSON kerangka babak yang valid.');
       }
       try {
-        parsed = JSON.parse(slice);
+        parsed = tryParseRelaxedJson(slice);
       } catch (err2) {
         throw new Error(`JSON kerangka babak gagal dibaca: ${err2.message}`);
       }
@@ -1666,9 +1680,13 @@
 
     const list = Array.isArray(parsed)
       ? parsed
-      : (parsed && Array.isArray(parsed.chapters)
-        ? parsed.chapters
-        : (parsed && Array.isArray(parsed.babak) ? parsed.babak : null));
+      : (parsed && (
+        Array.isArray(parsed.chapters) ? parsed.chapters
+          : (Array.isArray(parsed.babak) ? parsed.babak
+            : (Array.isArray(parsed.outline) ? parsed.outline
+              : (Array.isArray(parsed.items) ? parsed.items
+                : (Array.isArray(parsed.sections) ? parsed.sections : null))))
+      ));
     if (!Array.isArray(list) || list.length === 0) {
       throw new Error('Daftar babak pada JSON hasil model kosong.');
     }
@@ -1720,6 +1738,9 @@
       })
     });
     const raw = extractTextCandidate(json);
+    if (!raw) {
+      throw new Error(`Model tidak mengembalikan kerangka babak${getGeminiEmptyReason(json)}.`);
+    }
     const chapters = parseChapterOutlineJson(raw, spec);
     return { chapters, metrics };
   }
@@ -3343,13 +3364,18 @@
     for (let i = 0; i < candidates.length; i++) {
       const cand = candidates[i];
       const url = `${GEMINI_BASE}${path}${sep}key=${encodeURIComponent(cand.key)}`;
-      const res = await fetch(url, {
-        ...fetchOpts,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(fetchOpts.headers || {})
-        }
-      });
+      let res;
+      try {
+        res = await fetch(url, {
+          ...fetchOpts,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(fetchOpts.headers || {})
+          }
+        });
+      } catch (netErr) {
+        throw new Error('Gagal menghubungi server Gemini API. Periksa koneksi internet perangkat lalu coba lagi.' + (netErr && netErr.message ? ` (${netErr.message})` : ''));
+      }
 
       const text = await res.text();
       let json = {};
@@ -3491,7 +3517,16 @@
     const parts = json && json.candidates && json.candidates[0] &&
       json.candidates[0].content && json.candidates[0].content.parts;
     if (!Array.isArray(parts)) return '';
-    return parts.map(p => p.text || '').join('\n').trim();
+    const normalParts = parts.filter(p => p && !p.thought && typeof p.text === 'string');
+    const chosen = normalParts.length ? normalParts : parts.filter(p => p && typeof p.text === 'string');
+    return chosen.map(p => p.text).join('\n').trim();
+  }
+
+  function getGeminiEmptyReason(json) {
+    const block = json && json.promptFeedback && json.promptFeedback.blockReason;
+    const finish = json && json.candidates && json.candidates[0] && json.candidates[0].finishReason;
+    const reason = block || (finish && finish !== 'STOP' ? finish : '');
+    return reason ? ` [${reason}]` : '';
   }
 
   // Strictly exclude visual starter/style/rig metadata from script prompts so VO stays pure narrative.
@@ -3687,7 +3722,7 @@
       })
     });
     const out = extractTextCandidate(json).replace(/\u2014/g, ', ').trim();
-    if (!out) throw new Error('Model tidak mengembalikan naskah hasil lokalisasi.');
+    if (!out) throw new Error(`Model tidak mengembalikan naskah hasil lokalisasi${getGeminiEmptyReason(json)}.`);
     return out;
   }
 
@@ -3709,7 +3744,7 @@
       })
     });
     const out = extractTextCandidate(json).replace(/\u2014/g, ', ');
-    if (!out) throw new Error('Model tidak mengembalikan teks naskah.');
+    if (!out) throw new Error(`Model tidak mengembalikan teks naskah${getGeminiEmptyReason(json)}.`);
     return out;
   }
 
@@ -4355,10 +4390,17 @@
 
   function extractHtmlCode(rawText) {
     let text = String(rawText || '').trim();
-    const fence = text.match(/```(?:html)?\s*([\s\S]*?)```/i);
-    if (fence && fence[1]) text = fence[1].trim();
+    const fences = [...text.matchAll(/```(?:html)?\s*([\s\S]*?)```/gi)].map(m => m[1].trim()).filter(Boolean);
+    if (fences.length) {
+      text = fences.find(b => /<!doctype\s+html|<html\b|<body\b|<canvas\b/i.test(b)) || fences[0];
+    }
     const docStart = text.search(/<!doctype\s+html|<html\b/i);
     if (docStart > 0) text = text.slice(docStart).trim();
+    const closeMatch = [...text.matchAll(/<\/html\s*>/gi)];
+    if (closeMatch.length) {
+      const lastClose = closeMatch[closeMatch.length - 1];
+      text = text.slice(0, lastClose.index + lastClose[0].length).trim();
+    }
     if (!/<html\b|<body\b|<canvas\b/i.test(text)) {
       throw new Error('Keluaran model tidak berbentuk dokumen HTML lengkap.');
     }
@@ -4841,6 +4883,9 @@
 
     const raw = extractTextCandidate(json);
     const finishReason = json && json.candidates && json.candidates[0] && json.candidates[0].finishReason;
+    if (!raw) {
+      throw new Error(`Model tidak mengembalikan kode HTML video${getGeminiEmptyReason(json)}.`);
+    }
     let cleanHtml = extractHtmlCode(raw);
     if (finishReason === 'MAX_TOKENS' && !/<\/html>\s*$/i.test(cleanHtml)) {
       throw new Error('Keluaran HTML model terpotong sebelum </html> (batas token tercapai). Gunakan fungsi builder SVG/Canvas modular atau bangun lewat Salin Antigravity / Salin AI Luar.');
@@ -6810,6 +6855,8 @@
     analyzeAudioBuffer,
     drawWaveform,
     fetchGeminiModels,
+    extractTextCandidate,
+    getGeminiEmptyReason,
     buildScriptPrompt,
     buildTranslateScriptPrompt,
     translateScriptToTargetLang,

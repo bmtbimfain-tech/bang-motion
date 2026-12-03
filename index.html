@@ -541,6 +541,17 @@ BM.registerPage('studio', function () {
       const f = studioFrame.contentWindow && studioFrame.contentWindow.document && studioFrame.contentWindow.document.fonts;
       if (f && f.ready) f.ready.then(() => gate.updateGate());
     } catch (_) {}
+    if (state.starterId === 'stickman') {
+      BM.getPayload('stickman_assets').then(assets => {
+        if (disposed || state.starterId !== 'stickman' || !assets) return;
+        const hasAssets = Boolean(assets.bg || (Array.isArray(assets.sprites) && assets.sprites.length) || (Array.isArray(assets.props) && assets.props.length));
+        if (!hasAssets) return;
+        try {
+          const op = studioFrame.contentWindow && studioFrame.contentWindow.OPENER;
+          if (op && typeof op.setAssets === 'function') op.setAssets(assets);
+        } catch (_) {}
+      }).catch(() => {});
+    }
   });
 
   ratio169Btn.onclick = () => {

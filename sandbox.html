@@ -789,7 +789,11 @@ BM.registerPage('sandbox', function () {
     const kb = (new Blob([code]).size / 1024).toFixed(1);
     const hasOpener = code.includes('window.OPENER') || code.includes('OPENER=') || code.includes('OPENER =');
     const hasVo = /data:audio\//i.test(code);
-    const hasWarn = /Date\.now\s*\(|Math\.random\s*\(/.test(code);
+    const codeNoComments = code
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+    const hasWarn = /Date\.now\s*\(|Math\.random\s*\(/.test(codeNoComments);
     sbMetaEl.innerHTML =
       `<span>Baris: <strong>${lines} (${kb} KB)</strong></span>` +
       `<span>OPENER: <strong>${hasOpener ? 'Terdeteksi' : 'Tidak terlihat'}</strong></span>` +
@@ -803,7 +807,11 @@ BM.registerPage('sandbox', function () {
     params.set('ratio', ratio);
     if (debug) params.set('debug', '1');
     const qs = '?' + params.toString();
-    const shim = `<script>(function(){try{history.replaceState(null,'',${JSON.stringify(qs)});}catch(_){}var U=window.URLSearchParams;window.URLSearchParams=function(s){return new U((!s&&s===location.search)?${JSON.stringify(qs)}:s);};})();<\/script>`;
+    let assetBase = '';
+    try {
+      if (/^https?:$/i.test(location.protocol)) assetBase = new URL('assets/', location.href).href;
+    } catch (_) {}
+    const shim = `<script>(function(){try{window.__BM_ASSET_BASE__=${JSON.stringify(assetBase)};history.replaceState(null,'',${JSON.stringify(qs)});}catch(_){}var U=window.URLSearchParams;window.URLSearchParams=function(s){return new U((!s&&s===location.search)?${JSON.stringify(qs)}:s);};})();<\/script>`;
     if (/<head[^>]*>/i.test(rawHtml)) return rawHtml.replace(/<head([^>]*)>/i, `<head$1>${shim}`);
     return shim + rawHtml;
   }
@@ -880,7 +888,24 @@ BM.registerPage('sandbox', function () {
     try {
       const res = await fetch(s.file, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      sbCodeEl.value = await res.text();
+      let html = await res.text();
+      if (s.id === 'stickman') {
+        html = BM.patchStickmanStyleInHtml(html, proj.stickmanStyle);
+        html = BM.patchCaptionStyleInHtml(html, proj.captionStyle);
+        const assets = await BM.getPayload('stickman_assets').catch(() => null);
+        if (assets && (assets.bg || (Array.isArray(assets.sprites) && assets.sprites.length) || (Array.isArray(assets.props) && assets.props.length))) {
+          html = BM.injectStageAssets(html, assets);
+        }
+      } else if (s.id === 'cartoon-story') {
+        html = BM.patchCartoonStoryStyleInHtml(html, proj.cartoonStoryStyle);
+        html = BM.patchCaptionStyleInHtml(html, proj.captionStyle);
+      } else if (s.id === 'paper-diorama') {
+        html = BM.patchPaperDioramaStyleInHtml(html, proj.paperDioramaStyle);
+        html = BM.patchCaptionStyleInHtml(html, proj.captionStyle);
+      } else if (s.id === 'captions-gs') {
+        html = BM.patchCaptionsGsStyleInHtml(html, proj.captionsGsStyle);
+      }
+      sbCodeEl.value = html;
       sbNameEl.value = s.id + '-custom.html';
       sbRatioEl.value = proj.ratio === '9:16' ? '9:16' : '16:9';
       inspectSandboxCode();
