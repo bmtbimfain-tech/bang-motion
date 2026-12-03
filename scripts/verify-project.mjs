@@ -16,7 +16,8 @@ const TARGET_STARTERS = [
   'assets/starter-stickman.html',
   'assets/starter-canvas-shorts.html',
   'assets/starter-captions-greenscreen.html',
-  'assets/starter-cartoon-story.html'
+  'assets/starter-cartoon-story.html',
+  'assets/starter-animated-shorts.html'
 ];
 
 const ALL_STARTERS = fs.readdirSync(path.join(ROOT, 'assets'))
@@ -310,6 +311,16 @@ function checkStartersContract() {
   }
   if (/paperEdge|<feTurbulence/.test(cartoon)) fail('starter-cartoon-story.html: paper artifact leak detected');
 
+  const animShorts = fs.readFileSync(path.join(ROOT, 'assets/starter-animated-shorts.html'), 'utf8');
+  for (const req of ['AS1', 'AS2', 'AS3', 'SEG', 'DUR', 'FLASH_AT', 'drawBeanChar', 'drawWorldLayers', 'drawFxBurst', 'activeRec.start(1000)']) {
+    if (!animShorts.includes(req)) fail(`starter-animated-shorts.html: missing ${req}`);
+  }
+  for (const sfx of ['whoosh', 'flash', 'stomp', 'snap', 'creak', 'pop', 'ding']) {
+    if (!new RegExp(`type\\s*===\\s*'${sfx}'`).test(animShorts)) {
+      fail(`starter-animated-shorts.html: missing procedural Web Audio SFX "${sfx}"`);
+    }
+  }
+
   const jurnalisme = fs.readFileSync(path.join(ROOT, 'assets/starter-explainer-jurnalisme.html'), 'utf8');
   if (!/#0B0B0C/.test(jurnalisme) || !/IBM Plex Mono/.test(jurnalisme) || !/tl\.set\(targets,\{filter:''\},at\+dur\)/.test(jurnalisme)) {
     fail('starter-explainer-jurnalisme.html: missing expected visual/blur rules');
@@ -320,7 +331,7 @@ function checkStartersContract() {
     fail('starter-explainer-kartun.html: missing expected visual/blur rules');
   }
 
-  pass(`7 starter templates validated for shared contract, features, and export resilience`);
+  pass(`8 starter templates validated for shared contract, features, and export resilience`);
 }
 
 function testStudioRuntime() {
@@ -378,7 +389,7 @@ function testStudioRuntime() {
   vm.runInNewContext(code, sandbox, { filename: 'studio.js' });
   const BM = sandbox.BM;
 
-  assert.equal(BM.STARTERS.length, 12, 'Expected 12 starters');
+  assert.equal(BM.STARTERS.length, 13, 'Expected 13 starters');
 
   // 1. Gemini 2.5 thought filtering
   const extracted = BM.extractTextCandidate({
@@ -481,6 +492,23 @@ function testStudioRuntime() {
   });
   assert.match(longBuildPrompt, /GANTI TOTAL/);
   assert.match(longBuildPrompt, /SEG\[0\]/);
+
+  // 8. Animated Shorts starter quality audit, style patcher & Shorts pacing rules
+  let animHtml = fs.readFileSync(path.join(ROOT, 'assets/starter-animated-shorts.html'), 'utf8');
+  animHtml = BM.patchAnimatedShortsStyleInHtml(animHtml, 'AS2');
+  assert.match(animHtml, /const STYLE_ID = 'AS2'/);
+  const animQuality = BM.inspectGeneratedHtmlQuality(animHtml);
+  assert.equal(animQuality.ok, true, `starter-animated-shorts.html failed quality audit: ${animQuality.issues.join('; ')}`);
+  assert.equal(animQuality.nonDeterministic, false);
+  assert.equal(animQuality.hasOpener, true);
+
+  const shortsPrompt = BM.buildPrompt({
+    spec: { topic: 'Jembatan Broughton', dur: 60, ratio: '9:16', animatedShortsStyle: 'AS2' },
+    starter: BM.getStarter('animated-shorts')
+  });
+  assert.match(shortsPrompt, /Pacing & Koreografi Shorts Vertikal/);
+  assert.match(shortsPrompt, /FLASH_AT/);
+  assert.match(shortsPrompt, /AS2/);
 
   pass('studio.js runtime unit tests (Gemini thought filter, JSON/HTML parsers, injectors, voice groups, HTML quality audit, generators)');
 }

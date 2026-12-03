@@ -1,7 +1,7 @@
 /* Offline-first Service Worker for Bang Motion Studio app shell and local starters */
 'use strict';
 
-const CACHE_NAME = 'bm-studio-v26';
+const CACHE_NAME = 'bm-studio-v27';
 
 const APP_SHELL = [
   './',
@@ -37,7 +37,8 @@ const APP_SHELL = [
   './assets/starter-stickman.html',
   './assets/starter-paper-diorama.html',
   './assets/starter-captions-greenscreen.html',
-  './assets/starter-cartoon-story.html'
+  './assets/starter-cartoon-story.html',
+  './assets/starter-animated-shorts.html'
 ];
 
 self.addEventListener('install', event => {

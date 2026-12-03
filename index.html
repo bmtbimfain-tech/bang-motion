@@ -139,7 +139,7 @@ details.card .controls-grid .btn{min-height:48px;white-space:normal;line-height:
 
     <section class="surface-box" aria-labelledby="secStarterEngine">
       <h3 id="secStarterEngine">Pilih Mesin Starter &amp; Preview Demo</h3>
-      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 12 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
+      <p class="helper-note" style="margin:0 0 10px">Ketuk salah satu dari 13 starter di bawah untuk mengaktifkannya pada proyek aktif.</p>
       <ul id="starterList" class="starter-list"></ul>
 
       <details id="studioPreviewDetails" class="card">
@@ -297,6 +297,9 @@ BM.registerPage('studio', function () {
     } else if (s.id === 'cartoon-story') {
       params.set('style', BM.getCartoonStoryStyle(cur.cartoonStoryStyle).id);
       params.set('capStyle', BM.getCaptionDisplayStyle(cur.captionStyle).id);
+    } else if (s.id === 'animated-shorts') {
+      params.set('style', BM.getAnimatedShortsStyle(cur.animatedShortsStyle).id);
+      params.set('capStyle', BM.getCaptionDisplayStyle(cur.captionStyle).id);
     } else if (s.id === 'paper-diorama') {
       params.set('style', BM.getPaperDioramaStyle(cur.paperDioramaStyle).id);
       params.set('capStyle', BM.getCaptionDisplayStyle(cur.captionStyle).id);
@@ -329,6 +332,10 @@ BM.registerPage('studio', function () {
     if (s.id === 'cartoon-story' || sc.id === 'cartoon-story') {
       const cs = BM.getCartoonStoryStyle(cur.cartoonStoryStyle);
       styleParts.push(cs.id);
+    }
+    if (s.id === 'animated-shorts' || sc.id === 'animated-shorts') {
+      const as = BM.getAnimatedShortsStyle(cur.animatedShortsStyle);
+      styleParts.push(as.id);
     }
     if (s.id === 'captions-gs' || sc.id === 'captions-gs') {
       const gs = BM.getCaptionsGsStyle(cur.captionsGsStyle);
@@ -463,7 +470,7 @@ BM.registerPage('studio', function () {
         `<span class="starter-meta">${s.engine} · ${s.desc}</span>`;
       b.onclick = () => {
         state.starterId = s.id;
-        if (['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'].includes(s.id) && state.ratio !== '9:16') state.ratio = '9:16';
+        if (['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story', 'animated-shorts'].includes(s.id) && state.ratio !== '9:16') state.ratio = '9:16';
         syncStudio(Boolean(studioPreviewDetails && studioPreviewDetails.open));
         renderActiveProjectCard();
       };

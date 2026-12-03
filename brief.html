@@ -172,7 +172,7 @@
           </div>
           <div class="field-grid cols-2">
             <div class="field">
-              <label for="bfStyle">Gaya &amp; Starter (12 Pilihan)</label>
+              <label for="bfStyle">Gaya &amp; Starter (13 Pilihan)</label>
               <select id="bfStyle"></select>
             </div>
             <div class="field">
@@ -218,6 +218,7 @@
                 <option value="paper-diorama">Paper Diorama (Multi-Material: Karton, Cat Air, Clay 3D, Voxel)</option>
                 <option value="captions-gs">Green-Screen Captions (Takarir Kinetik Chroma #00FF00)</option>
                 <option value="cartoon-story">Cartoon &amp; 3D Character Story (CS1-CS4 Non-Kertas)</option>
+                <option value="animated-shorts">Animated Shorts (2.5D Bean Cast + Pacing Cepat 9:16)</option>
               </select>
             </div>
           </div>
@@ -260,6 +261,17 @@
               <select id="bfCartoonStoryStyle"></select>
             </div>
             <p id="bfCartoonStoryNote" class="helper-note" style="margin:0"></p>
+          </div>
+          <div id="bfAnimatedShortsPanel" class="stickman-panel" hidden>
+            <div class="stickman-head">
+              <h4>Pengaturan Animated Shorts 2.5D (Bean Cast + Pacing Cepat)</h4>
+              <span class="step-tag">13 Shorts</span>
+            </div>
+            <div class="field">
+              <label for="bfAnimatedShortsStyle">Preset Pencahayaan Dunia 2.5D (AS1 Daylight, AS2 Golden Hour, AS3 Midnight)</label>
+              <select id="bfAnimatedShortsStyle"></select>
+            </div>
+            <p id="bfAnimatedShortsNote" class="helper-note" style="margin:0"></p>
           </div>
           <div id="bfCaptionsGsPanel" class="stickman-panel" hidden>
             <div class="stickman-head">
@@ -615,6 +627,9 @@ BM.registerPage('brief', function () {
   const bfCartoonStoryPanelEl = $('#bfCartoonStoryPanel');
   const bfCartoonStoryStyleEl = $('#bfCartoonStoryStyle');
   const bfCartoonStoryNoteEl = $('#bfCartoonStoryNote');
+  const bfAnimatedShortsPanelEl = $('#bfAnimatedShortsPanel');
+  const bfAnimatedShortsStyleEl = $('#bfAnimatedShortsStyle');
+  const bfAnimatedShortsNoteEl = $('#bfAnimatedShortsNote');
   const bfCaptionsGsPanelEl = $('#bfCaptionsGsPanel');
   const bfCaptionsGsStyleEl = $('#bfCaptionsGsStyle');
   const bfCaptionsGsNoteEl = $('#bfCaptionsGsNote');
@@ -723,6 +738,7 @@ BM.registerPage('brief', function () {
 
   populateStyleSelect(bfStickmanStyleEl, BM.STICKMAN_STYLES);
   populateStyleSelect(bfCartoonStoryStyleEl, BM.CARTOON_STORY_STYLES);
+  populateStyleSelect(bfAnimatedShortsStyleEl, BM.ANIMATED_SHORTS_STYLES);
   populateStyleSelect(bfPaperDioramaStyleEl, BM.PAPER_DIORAMA_STYLES);
   populateStyleSelect(bfCaptionsGsStyleEl, BM.CAPTIONS_GS_STYLES);
   populateStyleSelect(bfCaptionStyleEl, BM.CAPTION_DISPLAY_STYLES);
@@ -828,20 +844,24 @@ BM.registerPage('brief', function () {
     const isStickman = bfStyleEl.value === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = bfStyleEl.value === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCartoonStory = bfStyleEl.value === 'cartoon-story' || concept.id === 'cartoon-story';
+    const isAnimatedShorts = bfStyleEl.value === 'animated-shorts' || concept.id === 'animated-shorts';
     const isCaptionsGs = bfStyleEl.value === 'captions-gs' || concept.id === 'captions-gs';
     if (bfStickmanPanelEl) bfStickmanPanelEl.hidden = !isStickman;
     if (bfPaperDioramaPanelEl) bfPaperDioramaPanelEl.hidden = !isPaperDiorama;
     if (bfCartoonStoryPanelEl) bfCartoonStoryPanelEl.hidden = !isCartoonStory;
+    if (bfAnimatedShortsPanelEl) bfAnimatedShortsPanelEl.hidden = !isAnimatedShorts;
     if (bfCaptionsGsPanelEl) bfCaptionsGsPanelEl.hidden = !isCaptionsGs;
     const stStyle = BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'SD1');
     const pdStyle = BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1');
     const pdModeBadge = BM.getPaperDioramaModeMeta(pdStyle).badge;
     const csStyle = BM.getCartoonStoryStyle(bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1');
+    const asStyle = BM.getAnimatedShortsStyle(bfAnimatedShortsStyleEl ? bfAnimatedShortsStyleEl.value : 'AS1');
     const gsStyle = BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1');
     const capStyle = BM.getCaptionDisplayStyle(bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop');
     if (bfStickmanNoteEl) bfStickmanNoteEl.textContent = `${stStyle.label}: ${stStyle.renderRules || stStyle.promptLock}.`;
     if (bfPaperDioramaNoteEl) bfPaperDioramaNoteEl.textContent = `[${pdModeBadge}] ${pdStyle.label}: ${pdStyle.visualSpec}. ${pdStyle.renderRules}`;
     if (bfCartoonStoryNoteEl) bfCartoonStoryNoteEl.textContent = `[Non-Kertas | ${csStyle.materialMode}] ${csStyle.label}: ${csStyle.visualSpec}. ${csStyle.renderRules}`;
+    if (bfAnimatedShortsNoteEl) bfAnimatedShortsNoteEl.textContent = `${asStyle.label}: ${asStyle.visualSpec}.`;
     if (bfCaptionsGsNoteEl) bfCaptionsGsNoteEl.textContent = `${gsStyle.label}: ${gsStyle.visualSpec}.`;
     if (bfCaptionStyleNoteEl) bfCaptionStyleNoteEl.textContent = `${capStyle.label}: ${capStyle.visualSpec}.`;
     const parts = [
@@ -851,6 +871,7 @@ BM.registerPage('brief', function () {
     if (isStickman) parts.push(`Tema Stickman (${stStyle.id}): ${stStyle.name}.`);
     if (isPaperDiorama) parts.push(`Gaya Diorama (${pdStyle.id} | ${pdModeBadge}): ${pdStyle.name}.`);
     if (isCartoonStory) parts.push(`Gaya Cartoon 3D (${csStyle.id}): ${csStyle.name}.`);
+    if (isAnimatedShorts) parts.push(`Gaya Animated Shorts (${asStyle.id}): ${asStyle.name}.`);
     if (isCaptionsGs) parts.push(`Gaya Takarir (${gsStyle.id}): ${gsStyle.name}.`);
     else parts.push(`Bentuk Caption (${capStyle.id}): ${capStyle.name}.`);
     if (concept.prefersOpener) {
@@ -1034,6 +1055,7 @@ BM.registerPage('brief', function () {
       beatSheet: bfBeatSheetEl ? bfBeatSheetEl.value : '',
       stickmanStyle: BM.getStickmanStyle(bfStickmanStyleEl ? bfStickmanStyleEl.value : 'SD1').id,
       cartoonStoryStyle: BM.getCartoonStoryStyle(bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1').id,
+      animatedShortsStyle: BM.getAnimatedShortsStyle(bfAnimatedShortsStyleEl ? bfAnimatedShortsStyleEl.value : 'AS1').id,
       paperDioramaStyle: BM.getPaperDioramaStyle(bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1').id,
       captionsGsStyle: BM.getCaptionsGsStyle(bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1').id,
       captionStyle: BM.getCaptionDisplayStyle(bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop').id,
@@ -1178,7 +1200,7 @@ BM.registerPage('brief', function () {
     return base.replace(/\nLangkah Kerja:[\s\S]*$/, '\n' + langkahKerja);
   }
 
-  function getStarterSpecificGuide(starter, stickmanStyle = 'SD1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop', cartoonStoryStyle = 'CS1') {
+  function getStarterSpecificGuide(starter, stickmanStyle = 'SD1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop', cartoonStoryStyle = 'CS1', animatedShortsStyle = 'AS1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -1246,6 +1268,18 @@ BM.registerPage('brief', function () {
         `- Kunci const STYLE_CAP = '${cap.id}'; (${cap.label}: ${cap.renderRules}) + CJK/RTL + WCAG AA (>= 4.5:1) di safe zone 9:16, Gentle Camera Glide, dan Clean Scene Handover.`
       ];
     }
+    if (id === 'animated-shorts') {
+      const as = BM.getAnimatedShortsStyle(animatedShortsStyle);
+      const cap = BM.getCaptionDisplayStyle(captionStyle);
+      return [
+        `Mesin aktif: 13 Animated Shorts (${as.id} ${as.label}, adaptasi pola claude-animated-shorts).`,
+        `- Gambar dunia 2.5D 5-lapis di Canvas (<canvas id="cv">): langit bergradien, awan deterministik, bukit berkabut, bangunan kota ber-ink #0B0A0C, dek panggung & siluet foreground.`,
+        `- Gambar karakter 2D bean-head ber-ink outline plum (#241726) + shadedFill + kedip 4-frame + lip-sync 4 bentuk memakai Pen & drawBeanChar().`,
+        `- Gunakan kamera smootherstep glide() + creeping push-in kontinu (nol hold diam >= 4 frame) + 4-frame white flash (FLASH_AT) pasca-hook + impact flip-shake 7 frame + efek 2D (fxBurst, fxStars, fxCreak, fxPuff).`,
+        `- Jadwalkan SFX Web Audio prosedural deterministik (whoosh, flash, stomp, snap, creak, pop, ding) bisu otomatis saat ?clean=1.`,
+        `- Sinkron ketat SEG[], PARA[], DUR di live(t) serta kunci STYLE_CAP = '${cap.id}' + CJK/RTL + WCAG AA (>= 4.5:1) di safe zone 9:16.`
+      ];
+    }
     if (id === 'paper-diorama') {
       const pd = BM.getPaperDioramaStyle(paperDioramaStyle);
       const cap = BM.getCaptionDisplayStyle(captionStyle);
@@ -1309,6 +1343,7 @@ BM.registerPage('brief', function () {
     const stStyle = BM.getStickmanStyle(spec.stickmanStyle);
     const pdStyle = BM.getPaperDioramaStyle(spec.paperDioramaStyle);
     const csStyle = BM.getCartoonStoryStyle(spec.cartoonStoryStyle);
+    const asStyle = BM.getAnimatedShortsStyle(spec.animatedShortsStyle);
     const gsStyle = BM.getCaptionsGsStyle(spec.captionsGsStyle);
     const capStyle = BM.getCaptionDisplayStyle(spec.captionStyle);
     const hasScript = String(scriptText || '').trim();
@@ -1385,6 +1420,7 @@ BM.registerPage('brief', function () {
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCartoonStory = starter.id === 'cartoon-story' || concept.id === 'cartoon-story';
+    const isAnimatedShorts = starter.id === 'animated-shorts' || concept.id === 'animated-shorts';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
     const beatSheet = String(spec.beatSheet || '').trim();
     let stickmanRefText = '';
@@ -1399,6 +1435,7 @@ BM.registerPage('brief', function () {
     let cartoonStoryRefIncluded = false;
     let cartoonStoryRefErr = '';
     let cartoonStoryStarterExtra = '';
+    let animatedShortsStarterExtra = '';
     let captionsGsStarterExtra = '';
 
     if (isStickman) {
@@ -1494,6 +1531,26 @@ BM.registerPage('brief', function () {
       }
     }
 
+    if (isAnimatedShorts) {
+      if (starter.id === 'animated-shorts' && starterIncluded) {
+        starterCode = BM.patchAnimatedShortsStyleInHtml(starterCode, asStyle.id);
+      }
+      if (starter.id !== 'animated-shorts') {
+        try {
+          const asHtmlRes = await fetch('./assets/starter-animated-shorts.html', { cache: 'no-store' });
+          if (asHtmlRes.ok) {
+            const rawAsHtml = await asHtmlRes.text();
+            if (rawAsHtml.trim()) {
+              animatedShortsStarterExtra = BM.patchCaptionStyleInHtml(
+                BM.patchAnimatedShortsStyleInHtml(rawAsHtml.trimEnd(), asStyle.id),
+                capStyle.id
+              );
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
     if (isCaptionsGs) {
       if (starter.id === 'captions-gs' && starterIncluded) {
         starterCode = BM.patchCaptionsGsStyleInHtml(starterCode, gsStyle.id);
@@ -1538,14 +1595,18 @@ BM.registerPage('brief', function () {
     const cartoonStoryExtraSection = cartoonStoryStarterExtra
       ? [``, `=== TEMPLATE CARTOON & 3D STORY: assets/starter-cartoon-story.html ===`, cartoonStoryStarterExtra]
       : [];
+    const animatedShortsExtraSection = animatedShortsStarterExtra
+      ? [``, `=== TEMPLATE ANIMATED SHORTS: assets/starter-animated-shorts.html ===`, animatedShortsStarterExtra]
+      : [];
     const captionsGsExtraSection = captionsGsStarterExtra
       ? [``, `=== TEMPLATE GREEN-SCREEN CAPTIONS: assets/starter-captions-greenscreen.html ===`, captionsGsStarterExtra]
       : [];
-    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
-    if (isCartoonStory && starter.id !== 'cartoon-story') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('cartoon-story'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    const starterGuideLines = [...getStarterSpecificGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isCartoonStory && starter.id !== 'cartoon-story') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('cartoon-story'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isAnimatedShorts && starter.id !== 'animated-shorts') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('animated-shorts'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuideLines.push(...getStarterSpecificGuide(BM.getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
 
     const closingLines = spec.execMode === 'brief-first'
       ? [
@@ -1638,6 +1699,12 @@ BM.registerPage('brief', function () {
         `- Spesifikasi Tampilan ${csStyle.id}: ${csStyle.visualSpec}`,
         `- Style-Lock Visual ${csStyle.id}: ${csStyle.promptLock}`
       ] : []),
+      ...(isAnimatedShorts ? [
+        `- Referensi Modul Animated Shorts: assets/starter-animated-shorts.html`,
+        `- Gaya Animated Shorts 2.5D Terkunci (STYLE_ID): ${asStyle.id} (${asStyle.label})`,
+        `- Spesifikasi Tampilan ${asStyle.id}: ${asStyle.visualSpec}`,
+        `- Style-Lock Visual ${asStyle.id}: ${asStyle.promptLock}`
+      ] : []),
       ...(isCaptionsGs ? [
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
         `- Spesifikasi Tipografi ${gsStyle.id}: ${gsStyle.visualSpec}`,
@@ -1663,6 +1730,7 @@ BM.registerPage('brief', function () {
       `- Konsep & Kerangka Adegan: ${concept.label}`,
       `  Resep Kerangka Adegan: ${concept.id === 'paper-diorama' ? BM.getPaperDioramaConceptRecipe(pdStyle) : (concept.id === 'cartoon-story' ? `Cartoon & 3D Character Story (${csStyle.id}): ${csStyle.renderRules}` : concept.recipe)}`,
       ...portraitLines,
+      ...BM.buildShortsPacingRules(ratio, isAnimatedShorts),
       audioBlock,
       `- Poin Utama / Alur Cerita:`,
       points,
@@ -1692,6 +1760,7 @@ BM.registerPage('brief', function () {
       ...paperDioramaRefSection,
       ...cartoonStoryExtraSection,
       ...cartoonStoryRefSection,
+      ...animatedShortsExtraSection,
       ...captionsGsExtraSection,
       ...footerLines
     ].join('\n');
@@ -1705,6 +1774,7 @@ BM.registerPage('brief', function () {
       paperDioramaRefIncluded,
       isCartoonStory,
       cartoonStoryRefIncluded,
+      isAnimatedShorts,
       isCaptionsGs,
       headerLines: headerLines.length + footerLines.length
     };
@@ -1844,6 +1914,7 @@ BM.registerPage('brief', function () {
     activeChapterIndex = Math.max(0, parseInt(p.activeChapterIndex, 10) || 0);
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = BM.getStickmanStyle(p.stickmanStyle).id;
     if (bfCartoonStoryStyleEl) bfCartoonStoryStyleEl.value = BM.getCartoonStoryStyle(p.cartoonStoryStyle).id;
+    if (bfAnimatedShortsStyleEl) bfAnimatedShortsStyleEl.value = BM.getAnimatedShortsStyle(p.animatedShortsStyle).id;
     if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = BM.getPaperDioramaStyle(p.paperDioramaStyle).id;
     if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = BM.getCaptionsGsStyle(p.captionsGsStyle).id;
     if (bfCaptionStyleEl) bfCaptionStyleEl.value = BM.getCaptionDisplayStyle(p.captionStyle).id;
@@ -1928,7 +1999,7 @@ BM.registerPage('brief', function () {
   bfTopicEl.addEventListener('input', maybeAutoPortrait);
   bfPointsEl.addEventListener('input', maybeAutoPortrait);
   bfStyleEl.addEventListener('change', () => {
-    const portraitStarterIds = ['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'];
+    const portraitStarterIds = ['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story', 'animated-shorts'];
     const isLongformMode = bfStoryModeEl && bfStoryModeEl.value === 'longform';
     if (!isLongformMode && portraitStarterIds.includes(bfStyleEl.value) && bfRatioEl.value !== '9:16') {
       bfRatioEl.value = '9:16';
@@ -1938,10 +2009,10 @@ BM.registerPage('brief', function () {
     updateStyleHint();
     buildAndShowPrompt(false);
   });
-  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl, bfCartoonStoryStyleEl, bfPaperDioramaStyleEl, bfCaptionsGsStyleEl, bfCaptionStyleEl].forEach(el => {
+  [bfStyleDirEl, bfConceptEl, bfStickmanStyleEl, bfCartoonStoryStyleEl, bfAnimatedShortsStyleEl, bfPaperDioramaStyleEl, bfCaptionsGsStyleEl, bfCaptionStyleEl].forEach(el => {
     if (!el) return;
     el.addEventListener('change', () => {
-      const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'];
+      const portraitConceptIds = ['stickman', 'paper-diorama', 'captions-gs', 'cartoon-story', 'animated-shorts'];
       const isLongformMode = bfStoryModeEl && bfStoryModeEl.value === 'longform';
       if (!isLongformMode && el === bfConceptEl && portraitConceptIds.includes(bfConceptEl.value) && bfRatioEl.value !== '9:16') {
         bfRatioEl.value = '9:16';
@@ -2268,6 +2339,7 @@ BM.registerPage('brief', function () {
         concept: bfConceptEl.value,
         stickmanStyle: bfStickmanStyleEl ? bfStickmanStyleEl.value : 'SD1',
         cartoonStoryStyle: bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1',
+        animatedShortsStyle: bfAnimatedShortsStyleEl ? bfAnimatedShortsStyleEl.value : 'AS1',
         paperDioramaStyle: bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1',
         captionsGsStyle: bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1',
         captionStyle: bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop',
@@ -2310,6 +2382,7 @@ BM.registerPage('brief', function () {
     bfConceptEl.value = 'auto';
     if (bfStickmanStyleEl) bfStickmanStyleEl.value = 'SD1';
     if (bfCartoonStoryStyleEl) bfCartoonStoryStyleEl.value = 'CS1';
+    if (bfAnimatedShortsStyleEl) bfAnimatedShortsStyleEl.value = 'AS1';
     if (bfPaperDioramaStyleEl) bfPaperDioramaStyleEl.value = 'PD1';
     if (bfCaptionsGsStyleEl) bfCaptionsGsStyleEl.value = 'GC1';
     if (bfCaptionStyleEl) bfCaptionStyleEl.value = 'compact-pop';
@@ -2362,6 +2435,7 @@ BM.registerPage('brief', function () {
       beatSheet: '',
       stickmanStyle: 'SD1',
       cartoonStoryStyle: 'CS1',
+      animatedShortsStyle: 'AS1',
       paperDioramaStyle: 'PD1',
       captionsGsStyle: 'GC1',
       captionStyle: 'compact-pop',
@@ -2702,6 +2776,9 @@ BM.registerPage('brief', function () {
       if (pkg.isCartoonStory) {
         refExtras.unshift('references/cartoon-story.md');
         if (starter.id !== 'cartoon-story') refExtras.push('assets/starter-cartoon-story.html');
+      }
+      if (pkg.isAnimatedShorts && starter.id !== 'animated-shorts') {
+        refExtras.push('assets/starter-animated-shorts.html');
       }
       if (pkg.isCaptionsGs && starter.id !== 'captions-gs') {
         refExtras.push('assets/starter-captions-greenscreen.html');

@@ -916,6 +916,9 @@ BM.registerPage('sandbox', function () {
       } else if (s.id === 'cartoon-story') {
         html = BM.patchCartoonStoryStyleInHtml(html, proj.cartoonStoryStyle);
         html = BM.patchCaptionStyleInHtml(html, proj.captionStyle);
+      } else if (s.id === 'animated-shorts') {
+        html = BM.patchAnimatedShortsStyleInHtml(html, proj.animatedShortsStyle);
+        html = BM.patchCaptionStyleInHtml(html, proj.captionStyle);
       } else if (s.id === 'paper-diorama') {
         html = BM.patchPaperDioramaStyleInHtml(html, proj.paperDioramaStyle);
         html = BM.patchCaptionStyleInHtml(html, proj.captionStyle);

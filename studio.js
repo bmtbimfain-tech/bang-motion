@@ -125,6 +125,16 @@
       refs: 'references/cartoon-story.md, references/techniques.md, references/anti-ppt.md',
       desc: 'Cerita karakter 2.5D/3D (CS1-CS4) 100% non-kertas dengan rotasi shot framing, lip-sync, dan lingkungan 4 lapis, default 9:16.',
       supportsDemo: false
+    },
+    {
+      id: 'animated-shorts',
+      num: '13',
+      name: 'Animated Shorts',
+      file: 'assets/starter-animated-shorts.html',
+      engine: 'Canvas 2.5D + Procedural SFX',
+      refs: 'SKILL.md, references/techniques.md, references/anti-ppt.md',
+      desc: 'Cerita pendek pacing cepat (AS1-AS3): karakter bean-head 2D di panggung 2.5D berlapis, kamera smootherstep + flash pasca-hook, tipografi kinetik, & SFX Web Audio, default 9:16.',
+      supportsDemo: false
     }
   ];
 
@@ -369,6 +379,15 @@
       recommendedStarter: '12 Cartoon & 3D Character Story (assets/starter-cartoon-story.html)',
       hint: 'Cerita karakter 2.5D/3D (CS1-CS4) 100% bebas kertas/diorama dengan rotasi shot framing, napas + kedip + lip-sync aktif di live(t), lingkungan 4 lapis DoF statis, & 4 mode STYLE_CAP.',
       recipe: 'Cartoon & 3D Character Story (references/cartoon-story.md): kunci preset CS1-CS4 (100% BEBAS elemen kertas/diorama, paperEdge, dan feTurbulence), bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) dengan DoF statis bebas filter shimmer, putar rotasi 4 shot framing (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut), gerakkan napas + kedip + pupil + lip-sync 4 bentuk di live(t), Gentle Camera Glide, Clean Scene Handover, dan 4 mode STYLE_CAP + CJK/RTL.'
+    },
+    {
+      id: 'animated-shorts',
+      label: 'Animated Shorts (2.5D Bean Cast + Pacing Cepat 9:16)',
+      shortLabel: 'Animated Shorts',
+      prefersOpener: false,
+      recommendedStarter: '13 Animated Shorts (assets/starter-animated-shorts.html)',
+      hint: 'Pola cerita pendek pacing cepat (AS1-AS3): hook fakta paradoks 0-4s + flash transition, karakter bean-head 2D di dunia 2.5D berlapis, kamera smootherstep + push-in kontinu, impact flip-shake, dan SFX prosedural Web Audio.',
+      recipe: 'Animated Shorts (assets/starter-animated-shorts.html, pola claude-animated-shorts): hook paradoks langsung di frame 1-4 disusul 4-frame white flash (FLASH_AT), eskalasi cepat tanpa hold statis >= 4 frame (push-in kontinu + glide smootherstep + dutch tilt +-3..4.5 deg + impact flip-shake 7 frame), karakter bean-head 2D ber-ink outline plum & shadedFill di panggung 2.5D 5-lapis, reaksi visual 0-3 frame sebelum kata kunci, SFX Web Audio prosedural (whoosh, flash, stomp, snap, creak, pop, ding), serta takarir kinetik Word-Synced STYLE_CAP di safe zone 9:16.'
     }
   ];
 
@@ -844,6 +863,38 @@
     return CARTOON_STORY_STYLES.find(s => s.id === clean) || CARTOON_STORY_STYLES[0];
   }
 
+  const ANIMATED_SHORTS_STYLES = [
+    {
+      id: 'AS1',
+      group: 'Gaya Animated Shorts 2.5D (AS1-AS3)',
+      name: 'Daylight Town',
+      label: 'AS1 Daylight Town (Cerah Ber-Ink)',
+      visualSpec: 'Langit biru jenuh (#3E7FD2 -> #B8D0EC), kabut horizon lembut, kota 2.5D ber-ink #0B0A0C + karakter bean-head outline plum #241726',
+      promptLock: 'vibrant daylight 2.5D painted town with saturated blue sky (#3E7FD2 to #B8D0EC), dark ink world outlines (#0B0A0C), and flat bean-head 2D characters with plum ink (#241726), no text'
+    },
+    {
+      id: 'AS2',
+      group: 'Gaya Animated Shorts 2.5D (AS1-AS3)',
+      name: 'Golden Hour',
+      label: 'AS2 Golden Hour (Senja Dramatis)',
+      visualSpec: 'Langit senja ungu-persik (#6A4F8C -> #FFD08A), bayangan biru-ungu (#444380), cahaya hangat keemasan & siluet dramatis',
+      promptLock: 'golden hour 2.5D painted town with peach horizon (#FFD08A), violet-blue cool shadows (#444380), warm backlit sun disc, and plum-inked bean-head characters, no text'
+    },
+    {
+      id: 'AS3',
+      group: 'Gaya Animated Shorts 2.5D (AS1-AS3)',
+      name: 'Midnight Spotlight',
+      label: 'AS3 Midnight Spotlight (Malam Kontras)',
+      visualSpec: 'Langit malam biru dalam (#0F1830 -> #334E7D), jendela menyala kuning emas #FFD05B, sorotan kontras tinggi & efek kilau tajam',
+      promptLock: 'high-contrast midnight 2.5D painted town (#0F1830 to #334E7D), glowing warm windows (#FFD05B), crisp dark ink outlines, and spotlighted bean-head characters, no text'
+    }
+  ];
+
+  function getAnimatedShortsStyle(id) {
+    const clean = String(id || '').trim().toUpperCase();
+    return ANIMATED_SHORTS_STYLES.find(s => s.id === clean) || ANIMATED_SHORTS_STYLES[0];
+  }
+
   const PAPER_DIORAMA_STYLES = [
     {
       id: 'PD1',
@@ -1153,6 +1204,7 @@
     paperDioramaStyle: 'PD1',
     captionsGsStyle: 'GC1',
     cartoonStoryStyle: 'CS1',
+    animatedShortsStyle: 'AS1',
     captionStyle: 'compact-pop',
     stickmanAssetsMeta: null,
     points: '',
@@ -2666,7 +2718,7 @@
     const starter = getStarter(src.starterId);
     const ratio = src.ratio === '9:16'
       ? '9:16'
-      : (src.ratio === '16:9' ? '16:9' : (['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story'].includes(starter.id) ? '9:16' : '16:9'));
+      : (src.ratio === '16:9' ? '16:9' : (['canvas', 'stickman', 'paper-diorama', 'captions-gs', 'cartoon-story', 'animated-shorts'].includes(starter.id) ? '9:16' : '16:9'));
     const moodRaw = src.moodColor !== undefined ? src.moodColor : (src.mood || '');
     return {
       id: String(src.id || `sp_${idx + 1}`),
@@ -2680,6 +2732,7 @@
       paperDioramaStyle: getPaperDioramaStyle(src.paperDioramaStyle).id,
       captionsGsStyle: getCaptionsGsStyle(src.captionsGsStyle).id,
       cartoonStoryStyle: getCartoonStoryStyle(src.cartoonStoryStyle).id,
+      animatedShortsStyle: getAnimatedShortsStyle(src.animatedShortsStyle).id,
       captionStyle: getCaptionDisplayStyle(src.captionStyle).id,
       voiceName: src.voiceName ? getVoice(src.voiceName).id : ''
     };
@@ -2720,6 +2773,7 @@
       paperDioramaStyle: config.paperDioramaStyle || curState.paperDioramaStyle,
       captionsGsStyle: config.captionsGsStyle || curState.captionsGsStyle,
       cartoonStoryStyle: config.cartoonStoryStyle || curState.cartoonStoryStyle,
+      animatedShortsStyle: config.animatedShortsStyle || curState.animatedShortsStyle,
       captionStyle: config.captionStyle || curState.captionStyle,
       voiceName: getVoice(config.voiceName || curState.voiceName).id
     };
@@ -2748,6 +2802,7 @@
       paperDioramaStyle: preset.paperDioramaStyle,
       captionsGsStyle: preset.captionsGsStyle,
       cartoonStoryStyle: preset.cartoonStoryStyle,
+      animatedShortsStyle: preset.animatedShortsStyle || 'AS1',
       captionStyle: preset.captionStyle
     };
     if (preset.voiceName) statePatch.voiceName = getVoice(preset.voiceName).id;
@@ -2762,6 +2817,7 @@
     const bfPaperDioramaStyle = $('#bfPaperDioramaStyle');
     const bfCaptionsGsStyle = $('#bfCaptionsGsStyle');
     const bfCartoonStoryStyle = $('#bfCartoonStoryStyle');
+    const bfAnimatedShortsStyle = $('#bfAnimatedShortsStyle');
     const bfCaptionStyle = $('#bfCaptionStyle');
     const bfVoice = $('#bfVoice');
     const voVoice = $('#voVoice');
@@ -2774,6 +2830,7 @@
     if (bfPaperDioramaStyle && preset.paperDioramaStyle) bfPaperDioramaStyle.value = preset.paperDioramaStyle;
     if (bfCaptionsGsStyle && preset.captionsGsStyle) bfCaptionsGsStyle.value = preset.captionsGsStyle;
     if (bfCartoonStoryStyle && preset.cartoonStoryStyle) bfCartoonStoryStyle.value = preset.cartoonStoryStyle;
+    if (bfAnimatedShortsStyle && preset.animatedShortsStyle) bfAnimatedShortsStyle.value = preset.animatedShortsStyle;
     if (bfCaptionStyle && preset.captionStyle) bfCaptionStyle.value = preset.captionStyle;
     if (preset.voiceName) {
       const resolvedVoice = getVoice(preset.voiceName).id;
@@ -4033,11 +4090,13 @@
     const isStickman = starterObj.id === 'stickman' || conceptId === 'stickman';
     const isDiorama = starterObj.id === 'paper-diorama' || conceptId === 'paper-diorama';
     const isCartoonStory = starterObj.id === 'cartoon-story' || conceptId === 'cartoon-story';
+    const isAnimatedShorts = starterObj.id === 'animated-shorts' || conceptId === 'animated-shorts';
     const isCaptionsGs = starterObj.id === 'captions-gs' || conceptId === 'captions-gs';
     const stStyle = getStickmanStyle(spec.stickmanStyle);
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const pdModeMeta = getPaperDioramaModeMeta(pdStyle);
     const csStyle = getCartoonStoryStyle(spec.cartoonStoryStyle);
+    const asStyle = getAnimatedShortsStyle(spec.animatedShortsStyle);
 
     const stopWords = new Set(['yang', 'dan', 'atau', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'akan', 'bisa', 'jadi', 'karena', 'kalau', 'saat', 'ini', 'itu', 'kamu', 'kita', 'mereka', 'tidak', 'bukan', 'tapi', 'padahal', 'ada', 'lagi', 'aja', 'udah', 'lebih', 'paling', 'sangat', 'hanya', 'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'they', 'have', 'your', 'just']);
     const pickStickmanPose = (text, idx, total) => {
@@ -4099,6 +4158,9 @@
     if (isCartoonStory) {
       lines.push(`[Gaya Cartoon & 3D Story: ${csStyle.id} ${csStyle.name} | 100% Anti-Paper + Lingkungan 4 Lapis DoF Statis]`);
     }
+    if (isAnimatedShorts) {
+      lines.push(`[Gaya Animated Shorts 2.5D: ${asStyle.id} ${asStyle.name} | Bean-Head 2D + Glider Smootherstep + Flash Pasca-Hook + Procedural SFX]`);
+    }
     if (isDiorama) {
       lines.push(`[Material Diorama Aktif: ${pdStyle.id} ${pdStyle.name} | materialMode: ${pdStyle.materialMode}]`);
       lines.push(`[Aturan Material: ${pdStyle.renderRules}]`);
@@ -4134,6 +4196,10 @@
         actingField = `Pose '${pose}' (Anticipation 0.15s + Follow-Through kepala & aksesori berayun), alis ekspresif, pupil melirik ke properti aktif, kedip 2.8-3.6s, mulut 4 bentuk sinkron kata${dirTag}${cjkTag}`;
       } else if (isCartoonStory) {
         actingField = `Rig 2.5D/3D '${csStyle.id}' (bebas kertas), pernapasan torso squash-stretch + kedip alami + pupil melirik + lip-sync 4 bentuk aktif di live(t)${dirTag}${cjkTag}`;
+      } else if (isAnimatedShorts) {
+        actingField = i === 0
+          ? `Hook paradoks cepat + flash putih 4-frame di akhir segmen, karakter bean-head '${asStyle.id}' reaksi 0-3 frame sebelum kata kunci + kedip 4-frame + push-in kontinu${dirTag}${cjkTag}`
+          : `Karakter bean-head '${asStyle.id}' berpose ekspresif + lip-sync 4 bentuk + dutch tilt/impact flip-shake pada klimaks + SFX prosedural sinkron di live(t)${dirTag}${cjkTag}`;
       } else if (isDiorama) {
         actingField = i === 0
           ? `Masuk subjek halus + ${pdModeMeta.beatLayerCue}${dirTag}${cjkTag}`
@@ -4156,6 +4222,8 @@
         envPropField = `Latar chroma #00FF00 murni tanpa spill (${keywords.join(', ') || topic || 'teks'}${dirTag})`;
       } else if (isCartoonStory) {
         envPropField = `Lingkungan ruangan 4 lapis (#envBg DoF statis, #envMid, #envStage, #envFg) + properti interaktif ${keywords.join(' & ') || topic || 'cerita'} (${csStyle.materialMode}, bebas kertas)`;
+      } else if (isAnimatedShorts) {
+        envPropField = `Panggung 2.5D 5-lapis Canvas (langit, awan, bukit+kabut, kota ber-ink #0B0A0C, dek+siluet depan) + efek komik ${keywords.join(' & ') || topic || 'aksi'} (${asStyle.id})`;
       } else if (isDiorama) {
         envPropField = `${pdModeMeta.stageDesc} + ${pdModeMeta.propPrefix} ${keywords.join(' & ') || topic || 'cerita'} (${pdStyle.materialMode}, Zero Filter Shimmer)`;
       } else {
@@ -4176,7 +4244,7 @@
     return lines.join('\n');
   }
 
-  function getStarterPromptGuide(starter, stickmanStyle = 'SD1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop', cartoonStoryStyle = 'CS1') {
+  function getStarterPromptGuide(starter, stickmanStyle = 'SD1', paperDioramaStyle = 'PD1', captionsGsStyle = 'GC1', captionStyle = 'compact-pop', cartoonStoryStyle = 'CS1', animatedShortsStyle = 'AS1') {
     const id = starter && starter.id ? starter.id : 'kartun';
     if (id === 'opener') {
       return [
@@ -4226,8 +4294,26 @@
         `- Mesin 12 Cartoon & 3D Character Story (references/cartoon-story.md, assets/starter-cartoon-story.html): kunci gaya terpilih ${cs.id} (${cs.label} | materialMode: ${cs.materialMode}), 100% BEBAS elemen kertas/diorama (${cs.renderRules}), bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) dengan depth-of-field statis bebas filter shimmer, rotasi 4 shot framing anti-monoton (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut), gerakkan napas + kedip + pupil + lip-sync 4 bentuk aktif di live(t), Gentle Camera Glide, Clean Scene Handover, dan kunci STYLE_CAP = '${cap.id}' + CJK/RTL WCAG AA (>= 4.5:1) di safe zone 9:16.`
       ];
     }
+    if (id === 'animated-shorts') {
+      const as = getAnimatedShortsStyle(animatedShortsStyle);
+      const cap = getCaptionDisplayStyle(captionStyle);
+      return [
+        `- Mesin 13 Animated Shorts (assets/starter-animated-shorts.html, pola claude-animated-shorts): kunci gaya terpilih ${as.id} (${as.label}: ${as.visualSpec}), bangun dunia 2.5D 5-lapis di Canvas (langit bergradien, awan deterministik, bukit berkabut, bangunan kota ber-ink #0B0A0C, dek panggung & siluet foreground), gambar karakter 2D bean-head ber-ink outline plum (#241726) + shadedFill + kedip 4-frame + lip-sync 4 bentuk lewat Pen & drawBeanChar(), pakai kamera smootherstep glide + push-in kontinu (nol dead frame >= 4f) + 4-frame white flash (FLASH_AT) pasca-hook + impact flip-shake 7 frame + efek 2D (fxBurst, fxStars, fxCreak, fxPuff), picu SFX Web Audio prosedural deterministik (whoosh, flash, stomp, snap, creak, pop, ding) bisu saat ?clean=1, sinkron ketat SEG[] & DUR lewat live(t), serta kunci STYLE_CAP = '${cap.id}' + CJK/RTL WCAG AA (>= 4.5:1) di safe zone 9:16.`
+      ];
+    }
     return [
       `- Mesin Kolase (${starter.num} ${starter.name}, explainer.md): pakai stiker siluet SVG berlapis bertepi kertas (#F3EEDD), selotip bergerigi (.tape), stempel dampak + bump(), kamera close-up -> meluncur -> zoom out paralel dengan say(), tanpa kotak kartu kaku (.cut.card) dan tanpa URL gambar eksternal.`
+    ];
+  }
+
+  function buildShortsPacingRules(ratio = '9:16', isAnimatedShorts = false) {
+    if (ratio !== '9:16' && !isAnimatedShorts) return [];
+    return [
+      `- Pedoman Pacing & Koreografi Shorts Vertikal (adaptasi claude-animated-shorts):`,
+      `  * Hook 0-4 Detik Tanpa Basa-Basi: buka langsung dengan fakta paradoks atau klaim mengejutkan (10-16 kata) sejak frame 1-4 tanpa intro/logo/salam, lalu tutup beat hook dengan 4-frame white flash transition (FLASH_AT) menuju setting cerita.`,
+      `  * Ritme Eskalasi & Formula 6-Ketukan: tempo padat (~3.5-4.1 kata/dtk tanpa jeda mati >0.25s), naikkan taruhan visual tiap 4-7 detik (Hook -> Setting konkret -> Eskalasi 3+ ketukan -> Snap/Misteri -> Analogi sehari-hari -> Callback twist tepat di kata terakhir tanpa CTA klise).`,
+      `  * Kamera Anti-Diam & Reaksi Mendahului Kata: dilarang menahan frame diam >= 4 frame — pertahankan creeping push-in halus (0.15-0.35%/frame, naik ~0.6%/frame pada kata kunci), gunakan transisi smootherstep glide, dutch tilt +-3..4.5 deg pada drama, impact flip-shake 7 frame saat benturan/snap, dan pastikan reaksi visual/ekspresi mendarat 0-3 frame (0.05-0.10s) sebelum kata pemicunya.`,
+      `  * Komposisi Vertikal 9:16: tempatkan fokus wajah/mata subjek di sepertiga atas-tengah agar bebas dari UI bawah, dan kunci takarir kinetik 1-3 kata di zona aman (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px).`
     ];
   }
 
@@ -4245,6 +4331,7 @@
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
     const csStyle = getCartoonStoryStyle(spec.cartoonStoryStyle);
+    const asStyle = getAnimatedShortsStyle(spec.animatedShortsStyle);
     const capStyle = getCaptionDisplayStyle(spec.captionStyle);
     const hasScript = String(scriptText || '').trim();
     const langSel = getOutputLanguage(spec.outputLang);
@@ -4253,6 +4340,7 @@
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
     const isCartoonStory = starter.id === 'cartoon-story' || concept.id === 'cartoon-story';
+    const isAnimatedShorts = starter.id === 'animated-shorts' || concept.id === 'animated-shorts';
     const refParts = String(starter.refs || '').split(',').map(s => s.trim()).filter(Boolean);
     if (isStickman && !refParts.includes('references/stickman-director.md')) refParts.unshift('references/stickman-director.md');
     if (isPaperDiorama && !refParts.includes('references/paper-diorama.md')) refParts.unshift('references/paper-diorama.md');
@@ -4260,17 +4348,19 @@
     if (!refParts.includes('references/architecture.md')) refParts.push('references/architecture.md');
     const refList = refParts.join(', ');
 
-    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id)];
-    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
-    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
-    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
-    if (isCartoonStory && starter.id !== 'cartoon-story') starterGuides.push(...getStarterPromptGuide(getStarter('cartoon-story'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id));
+    const starterGuides = [...getStarterPromptGuide(starter, stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id)];
+    if (isStickman && starter.id !== 'stickman') starterGuides.push(...getStarterPromptGuide(getStarter('stickman'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isPaperDiorama && starter.id !== 'paper-diorama') starterGuides.push(...getStarterPromptGuide(getStarter('paper-diorama'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isCaptionsGs && starter.id !== 'captions-gs') starterGuides.push(...getStarterPromptGuide(getStarter('captions-gs'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isCartoonStory && starter.id !== 'cartoon-story') starterGuides.push(...getStarterPromptGuide(getStarter('cartoon-story'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
+    if (isAnimatedShorts && starter.id !== 'animated-shorts') starterGuides.push(...getStarterPromptGuide(getStarter('animated-shorts'), stStyle.id, pdStyle.id, gsStyle.id, capStyle.id, csStyle.id, asStyle.id));
 
     const extraStarterLines = [];
     if (isStickman && starter.id !== 'stickman') extraStarterLines.push('- Starter Referensi Stickman: assets/starter-stickman.html');
     if (isPaperDiorama && starter.id !== 'paper-diorama') extraStarterLines.push('- Starter Referensi Paper Diorama: assets/starter-paper-diorama.html');
     if (isCaptionsGs && starter.id !== 'captions-gs') extraStarterLines.push('- Starter Referensi Green-Screen Captions: assets/starter-captions-greenscreen.html');
     if (isCartoonStory && starter.id !== 'cartoon-story') extraStarterLines.push('- Starter Referensi Cartoon & 3D Story: assets/starter-cartoon-story.html');
+    if (isAnimatedShorts && starter.id !== 'animated-shorts') extraStarterLines.push('- Starter Referensi Animated Shorts: assets/starter-animated-shorts.html');
 
     const safeTopicCmd = String(spec.topic || 'topik video').replace(/["`$\r\n]/g, ' ').trim() || 'topik video';
     const hasAiAssets = Boolean(stickmanAssets && (stickmanAssets.bg || (Array.isArray(stickmanAssets.sprites) && stickmanAssets.sprites.length)));
@@ -4295,6 +4385,11 @@
         `- Aturan Material Wajib Anti-Paper (renderRules ${csStyle.id}): ${csStyle.renderRules}`,
         `- Spesifikasi Tampilan ${csStyle.id}: ${csStyle.visualSpec}`,
         `- Style-Lock Visual ${csStyle.id}: ${csStyle.promptLock}`
+      ] : []),
+      ...(isAnimatedShorts ? [
+        `- Gaya Animated Shorts 2.5D Terkunci (STYLE_ID): ${asStyle.id} (${asStyle.label})`,
+        `- Spesifikasi Tampilan ${asStyle.id}: ${asStyle.visualSpec}`,
+        `- Style-Lock Visual ${asStyle.id}: ${asStyle.promptLock}`
       ] : []),
       ...(isCaptionsGs ? [
         `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})`,
@@ -4338,6 +4433,8 @@
       ? `- Kontras & Safe Zone 9:16: latar tunduk pada keterbacaan teks; setel ASPECT = '9:16' (1080x1920), reflow vertikal, bungkus teks judul max-width 920px, dan jaga elemen penting di dalam safe zone (.safe: atas >= 190px, bawah >= 260px, sisi >= 72px) sambil menjaga latar full-bleed.`
       : `- Kontras & Rasio 16:9: latar tunduk pada keterbacaan teks (luminance kantong teks <= 25% atau >= 80%); setel ASPECT = '16:9' (1920x1080) dan dukung ?ratio=9:16.`;
 
+    const shortsPacingLines = buildShortsPacingRules(ratio, isAnimatedShorts);
+
     const conceptRecipe = concept.id === 'paper-diorama'
       ? getPaperDioramaConceptRecipe(pdStyle)
       : (concept.id === 'cartoon-story'
@@ -4363,6 +4460,7 @@
       `- Zero Filter Shimmer (Wajib Semua Starter 01-12): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
       `- Clean Scene Handover (Wajib Semua Starter 01-12): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
       portraitNotes,
+      ...shortsPacingLines,
       `- Anti-Kartu Kaku, Anti-Boilerplate & Anti-Label Klise: bangun visual konkret dari narasi dan GANTI TOTAL seluruh teks/properti bawaan starter; DILARANG KERAS menyisakan placeholder starter ("GANTI", "PLAT NAMA", "LOREM IPSUM"), elemen DOM/SVG yatim tak terpakai, kotak kartu generik (.cut.card), atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
       `- Kontrak Durasi Panjang (> 60 Detik) & Koreografi Penuh SEG[0]..SEG[N]: timeline (tl) dan koreografi visual WAJIB diisi penuh untuk SETIAP segmen dari SEG[0] hingga SEG[N] sampai akhir DUR (${dur} detik; DILARANG berhenti setelah SEG[1], berhenti di 45 detik, atau membiarkan segmen akhir kosong); gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski memuat 10-16+ segmen SEG, dan pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
       `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol/input/select sentuh >= 48px + Export Video tahan memori >60s (WebCodecs + mp4-muxer@5.1.3 dengan try/finally vf.close() & encodeQueueSize <= 4, fallback MediaRecorder start(1000)) pada mode ?debug=1.`,
@@ -4781,6 +4879,10 @@
     return patchStyleIdInHtml(html, styleId, getCartoonStoryStyle);
   }
 
+  function patchAnimatedShortsStyleInHtml(html, styleId) {
+    return patchStyleIdInHtml(html, styleId, getAnimatedShortsStyle);
+  }
+
   function patchCaptionStyleInHtml(html, capStyleId) {
     const resolved = getCaptionDisplayStyle(capStyleId).id;
     return String(html || '').replace(/(\b(?:const|let|var)\s+STYLE_CAP\s*=\s*['"])[^'"]*(['"])/, `$1${resolved}$2`);
@@ -4844,11 +4946,13 @@
     const pdStyle = getPaperDioramaStyle(spec.paperDioramaStyle);
     const gsStyle = getCaptionsGsStyle(spec.captionsGsStyle);
     const csStyle = getCartoonStoryStyle(spec.cartoonStoryStyle);
+    const asStyle = getAnimatedShortsStyle(spec.animatedShortsStyle);
     const capStyle = getCaptionDisplayStyle(spec.captionStyle);
     const isStickman = starter.id === 'stickman' || concept.id === 'stickman';
     const isPaperDiorama = starter.id === 'paper-diorama' || concept.id === 'paper-diorama';
     const isCaptionsGs = starter.id === 'captions-gs' || concept.id === 'captions-gs';
     const isCartoonStory = starter.id === 'cartoon-story' || concept.id === 'cartoon-story';
+    const isAnimatedShorts = starter.id === 'animated-shorts' || concept.id === 'animated-shorts';
     const langSel = getOutputLanguage(spec.outputLang);
     const langObj = resolveOutputLanguage(spec.outputLang, scriptText || spec.points || spec.topic);
     const beatSheet = String(spec.beatSheet || '').trim();
@@ -4863,6 +4967,9 @@
       : '';
     const cartoonStoryStarterDoc = (isCartoonStory && starter.id !== 'cartoon-story')
       ? await loadLocalTextFile('assets/starter-cartoon-story.html', 120000)
+      : '';
+    const animatedShortsStarterDoc = (isAnimatedShorts && starter.id !== 'animated-shorts')
+      ? await loadLocalTextFile('assets/starter-animated-shorts.html', 120000)
       : '';
 
     const canvasRules = starter.id === 'canvas'
@@ -4903,7 +5010,16 @@
               `- Bangun lingkungan ruangan 4 lapis (#envBg, #envMid, #envStage, #envFg) dengan depth-of-field statis bebas filter shimmer, rotasi 4 shot framing anti-monoton (medium-shot, dramatic-closeup, over-the-shoulder-two-shot, reaction-cut), napas + kedip + pupil + lip-sync 4 bentuk aktif di live(t).`,
               `- Kunci const STYLE_CAP = '${capStyle.id}'; (${capStyle.label}: ${capStyle.renderRules}), Gentle Camera Glide, Clean Scene Handover, dan WCAG AA >= 4.5:1 di safe zone 9:16.`
             ].join('\n')
-            : (isCaptionsGs
+            : (isAnimatedShorts
+              ? [
+                `Aturan Khusus Starter 13 Animated Shorts (AS1-AS3, Adaptasi claude-animated-shorts):`,
+                `- Kunci const STYLE_ID = '${asStyle.id}'; (${asStyle.label}: ${asStyle.visualSpec}).`,
+                `- Style-Lock ${asStyle.id}: ${asStyle.promptLock}`,
+                `- Gambar dunia 2.5D 5-lapis di Canvas (<canvas id="cv">) memakai Pen, drawWorldLayers(), dan karakter 2D bean-head drawBeanChar() ber-ink outline plum (#241726) + kedip 4-frame + lip-sync 4 bentuk + efek 2D (fxBurst, fxStars, fxCreak, fxPuff).`,
+                `- Terapkan kamera smootherstep glide() + creeping push-in kontinu (nol hold diam >= 4f) + 4-frame white flash (FLASH_AT) pasca-hook + 7-frame impact flip-shake + dutch tilt +-3..4.5 deg + SFX Web Audio prosedural deterministik (whoosh, flash, stomp, snap, creak, pop, ding) bisu saat ?clean=1.`,
+                `- Sinkron ketat SEG[], PARA[], DUR (${dur} detik) di live(t), kunci const STYLE_CAP = '${capStyle.id}'; + CJK/RTL WCAG AA (>= 4.5:1) di safe zone 9:16, serta ekspor VideoEncoder + MediaRecorder start(1000).`
+              ].join('\n')
+              : (isCaptionsGs
               ? [
                 `Aturan Khusus Green-Screen Captions (4 Gaya GC1-GC4, Chroma #00FF00):`,
                 `- Kunci const STYLE_ID = '${gsStyle.id}'; (${gsStyle.label}: ${gsStyle.visualSpec}).`,
@@ -4911,7 +5027,7 @@
                 `- Render takarir kinetik Word-Synced 2-3 kata bebas glue word + pop 5-frame sinkron deterministik dengan SEG dan PARA di live(t), mendukung ?style=GC1..GC4, window.OPENER.setStyle(), serta #dStyle (min-height: 48px).`,
                 `- Gunakan latar chroma-key murni #00FF00 (dukung ?bg=dark dan ?bg=transparent serta setBg), outline solid tegas bebas green-spill, terkunci di safe zone 9:16 (atas >= 190px, bawah >= 260px, sisi >= 72px).`
               ].join('\n')
-              : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`))));
+              : `Pertahankan gaya visual dan struktur panggung dari starter ${starter.name} (${starter.file}), dengan panel #dbg di luar #stage.`)))));
 
     const conceptRecipe = concept.id === 'paper-diorama'
       ? getPaperDioramaConceptRecipe(pdStyle)
@@ -4937,6 +5053,8 @@
       isPaperDiorama ? `- Aturan Material Wajib (renderRules ${pdStyle.id}): ${pdStyle.renderRules}` : '',
       isCartoonStory ? `- Gaya Cartoon & 3D Story Terkunci (STYLE_ID): ${csStyle.id} (${csStyle.label})` : '',
       isCartoonStory ? `- Aturan Material Anti-Paper (renderRules ${csStyle.id}): ${csStyle.renderRules}` : '',
+      isAnimatedShorts ? `- Gaya Animated Shorts 2.5D Terkunci (STYLE_ID): ${asStyle.id} (${asStyle.label})` : '',
+      isAnimatedShorts ? `- Spesifikasi Tampilan ${asStyle.id}: ${asStyle.visualSpec}` : '',
       isCaptionsGs ? `- Gaya Takarir Green-Screen Terkunci (STYLE_ID): ${gsStyle.id} (${gsStyle.label})` : '',
       !isCaptionsGs && starter.id !== 'panggung' ? `- Gaya Bentuk Caption Terkunci (STYLE_CAP): ${capStyle.id} (${capStyle.label} | ${capStyle.renderRules})` : '',
       `- Bahasa Output & Takarir: ${langSel.code === 'auto' ? `Otomatis (${langObj.nativeName} / ${langObj.code})` : `${langObj.label} (${langObj.code})`}`,
@@ -4965,6 +5083,7 @@
       `7. Gentle Camera Glide (Wajib Semua Starter 01-12): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
       `8. Zero Filter Shimmer (Wajib Semua Starter 01-12): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
       `9. Clean Scene Handover (Wajib Semua Starter 01-12): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
+      ...buildShortsPacingRules(ratio, isAnimatedShorts),
       canvasRules,
       stickmanRefDoc ? `\nReferensi Wajib Stickman Director (references/stickman-director.md):\n${stickmanRefDoc}` : '',
       paperDioramaRefDoc ? `\nReferensi Wajib Paper Diorama (references/paper-diorama.md):\n${paperDioramaRefDoc}` : '',
@@ -4972,6 +5091,7 @@
       templateCode ? `\nReferensi Template Starter (${starter.file}):\n${templateCode}` : '',
       stickmanStarterDoc ? `\nReferensi Template Stickman Director (assets/starter-stickman.html):\n${stickmanStarterDoc}` : '',
       cartoonStoryStarterDoc ? `\nReferensi Template Cartoon & 3D Story (assets/starter-cartoon-story.html):\n${cartoonStoryStarterDoc}` : '',
+      animatedShortsStarterDoc ? `\nReferensi Template Animated Shorts (assets/starter-animated-shorts.html):\n${animatedShortsStarterDoc}` : '',
       ``,
       `Keluarannya WAJIB HANYA berupa kode HTML utuh mulai dari <!doctype html> sampai </html> tanpa teks pengantar atau penutup di luar kode.`
     ].filter(Boolean).join('\n');
@@ -5009,6 +5129,8 @@
       }
     } else if (starter.id === 'cartoon-story' || (isCartoonStory && !isPaperDiorama && !isCaptionsGs)) {
       cleanHtml = patchCartoonStoryStyleInHtml(cleanHtml, csStyle.id);
+    } else if (starter.id === 'animated-shorts' || (isAnimatedShorts && !isPaperDiorama && !isCaptionsGs && !isCartoonStory)) {
+      cleanHtml = patchAnimatedShortsStyleInHtml(cleanHtml, asStyle.id);
     } else if (starter.id === 'paper-diorama' || (isPaperDiorama && !isCaptionsGs)) {
       cleanHtml = patchPaperDioramaStyleInHtml(cleanHtml, pdStyle.id);
     } else if (starter.id === 'captions-gs' || isCaptionsGs) {
@@ -6877,6 +6999,7 @@
     OUTPUT_LANGUAGES,
     STICKMAN_STYLES,
     CARTOON_STORY_STYLES,
+    ANIMATED_SHORTS_STYLES,
     PAPER_DIORAMA_STYLES,
     CAPTIONS_GS_STYLES,
     CAPTION_DISPLAY_STYLES,
@@ -6910,6 +7033,7 @@
     buildVoiceDeliveryPrompt,
     getStickmanStyle,
     getCartoonStoryStyle,
+    getAnimatedShortsStyle,
     getPaperDioramaStyle,
     getPaperDioramaModeMeta,
     getPaperDioramaStageDesc,
@@ -6978,11 +7102,13 @@
     previewVoiceSample,
     stopVoiceSample,
     buildPrompt,
+    buildShortsPacingRules,
     extractHtmlCode,
     inspectGeneratedHtmlQuality,
     injectVoDataUrl,
     patchStickmanStyleInHtml,
     patchCartoonStoryStyleInHtml,
+    patchAnimatedShortsStyleInHtml,
     patchPaperDioramaStyleInHtml,
     patchCaptionsGsStyleInHtml,
     patchCaptionStyleInHtml,
