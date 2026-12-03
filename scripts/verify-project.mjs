@@ -246,6 +246,21 @@ function checkStartersContract() {
     }
   }
 
+  for (const rel of ALL_STARTERS) {
+    const s = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const exportChecks = [
+      ['VideoEncoder', /VideoEncoder/],
+      ['MediaRecorder fallback', /if\s*\(\s*!blob\s*\)\s*\{[\s\S]*?MediaRecorder/],
+      ['VideoFrame.close cleanup', /finally\s*\{\s*vf\.close\(\);?\s*\}/],
+      ['Encoder cleanup', /activeEncoder\.state\s*!==\s*'closed'/],
+      ['Stream cleanup', /activeStream\.getTracks\(\)/],
+      ['MediaRecorder timeslice', /activeRec\.start\(1000\)/]
+    ];
+    for (const [label, re] of exportChecks) {
+      if (!re.test(s)) fail(`${rel}: missing >60s export resilience check (${label})`);
+    }
+  }
+
   // Starter-specific checks
   const katalog = fs.readFileSync(path.join(ROOT, 'assets/starter-explainer-katalog.html'), 'utf8');
   for (const [label, re] of [
@@ -421,7 +436,53 @@ function testStudioRuntime() {
   const vp = BM.buildVoiceDeliveryPrompt('Satu.\n\nDua.', { voiceStyle: 'energetic-hook', outputLang: 'id-ID' });
   assert.ok(vp.includes('Satu.'));
 
-  pass('studio.js runtime unit tests (Gemini thought filter, JSON/HTML parsers, injectors, generators)');
+  // 6. Voice grouping (female/male optgroups) & preset voice persistence
+  const femaleVoices = BM.VOICES.filter(v => v.gender === 'female');
+  const maleVoices = BM.VOICES.filter(v => v.gender === 'male');
+  assert.equal(femaleVoices.length, 14, 'Expected 14 female voices');
+  assert.equal(maleVoices.length, 16, 'Expected 16 male voices');
+  const origCreateElement = sandbox.document.createElement;
+  const makeMockNode = tag => ({ tag, children: [], value: '', label: '', textContent: '', selected: false, appendChild(ch) { this.children.push(ch); } });
+  sandbox.document.createElement = makeMockNode;
+  const mockSelect = makeMockNode('select');
+  BM.populateVoiceSelect(mockSelect, 'Fenrir');
+  sandbox.document.createElement = origCreateElement;
+  assert.equal(mockSelect.children.length, 2, 'Expected 2 optgroups (Wanita/Pria)');
+  assert.match(mockSelect.children[0].label, /Wanita/i);
+  assert.match(mockSelect.children[1].label, /Pria/i);
+  assert.equal(mockSelect.value, 'Fenrir');
+  const savedPreset = BM.saveStylePreset('Gaya Pria', { starterId: 'stickman', voiceName: 'Fenrir' });
+  assert.equal(savedPreset.voiceName, 'Fenrir');
+  BM.applyStylePreset(savedPreset.id);
+  assert.equal(BM.getProjectState().voiceName, 'Fenrir');
+
+  // 7. HTML quality validation (starter placeholders & un-animated SEG[]) & >60s prompts
+  const badBoilerplate = BM.inspectGeneratedHtmlQuality(
+    '<!doctype html><html><body><script>const SEG=[0,4,8,12],DUR=15; TX(0,0,"GANTI"); TX(1,1,"PLAT NAMA"); tl.to(a,{x:1},SEG[0]); tl.to(b,{x:2},SEG[1]); window.OPENER={};</script></body></html>'
+  );
+  assert.equal(badBoilerplate.ok, false);
+  assert.ok(badBoilerplate.placeholders.includes('GANTI'));
+  assert.ok(badBoilerplate.placeholders.includes('PLAT NAMA'));
+  assert.deepEqual([...badBoilerplate.unAnimatedSegs], [2, 3]);
+
+  const cleanLongHtml = BM.inspectGeneratedHtmlQuality(
+    '<!doctype html><html><body><!-- GANTI: komentar saja --><script>const SEG=[0,20,40,65],DUR=80; SEG.forEach((s,i)=>tl.to(a,{x:i},s)); window.OPENER={};</script></body></html>',
+    { expectedDur: 80 }
+  );
+  assert.equal(cleanLongHtml.ok, true);
+  assert.equal(cleanLongHtml.placeholders.length, 0);
+  assert.equal(cleanLongHtml.unAnimatedSegs.length, 0);
+
+  const longScriptPrompt = BM.buildScriptPrompt({ topic: 'Sejarah Internet', dur: 90 });
+  assert.match(longScriptPrompt, /WAJIB DURASI PENUH \(90 detik\)/);
+  const longBuildPrompt = BM.buildPrompt({
+    spec: { topic: 'Sejarah Internet', dur: 90, ratio: '16:9' },
+    starter: BM.getStarter('stickman')
+  });
+  assert.match(longBuildPrompt, /GANTI TOTAL/);
+  assert.match(longBuildPrompt, /SEG\[0\]/);
+
+  pass('studio.js runtime unit tests (Gemini thought filter, JSON/HTML parsers, injectors, voice groups, HTML quality audit, generators)');
 }
 
 async function testLiveHttp() {

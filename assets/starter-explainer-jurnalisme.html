@@ -342,6 +342,7 @@ if(IS_DEBUG){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),
             while(activeEncoder.encodeQueueSize>4)await new Promise(r=>setTimeout(r,12));
             const vf=new VideoFrame(outCv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
             try{activeEncoder.encode(vf,{keyFrame:i%(fps*2)===0});}finally{vf.close();}
+            if(i>0&&i%150===0)await new Promise(r=>setTimeout(r,0));
             const pct=Math.round(((i+1)/total)*100);
             expBtn.style.setProperty('--p',pct+'%'); expBtn.textContent='Merekam '+pct+'%';
           }
@@ -364,7 +365,7 @@ if(IS_DEBUG){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dScrub'),
         const chunks=[]; activeRec=new MediaRecorder(activeStream,mime?{mimeType:mime,videoBitsPerSecond:8_000_000}:{videoBitsPerSecond:8_000_000});
         activeRec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
         const done=new Promise((res,rej)=>{activeRec.onstop=res;activeRec.onerror=e=>rej(e.error||e);});
-        activeRec.start();
+        activeRec.start(1000);
         for(let i=0;i<total;i++){
           const t=Math.min(DUR,i/fps);
           await window.OPENER.seekFrame(t);

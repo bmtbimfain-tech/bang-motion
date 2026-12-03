@@ -267,12 +267,12 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
     [pl,rst,sc,expBtn].forEach(el=>el.disabled=true);
     expBtn.dataset.rec='1'; expBtn.removeAttribute('data-err'); expBtn.setAttribute('aria-busy','true');
     expBtn.style.setProperty('--p','0%'); expBtn.textContent='Menyiapkan...';
-    let ssCtx=null, destroyCtx=null, ok=false;
+    let ssCtx=null, destroyCtx=null, outCv=null, activeEncoder=null, activeStream=null, activeRec=null, ok=false;
     try{
       await document.fonts.ready;
       const stageEl=$('#stage'), fps=Math.max(12,Math.min(60,Number(q.get('fps'))||30));
       const total=Math.max(1,Math.ceil(DUR*fps));
-      const outCv=document.createElement('canvas'); outCv.width=W; outCv.height=H;
+      outCv=document.createElement('canvas'); outCv.width=W; outCv.height=H;
       const outCtx=outCv.getContext('2d',{alpha:false});
       const bgCol=getComputedStyle(stageEl).backgroundColor||'#F4EFE0';
       const fastSvg=world.children.length===1&&world.firstElementChild===S&&!CLIPS.length&&!S.querySelector('image');
@@ -313,39 +313,49 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
           if(wcCfg)break;
         }
       }
-      let blob, ext='mp4';
+      let blob=null, ext='mp4';
       if(wcCfg){
-        const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
-        const target=new ArrayBufferTarget();
-        const muxer=new Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'});
-        let encErr=null;
-        const encoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encErr=e;}});
-        encoder.configure(wcCfg);
-        for(let i=0;i<total;i++){
-          if(encErr)throw encErr;
-          const t=Math.min(DUR,i/fps);
-          await window.OPENER.seekFrame(t);
-          await new Promise(r=>requestAnimationFrame(r));
-          ck.textContent=t.toFixed(2)+'s'; sc.value=String(t/DUR*1000);
-          await drawStage();
-          while(encoder.encodeQueueSize>4)await new Promise(r=>setTimeout(r,12));
-          const vf=new VideoFrame(outCv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
-          encoder.encode(vf,{keyFrame:i%(fps*2)===0}); vf.close();
-          const pct=Math.round(((i+1)/total)*100);
-          expBtn.style.setProperty('--p',pct+'%'); expBtn.textContent='Merekam '+pct+'%';
+        try{
+          const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
+          const target=new ArrayBufferTarget();
+          const muxer=new Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'});
+          let encErr=null;
+          activeEncoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encErr=e;}});
+          activeEncoder.configure(wcCfg);
+          for(let i=0;i<total;i++){
+            if(encErr)throw encErr;
+            const t=Math.min(DUR,i/fps);
+            await window.OPENER.seekFrame(t);
+            await new Promise(r=>requestAnimationFrame(r));
+            ck.textContent=t.toFixed(2)+'s'; sc.value=String(t/DUR*1000);
+            await drawStage();
+            while(activeEncoder.encodeQueueSize>4)await new Promise(r=>setTimeout(r,12));
+            const vf=new VideoFrame(outCv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+            try{activeEncoder.encode(vf,{keyFrame:i%(fps*2)===0});}finally{vf.close();}
+            if(i>0&&i%150===0)await new Promise(r=>setTimeout(r,0));
+            const pct=Math.round(((i+1)/total)*100);
+            expBtn.style.setProperty('--p',pct+'%'); expBtn.textContent='Merekam '+pct+'%';
+          }
+          expBtn.textContent='Menyimpan...';
+          await activeEncoder.flush(); activeEncoder.close(); activeEncoder=null; muxer.finalize();
+          blob=new Blob([target.buffer],{type:'video/mp4'});
+        }catch(wcErr){
+          console.warn('WebCodecs gagal, beralih ke MediaRecorder:',wcErr);
+          blob=null;
+        }finally{
+          if(activeEncoder&&activeEncoder.state!=='closed'){try{activeEncoder.close();}catch(_){}}
+          activeEncoder=null;
         }
-        expBtn.textContent='Menyimpan...';
-        await encoder.flush(); encoder.close(); muxer.finalize();
-        blob=new Blob([target.buffer],{type:'video/mp4'});
-      }else{
+      }
+      if(!blob){
         if(typeof MediaRecorder!=='function'||typeof outCv.captureStream!=='function')throw new Error('Browser tidak mendukung perekaman video');
         const mimes=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
         const mime=mimes.find(m=>MediaRecorder.isTypeSupported(m))||'';
-        const stream=outCv.captureStream(0), track=stream.getVideoTracks()[0];
-        const chunks=[]; const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8_000_000}:{videoBitsPerSecond:8_000_000});
-        rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-        const done=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=e=>rej(e.error||e);});
-        rec.start();
+        activeStream=outCv.captureStream(0); const track=activeStream.getVideoTracks()[0];
+        const chunks=[]; activeRec=new MediaRecorder(activeStream,mime?{mimeType:mime,videoBitsPerSecond:8_000_000}:{videoBitsPerSecond:8_000_000});
+        activeRec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+        const done=new Promise((res,rej)=>{activeRec.onstop=res;activeRec.onerror=e=>rej(e.error||e);});
+        activeRec.start(1000);
         for(let i=0;i<total;i++){
           const t=Math.min(DUR,i/fps);
           await window.OPENER.seekFrame(t);
@@ -357,8 +367,8 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
           const pct=Math.round(((i+1)/total)*100);
           expBtn.style.setProperty('--p',pct+'%'); expBtn.textContent='Merekam '+pct+'%';
         }
-        expBtn.textContent='Menyimpan...'; rec.stop(); await done;
-        stream.getTracks().forEach(tr=>tr.stop());
+        expBtn.textContent='Menyimpan...'; activeRec.stop(); await done;
+        activeStream.getTracks().forEach(tr=>tr.stop()); activeStream=null; activeRec=null;
         ext=mime.includes('mp4')?'mp4':'webm';
         blob=new Blob(chunks,{type:mime||(ext==='mp4'?'video/mp4':'video/webm')});
       }
@@ -369,7 +379,11 @@ if(q.has('debug')){const dbg=$('#dbg');dbg.style.display='flex';const sc=$('#dSc
     }catch(err){
       console.error(err); expBtn.dataset.err='1'; expBtn.textContent='Gagal ekspor';
     }finally{
+      if(activeEncoder&&activeEncoder.state!=='closed')try{activeEncoder.close();}catch(_){}
+      if(activeRec&&activeRec.state!=='inactive')try{activeRec.stop();}catch(_){}
+      if(activeStream)try{activeStream.getTracks().forEach(tr=>tr.stop());}catch(_){}
       if(ssCtx&&destroyCtx)try{destroyCtx(ssCtx);}catch(_){}
+      if(outCv){outCv.width=0;outCv.height=0;outCv=null;}
       recording=false; expBtn.removeAttribute('data-rec'); expBtn.removeAttribute('aria-busy');
       [pl,rst,sc,expBtn].forEach(el=>el.disabled=false);
       window.OPENER.seek(0); ck.textContent='0.00s'; sc.value='0'; pl.textContent='Play';

@@ -39,40 +39,42 @@ page.setDefaultNavigationTimeout(120000);
 page.on('pageerror', (err) => console.error('[pageerror]', err.message));
 await page.goto(URL, { waitUntil: 'networkidle0', timeout: 120000 });
 
-// tunggu sampai modul selesai dimuat dan timeline terpasang
-await page.waitForFunction('window.OPENER && window.OPENER.ready && (!window.OPENER.clipsReady || window.OPENER.clipsReady())', { timeout: 120000 });
-await page.evaluate(() => document.fonts.ready);
-const { W, H } = await page.evaluate(() => ({ W: window.OPENER.W || 1920, H: window.OPENER.H || 1080 }));
-await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
-await page.evaluate(() => { window.OPENER.tl.pause(0); });
+try {
+  // tunggu sampai modul selesai dimuat dan timeline terpasang
+  await page.waitForFunction('window.OPENER && window.OPENER.ready && (!window.OPENER.clipsReady || window.OPENER.clipsReady())', { timeout: 120000 });
+  await page.evaluate(() => document.fonts.ready);
+  const { W, H } = await page.evaluate(() => ({ W: window.OPENER.W || 1920, H: window.OPENER.H || 1080 }));
+  await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
+  await page.evaluate(() => { window.OPENER.tl.pause(0); });
 
-const DURATION = await page.evaluate(() => Number(window.OPENER.DURATION) || (window.OPENER.tl ? window.OPENER.tl.duration() : 0));
-if (!Number.isFinite(DURATION) || DURATION <= 0) {
+  const DURATION = await page.evaluate(() => Number(window.OPENER.DURATION) || (window.OPENER.tl ? window.OPENER.tl.duration() : 0));
+  if (!Number.isFinite(DURATION) || DURATION <= 0) {
+    throw new Error('window.OPENER.DURATION tidak valid.');
+  }
+  const total = Math.ceil(DURATION * FPS);
+  console.log(`${total} frame @ ${FPS} fps (${DURATION}s, ${W}x${H}) -> ${OUT}/`);
+
+  for(let i = 0; i < total; i++){
+    const t = i / FPS;
+
+    // setel waktu, lalu biarkan DUA rAF lewat: satu untuk GSAP menulis gaya,
+    // satu lagi untuk loop render menggambar frame dengan nilai baru itu.
+    await page.evaluate(async (time) => {
+      if (window.OPENER.seekFrame) await window.OPENER.seekFrame(time);   // ada klip video: tunggu frame-nya siap
+      else (window.OPENER.seek||window.OPENER.tl.time.bind(window.OPENER.tl))(time);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, t);
+
+    await page.screenshot({
+      path: `${OUT}/f${String(i).padStart(5, '0')}.png`,
+      clip: { x: 0, y: 0, width: W, height: H },
+      optimizeForSpeed: true,
+    });
+
+    if(i % FPS === 0) process.stdout.write(`\r${i}/${total}  ${t.toFixed(1)}s`);
+  }
+
+  console.log(`\nselesai: ${total} frame di ${OUT}/`);
+} finally {
   await browser.close();
-  throw new Error('window.OPENER.DURATION tidak valid.');
 }
-const total = Math.ceil(DURATION * FPS);
-console.log(`${total} frame @ ${FPS} fps (${DURATION}s, ${W}x${H}) -> ${OUT}/`);
-
-for(let i = 0; i < total; i++){
-  const t = i / FPS;
-
-  // setel waktu, lalu biarkan DUA rAF lewat: satu untuk GSAP menulis gaya,
-  // satu lagi untuk loop render menggambar frame dengan nilai baru itu.
-  await page.evaluate(async (time) => {
-    if (window.OPENER.seekFrame) await window.OPENER.seekFrame(time);   // ada klip video: tunggu frame-nya siap
-    else (window.OPENER.seek||window.OPENER.tl.time.bind(window.OPENER.tl))(time);
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  }, t);
-
-  await page.screenshot({
-    path: `${OUT}/f${String(i).padStart(5, '0')}.png`,
-    clip: { x: 0, y: 0, width: W, height: H },
-    optimizeForSpeed: true,
-  });
-
-  if(i % FPS === 0) process.stdout.write(`\r${i}/${total}  ${t.toFixed(1)}s`);
-}
-
-console.log(`\nselesai: ${total} frame di ${OUT}/`);
-await browser.close();

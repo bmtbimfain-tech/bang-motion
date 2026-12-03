@@ -2427,7 +2427,9 @@
     const raw = safeStorageGet('session', KEYS.projectState) || safeStorageGet('local', KEYS.projectState);
     if (!raw) return { ...DEFAULT_PROJECT };
     try {
-      return { ...DEFAULT_PROJECT, ...JSON.parse(raw) };
+      const merged = { ...DEFAULT_PROJECT, ...JSON.parse(raw) };
+      merged.voiceName = getVoice(merged.voiceName).id;
+      return merged;
     } catch (_) {
       return { ...DEFAULT_PROJECT };
     }
@@ -2435,6 +2437,7 @@
 
   function saveProjectState(patch) {
     const next = { ...getProjectState(), ...patch };
+    next.voiceName = getVoice(next.voiceName).id;
     const serialized = JSON.stringify(next);
     safeStorageSet('session', KEYS.projectState, serialized);
     safeStorageSet('local', KEYS.projectState, serialized);
@@ -2677,7 +2680,8 @@
       paperDioramaStyle: getPaperDioramaStyle(src.paperDioramaStyle).id,
       captionsGsStyle: getCaptionsGsStyle(src.captionsGsStyle).id,
       cartoonStoryStyle: getCartoonStoryStyle(src.cartoonStoryStyle).id,
-      captionStyle: getCaptionDisplayStyle(src.captionStyle).id
+      captionStyle: getCaptionDisplayStyle(src.captionStyle).id,
+      voiceName: src.voiceName ? getVoice(src.voiceName).id : ''
     };
   }
 
@@ -2716,7 +2720,8 @@
       paperDioramaStyle: config.paperDioramaStyle || curState.paperDioramaStyle,
       captionsGsStyle: config.captionsGsStyle || curState.captionsGsStyle,
       cartoonStoryStyle: config.cartoonStoryStyle || curState.cartoonStoryStyle,
-      captionStyle: config.captionStyle || curState.captionStyle
+      captionStyle: config.captionStyle || curState.captionStyle,
+      voiceName: getVoice(config.voiceName || curState.voiceName).id
     };
     const existingIdx = list.findIndex(item => item.name.toLowerCase() === cleanName.toLowerCase());
     const id = existingIdx !== -1
@@ -2733,7 +2738,7 @@
   function applyStylePreset(id) {
     const preset = getStylePresets().find(item => item.id === id) || null;
     if (!preset) return null;
-    saveProjectState({
+    const statePatch = {
       starterId: preset.starterId,
       ratio: preset.ratio,
       mood: preset.moodColor,
@@ -2744,7 +2749,9 @@
       captionsGsStyle: preset.captionsGsStyle,
       cartoonStoryStyle: preset.cartoonStoryStyle,
       captionStyle: preset.captionStyle
-    });
+    };
+    if (preset.voiceName) statePatch.voiceName = getVoice(preset.voiceName).id;
+    saveProjectState(statePatch);
 
     const bfStyle = $('#bfStyle');
     const bfRatio = $('#bfRatio');
@@ -2756,6 +2763,8 @@
     const bfCaptionsGsStyle = $('#bfCaptionsGsStyle');
     const bfCartoonStoryStyle = $('#bfCartoonStoryStyle');
     const bfCaptionStyle = $('#bfCaptionStyle');
+    const bfVoice = $('#bfVoice');
+    const voVoice = $('#voVoice');
     if (bfStyle) bfStyle.value = preset.starterId;
     if (bfRatio) bfRatio.value = preset.ratio;
     if (bfMood) bfMood.value = preset.moodColor;
@@ -2766,6 +2775,11 @@
     if (bfCaptionsGsStyle && preset.captionsGsStyle) bfCaptionsGsStyle.value = preset.captionsGsStyle;
     if (bfCartoonStoryStyle && preset.cartoonStoryStyle) bfCartoonStoryStyle.value = preset.cartoonStoryStyle;
     if (bfCaptionStyle && preset.captionStyle) bfCaptionStyle.value = preset.captionStyle;
+    if (preset.voiceName) {
+      const resolvedVoice = getVoice(preset.voiceName).id;
+      if (bfVoice) bfVoice.value = resolvedVoice;
+      if (voVoice) voVoice.value = resolvedVoice;
+    }
 
     const starter = getStarter(preset.starterId);
     const styleDir = getStyleDir(preset.styleDir);
@@ -4349,9 +4363,9 @@
       `- Zero Filter Shimmer (Wajib Semua Starter 01-12): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
       `- Clean Scene Handover (Wajib Semua Starter 01-12): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
       portraitNotes,
-      `- Anti-Kartu Kaku & Anti-Label Klise: bangun visual konkret dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
-      `- Kontrak Durasi Panjang (> 60 Detik): timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir); gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski memuat 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
-      `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol/input/select sentuh >= 48px + Export Video pada mode ?debug=1.`,
+      `- Anti-Kartu Kaku, Anti-Boilerplate & Anti-Label Klise: bangun visual konkret dari narasi dan GANTI TOTAL seluruh teks/properti bawaan starter; DILARANG KERAS menyisakan placeholder starter ("GANTI", "PLAT NAMA", "LOREM IPSUM"), elemen DOM/SVG yatim tak terpakai, kotak kartu generik (.cut.card), atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
+      `- Kontrak Durasi Panjang (> 60 Detik) & Koreografi Penuh SEG[0]..SEG[N]: timeline (tl) dan koreografi visual WAJIB diisi penuh untuk SETIAP segmen dari SEG[0] hingga SEG[N] sampai akhir DUR (${dur} detik; DILARANG berhenti setelah SEG[1], berhenti di 45 detik, atau membiarkan segmen akhir kosong); gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski memuat 10-16+ segmen SEG, dan pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
+      `- Pertahankan kontrak window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }), kompatibilitas file:// satu berkas HTML mandiri, dan tombol/input/select sentuh >= 48px + Export Video tahan memori >60s (WebCodecs + mp4-muxer@5.1.3 dengan try/finally vf.close() & encodeQueueSize <= 4, fallback MediaRecorder start(1000)) pada mode ?debug=1.`,
       ``,
       `=== BAGIAN B: PANDUAN SPESIFIK MESIN STARTER (${starter.num} ${starter.name}) ===`,
       ...starterGuides,
@@ -4405,6 +4419,100 @@
       throw new Error('Keluaran model tidak berbentuk dokumen HTML lengkap.');
     }
     return text;
+  }
+
+  function stripCodeCommentsForAudit(src) {
+    return String(src || '')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+  }
+
+  function inspectGeneratedHtmlQuality(html, options = {}) {
+    const raw = String(html || '');
+    const opts = options && typeof options === 'object' ? options : {};
+    const expectedDur = Number(opts.expectedDur) || 0;
+    const codeNoComments = stripCodeCommentsForAudit(raw);
+
+    const placeholders = [];
+    const checkPlaceholder = (label, re) => {
+      if (re.test(codeNoComments)) placeholders.push(label);
+    };
+    checkPlaceholder('GANTI', /(?:['"`]\s*GANTI\s*['"`]|>\s*GANTI\s*<)/);
+    checkPlaceholder('PLAT NAMA', /(?:['"`]\s*PLAT\s+NAMA\s*['"`]|>\s*PLAT\s+NAMA\s*<|\bPLAT\s+NAMA\b)/i);
+    checkPlaceholder('LOREM IPSUM', /\bLOREM\s+IPSUM\b/i);
+
+    let segList = [];
+    const segMatch = codeNoComments.match(/\b(?:const|let|var)\s+SEG\s*=\s*\[([^\]]+)\]/);
+    if (segMatch) {
+      segList = segMatch[1]
+        .split(',')
+        .map(s => Number(s.trim()))
+        .filter(n => Number.isFinite(n));
+    }
+
+    let durVal = 0;
+    const durMatch = codeNoComments.match(/\b(?:const|let|var)\s+(?:DUR|DURATION)\s*=\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (durMatch) durVal = Number(durMatch[1]) || 0;
+
+    // Strip helper functions say(...) / detectSegIndex(...) before checking scene coverage of SEG[]
+    const codeWithoutSegDecl = segMatch ? codeNoComments.replace(segMatch[0], '') : codeNoComments;
+    const explicitSegIndices = new Set();
+    for (const m of codeWithoutSegDecl.matchAll(/\bSEG\s*\[\s*(\d+)\s*\]/g)) {
+      explicitSegIndices.add(Number(m[1]));
+    }
+
+    // Check if there is a dynamic scene loop iterating SEG or SCENES outside caption helper
+    const hasModularSceneLoop =
+      /\bSEG\s*\.\s*(?:forEach|map)\s*\(/.test(codeWithoutSegDecl) ||
+      /\b(?:SCENES|ACTS|CHAPTERS)\s*\.\s*(?:forEach|map)\s*\(/.test(codeWithoutSegDecl) ||
+      /for\s*\([^)]*SEG\.length[^)]*\)\s*\{[^}]*(?:\btl\.|\bcam\s*\(|\bact\s*\(|\bbuildScene\b|\bscene)/s.test(codeWithoutSegDecl);
+
+    const unAnimatedSegs = [];
+    if (segList.length >= 3 && !hasModularSceneLoop) {
+      for (let i = 0; i < segList.length; i++) {
+        if (!explicitSegIndices.has(i)) unAnimatedSegs.push(i);
+      }
+    }
+
+    let durMismatch = '';
+    if (segList.length >= 2 && durVal > 0) {
+      const lastSeg = segList[segList.length - 1];
+      if (lastSeg > durVal + 1.5) {
+        durMismatch = `DUR (${durVal}s) lebih kecil dari segmen akhir SEG[${segList.length - 1}] (${lastSeg}s)`;
+      }
+    }
+    let durTooShort = '';
+    if (expectedDur > 60 && durVal > 0 && durVal < expectedDur * 0.7) {
+      durTooShort = `DUR (${durVal}s) terpotong jauh di bawah target ${expectedDur}s`;
+    }
+
+    const nonDeterministic = /\b(?:Date\.now|Math\.random|performance\.now)\s*\(/.test(codeNoComments);
+    const hasOpener = /\bwindow\.OPENER\s*=|\bOPENER\s*=/.test(codeNoComments);
+
+    const issues = [];
+    if (placeholders.length) {
+      issues.push(`Masih mengandung teks placeholder starter: ${placeholders.join(', ')}`);
+    }
+    if (unAnimatedSegs.length) {
+      const list = unAnimatedSegs.map(i => `SEG[${i}]`).join(', ');
+      issues.push(`Segmen berikut belum memiliki koreografi animasi (berhenti sebelum selesai): ${list}`);
+    }
+    if (durMismatch) issues.push(durMismatch);
+    if (durTooShort) issues.push(durTooShort);
+
+    return {
+      ok: issues.length === 0,
+      placeholders,
+      segCount: segList.length,
+      unAnimatedSegs,
+      durVal,
+      durMismatch,
+      durTooShort,
+      nonDeterministic,
+      hasOpener,
+      issues
+    };
   }
 
   // Scan <audio> tags with indexOf to avoid regex backtracking on multi-MB WAV data URLs.
@@ -4851,9 +4959,9 @@
       `1. Wajib Per Segmen SEG: setiap SEG[i] wajib menerapkan [Shot Framing & Posisi Karakter] yang berganti dari segmen sebelumnya (anti-monoton tengah), [Akting Tubuh, Ekspresi Wajah & Secondary Motion] ber-Anticipation 0.12-0.18s + Follow-Through, [Latar Lingkungan 4 Lapis & Properti Interaktif], serta [Takarir Verbatim] 100% kata demi kata pada say(i, ...) dengan bobot karakter + tanda baca (,;:+1.8, .!?+3.0, ...+3.2).`,
       `2. Kontras WCAG AA (>= 4.5:1) & Video Bukan Slide: dilarang membuat <section> statis atau fade antar-kartu; hadirkan gerak kamera aktif dan minimal 4 lapis kedalaman dengan kontras teks >= 4.5:1.`,
       `3. Fisika keyframe & zero dead frame (live(t)): pakai power3.out / expo.out (back.out hanya untuk aksen mikro elemen lokal, dilarang di #world/latar) + stagger 50-90ms; hitung gerak mikro berulang langsung dari t = tl.time() pada onUpdate (DILARANG repeat: -1, Math.random(), Date.now(), atau performance.now()).`,
-      `4. Anti-kartu kaku & anti-label klise: hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
-      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol/input/select >= 48px + Export Video).`,
-      `6. Kontrak Durasi Panjang (> 60 Detik): timeline dan animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih, dan pastikan baris penutup </html> ditulis tuntas.`,
+      `4. Anti-kartu kaku, anti-boilerplate & anti-label klise: GANTI TOTAL seluruh isi panggung dan teks bawaan starter (DILARANG menyisakan placeholder "GANTI", "PLAT NAMA", "LOREM IPSUM", atau elemen yatim tak terpakai); hindari kotak kartu generik (.cut.card) dan label arsip (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit; pada 9:16 jaga elemen penting di dalam .safe (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
+      `5. Ekspos window.OPENER lengkap: { W, H, DURATION, tl, ready, seek(t), seekFrame(t), clipsReady(), play }, sertakan <audio id="vo" src="" preload="auto"></audio>, serta panel ?debug=1 (#dbg di luar #stage, tombol/input/select >= 48px + Export Video tahan memori >60s: activeEncoder try/finally vf.close(), fallback MediaRecorder start(1000)).`,
+      `6. Kontrak Durasi Panjang (> 60 Detik) & Koreografi Penuh SEG[0]..SEG[N]: timeline dan animasi WAJIB mengisi penuh SETIAP segmen dari SEG[0] hingga SEG[N] sampai akhir DUR (${dur} detik; DILARANG berhenti setelah SEG[1] atau berhenti di 45 detik), gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16+ segmen SEG, dan pastikan baris penutup </html> ditulis tuntas.`,
       `7. Gentle Camera Glide (Wajib Semua Starter 01-12): perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing halus sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau easing back.out/elastic pada #world dan lapisan latar).`,
       `8. Zero Filter Shimmer (Wajib Semua Starter 01-12): dilarang keras menerapkan osilasi Math.sin atau gerak berulang pada grup/elemen SVG yang memiliki atribut filter="url(#...)" (feDropShadow, feGaussianBlur, feTurbulence). Elemen berfilter harus statis atau hanya ikut bergeser linear bersama kamera #world dengan will-change: transform.`,
       `9. Clean Scene Handover (Wajib Semua Starter 01-12): sebelum properti, karakter, atau ilustrasi adegan baru masuk pada SEG[i], objek adegan sebelumnya wajib sudah selesai keluar (autoAlpha: 0) minimal 0.25s sebelum SEG[i] dimulai agar tidak terjadi dua objek adegan bertumpuk di layar.`,
@@ -4876,7 +4984,7 @@
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.35,
-          maxOutputTokens: 16384
+          maxOutputTokens: Number(dur) > 60 ? 32768 : 16384
         }
       })
     });
@@ -4889,6 +4997,10 @@
     let cleanHtml = extractHtmlCode(raw);
     if (finishReason === 'MAX_TOKENS' && !/<\/html>\s*$/i.test(cleanHtml)) {
       throw new Error('Keluaran HTML model terpotong sebelum </html> (batas token tercapai). Gunakan fungsi builder SVG/Canvas modular atau bangun lewat Salin Antigravity / Salin AI Luar.');
+    }
+    const quality = inspectGeneratedHtmlQuality(cleanHtml, { expectedDur: Number(dur) });
+    if (!quality.ok) {
+      throw new Error(`Validasi kualitas HTML gagal: ${quality.issues.join(' | ')}. Ulangi generate atau bangun lewat Salin Antigravity / Salin AI Luar.`);
     }
     if (isStickman) {
       cleanHtml = patchStickmanStyleInHtml(cleanHtml, stStyle.id);
@@ -6867,6 +6979,7 @@
     stopVoiceSample,
     buildPrompt,
     extractHtmlCode,
+    inspectGeneratedHtmlQuality,
     injectVoDataUrl,
     patchStickmanStyleInHtml,
     patchCartoonStoryStyleInHtml,

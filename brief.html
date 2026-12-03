@@ -1300,7 +1300,7 @@ BM.registerPage('brief', function () {
   async function buildExternalAiPackage({ spec, starter, scriptText, voMeta, stickmanAssets }) {
     const ratio = spec.ratio === '9:16' ? '9:16' : '16:9';
     const dim = ratio === '9:16' ? '1080x1920 (portrait)' : '1920x1080 (landscape)';
-    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(180, Number(spec.dur) || 30));
+    const dur = voMeta && voMeta.dur ? voMeta.dur.toFixed(2) : Math.max(3, Math.min(600, Number(spec.dur) || 30));
     const mood = (spec.mood || '').trim() || 'Turunkan langsung dari karakter produk/topik di Style Brief';
     const points = (spec.points || '').trim() || 'Susun 3 sampai 5 adegan visual yang kuat dari topik di atas.';
     const styleDir = BM.getStyleDir(spec.styleDir);
@@ -1584,14 +1584,13 @@ BM.registerPage('brief', function () {
       `   - Latar tunduk pada keterbacaan teks: kantong teks luminance <= 25% untuk huruf terang atau >= 80% untuk huruf gelap;`,
       `     body >= 44px, label >= 34px, kredit >= 30px, serta font-variant-numeric: tabular-nums pada angka berjalan.`,
       `   - Pada 9:16 (1080x1920), jaga elemen penting di dalam safe zone (atas >= 190px, bawah >= 260px, sisi >= 72px).`,
-      `5. Anti-Kartu Kaku, Anti-Label Klise & Kontrak Arsitektur:`,
-      `   - Bangun visual konkret yang lahir dari narasi; dilarang menumpuk kotak kartu generik (.cut.card) atau label nomor arsip klise`,
-      `     (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
+      `5. Anti-Kartu Kaku, Anti-Boilerplate, Anti-Label Klise & Kontrak Arsitektur:`,
+      `   - Bangun visual konkret yang lahir dari narasi dan GANTI TOTAL seluruh isi panggung serta teks bawaan starter; DILARANG KERAS menyisakan placeholder starter ("GANTI", "PLAT NAMA", "LOREM IPSUM"), elemen DOM/SVG yatim tak terpakai, kotak kartu generik (.cut.card), atau label nomor arsip klise (BUKTI 01, POIN 1, BAGIAN 1, STEP 1) kecuali konsep visual-journalism atau white-catalog dipilih eksplisit.`,
       `   - Pertahankan window.OPENER ({ W, H, DURATION, tl, ready, seek, seekFrame, clipsReady, play }),`,
-      `     kompatibilitas standalone file:// (CSS/JS inline), autoplay + loop tanpa player, panel ?debug=1 (tombol/input/select >= 48px + Export Video), dan ?clean=1.`,
-      `6. Kontrak Durasi Panjang (> 60 Detik):`,
-      `   - Timeline (tl) dan seluruh animasi wajib berjalan penuh hingga DUR (${dur} detik; dilarang berhenti di 45 detik atau memotong segmen SEG terakhir).`,
-      `   - Gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16 segmen SEG atau lebih.`,
+      `     kompatibilitas standalone file:// (CSS/JS inline), autoplay + loop tanpa player, panel ?debug=1 (tombol/input/select >= 48px + Export Video tahan memori >60s: activeEncoder try/finally vf.close(), fallback MediaRecorder start(1000)), dan ?clean=1.`,
+      `6. Kontrak Durasi Panjang (> 60 Detik) & Koreografi Penuh SEG[0]..SEG[N]:`,
+      `   - Timeline (tl) dan seluruh animasi WAJIB diisi penuh untuk SETIAP segmen dari SEG[0] hingga SEG[N] sampai akhir DUR (${dur} detik; DILARANG berhenti setelah SEG[1], berhenti di 45 detik, atau memotong segmen SEG terakhir).`,
+      `   - Gunakan fungsi builder SVG/Canvas modular agar kode tetap ringkas meski ada 10-16+ segmen SEG.`,
       `   - Pastikan baris penutup </html> selalu ditulis tuntas tanpa terpotong.`,
       `7. Standar Global Gerak Mulus (Anti-Geter, Wajib Semua Starter 01-12):`,
       `   - Gentle Camera Glide: perpindahan kamera #world antar-segmen SEG[i] dibatasi maksimal 60px pada sumbu X/Y dan perubahan skala maksimal 0.06 (1.00 ke 1.06) memakai easing sine.inOut atau power1.inOut berdurasi 0.9s hingga 1.2s (dilarang lonjakan kamera instan atau back.out/elastic pada #world dan lapisan latar).`,
@@ -2271,7 +2270,8 @@ BM.registerPage('brief', function () {
         cartoonStoryStyle: bfCartoonStoryStyleEl ? bfCartoonStoryStyleEl.value : 'CS1',
         paperDioramaStyle: bfPaperDioramaStyleEl ? bfPaperDioramaStyleEl.value : 'PD1',
         captionsGsStyle: bfCaptionsGsStyleEl ? bfCaptionsGsStyleEl.value : 'GC1',
-        captionStyle: bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop'
+        captionStyle: bfCaptionStyleEl ? bfCaptionStyleEl.value : 'compact-pop',
+        voiceName: BM.getVoice(bfVoiceEl.value).id
       });
       bfPresetNameEl.value = '';
       bfPresetStatusEl.hidden = false;

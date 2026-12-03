@@ -96,6 +96,9 @@
         <p id="sbTtsMismatchText"></p>
         <a id="sbGoBriefTtsBtn" class="btn btn-secondary" href="brief.html">Buka Brief AI &amp; Generate Audio TTS Ulang</a>
       </div>
+      <div id="sbQualityWarn" class="tts-warn-box" role="alert" hidden>
+        <p id="sbQualityWarnText"></p>
+      </div>
 
       <section class="cloud-box" aria-labelledby="sbCloudHead">
         <div class="cloud-head">
@@ -246,6 +249,8 @@ BM.registerPage('sandbox', function () {
   const sbStatusEl = $('#sbStatus');
   const sbTtsMismatchWarn = $('#sbTtsMismatchWarn');
   const sbTtsMismatchText = $('#sbTtsMismatchText');
+  const sbQualityWarn = $('#sbQualityWarn');
+  const sbQualityWarnText = $('#sbQualityWarnText');
   const sbNewTabBtn = $('#sbNewTabBtn');
   const sbCloudRepoInfo = $('#sbCloudRepoInfo');
   const sbCloudCfgBtn = $('#sbCloudCfgBtn');
@@ -782,24 +787,36 @@ BM.registerPage('sandbox', function () {
     const code = sbCodeEl.value;
     if (!code.trim()) {
       sbMetaEl.innerHTML = '<span>Baris: <strong>0</strong></span><span>Kontrak OPENER: <strong>Belum ada kode</strong></span>';
+      if (sbQualityWarn) sbQualityWarn.hidden = true;
+      if (sbQualityWarnText) sbQualityWarnText.textContent = '';
       scheduleVoSourceCheck();
-      return;
+      return null;
     }
     const lines = code.split('\n').length;
     const kb = (new Blob([code]).size / 1024).toFixed(1);
     const hasOpener = code.includes('window.OPENER') || code.includes('OPENER=') || code.includes('OPENER =');
     const hasVo = /data:audio\//i.test(code);
-    const codeNoComments = code
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
-    const hasWarn = /Date\.now\s*\(|Math\.random\s*\(/.test(codeNoComments);
+    const quality = typeof BM.inspectGeneratedHtmlQuality === 'function'
+      ? BM.inspectGeneratedHtmlQuality(code)
+      : { ok: true, issues: [], nonDeterministic: /Date\.now\s*\(|Math\.random\s*\(/.test(code) };
+    const hasWarn = Boolean(quality.nonDeterministic);
     sbMetaEl.innerHTML =
       `<span>Baris: <strong>${lines} (${kb} KB)</strong></span>` +
       `<span>OPENER: <strong>${hasOpener ? 'Terdeteksi' : 'Tidak terlihat'}</strong></span>` +
       (hasVo ? '<span>Audio VO: <strong>Tertanam WAV</strong></span>' : '') +
+      `<span>Kualitas HTML: <strong>${quality.ok ? 'Bersih' : 'Perlu Perbaikan'}</strong></span>` +
       (hasWarn ? '<span>Catatan: <strong>Terdeteksi Date.now/Math.random</strong></span>' : '');
+    if (sbQualityWarn && sbQualityWarnText) {
+      if (!quality.ok && quality.issues.length) {
+        sbQualityWarn.hidden = false;
+        sbQualityWarnText.textContent = `Peringatan kualitas kode HTML: ${quality.issues.join(' | ')}. Pastikan seluruh placeholder starter diganti dan semua segmen SEG[] teranimasi hingga akhir DUR.`;
+      } else {
+        sbQualityWarn.hidden = true;
+        sbQualityWarnText.textContent = '';
+      }
+    }
     scheduleVoSourceCheck();
+    return quality;
   }
 
   function buildPreviewHtml(rawHtml, ratio, debug) {
